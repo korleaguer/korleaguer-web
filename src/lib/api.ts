@@ -108,6 +108,9 @@ export type SeasonMonth = S["SeasonReportMonth"];
 /** GET /api/players 의 한 항목. 매칭 전 선수는 이름(한글)·역할 말고는 null일 수 있다 */
 export type PlayerSummary = S["PlayerSummary"];
 
+/** GET /api/players: 선수 목록(id 순)을 players에 담은 응답 */
+export type PlayersResponse = S["PlayersResponse"];
+
 export type Level = S["SeasonReport"]["level"];
 
 /** 선수 이동 기록 한 줄(콜업, 마이너 강등, 부상자 명단 등) */
@@ -387,13 +390,8 @@ function normalizeSummary<T extends PlayerSummary>(p: T): T {
   };
 }
 
-/**
- * GET /api/players. 서버가 목록을 배열 그대로 주던 때와 { players: [...] }로 감싼 뒤를 둘 다 받는다(korleaguer-web#464).
- * 웹이 먼저 배포되므로 잠시 둘 다 받고, 서버가 바뀌면 배열 쪽을 지운다.
- */
-function normalizePlayers(raw: PlayerSummary[] | { players: PlayerSummary[] }): PlayerSummary[] {
-  const players = Array.isArray(raw) ? raw : raw.players;
-  return players.map(normalizeSummary);
+function normalizePlayers(raw: PlayersResponse): PlayersResponse {
+  return { ...raw, players: raw.players.map(normalizeSummary) };
 }
 
 function normalizePlayer(raw: PlayerResponse): PlayerResponse {
@@ -556,7 +554,7 @@ async function timelineFromApi(season: number) {
 
 async function playersFromApi() {
   "use cache";
-  const result = await requestApi<PlayerSummary[]>("/api/players", normalizePlayers);
+  const result = await requestApi("/api/players", normalizePlayers);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
   return result;
 }
@@ -646,10 +644,11 @@ export const getHome = cache(async () => {
   return homeFromApi();
 });
 
-/** GET /api/players: 선수 목록 */
-export const getPlayers = cache(async () => {
+/** GET /api/players: 선수 목록. 서버는 { players }로 감싸 주고, 부르는 쪽에는 목록만 넘긴다 */
+export const getPlayers = cache(async (): Promise<ApiResult<PlayerSummary[]>> => {
   await connection();
-  return playersFromApi();
+  const result = await playersFromApi();
+  return result.ok ? { ok: true, data: result.data.players } : result;
 });
 
 /**
