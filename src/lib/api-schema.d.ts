@@ -920,6 +920,9 @@ export interface components {
             /** Format: double */
             era: number | null;
         };
+        PlayersResponse: {
+            players: components["schemas"]["PlayerSummary"][];
+        };
         PostingSummary: {
             players: components["schemas"]["PostingSummaryPlayer"][];
             history: components["schemas"]["PostingSummaryPast"][];
@@ -1433,7 +1436,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlayerSummary"][];
+                    "application/json": components["schemas"]["PlayersResponse"];
                 };
             };
             /** @description Bad Request */
