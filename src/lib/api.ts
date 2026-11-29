@@ -387,6 +387,15 @@ function normalizeSummary<T extends PlayerSummary>(p: T): T {
   };
 }
 
+/**
+ * GET /api/players. 서버가 목록을 배열 그대로 주던 때와 { players: [...] }로 감싼 뒤를 둘 다 받는다(korleaguer-web#464).
+ * 웹이 먼저 배포되므로 잠시 둘 다 받고, 서버가 바뀌면 배열 쪽을 지운다.
+ */
+function normalizePlayers(raw: PlayerSummary[] | { players: PlayerSummary[] }): PlayerSummary[] {
+  const players = Array.isArray(raw) ? raw : raw.players;
+  return players.map(normalizeSummary);
+}
+
 function normalizePlayer(raw: PlayerResponse): PlayerResponse {
   const p = raw.player;
   return {
@@ -547,7 +556,7 @@ async function timelineFromApi(season: number) {
 
 async function playersFromApi() {
   "use cache";
-  const result = await requestApi("/api/players", (players: PlayerSummary[]) => players.map(normalizeSummary));
+  const result = await requestApi<PlayerSummary[]>("/api/players", normalizePlayers);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
   return result;
 }
