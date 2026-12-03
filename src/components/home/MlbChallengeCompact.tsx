@@ -41,12 +41,16 @@ export default function MlbChallengeCompact({ posting, asOf }: { posting: Postin
     teams[0] ? `거론 ${teams[0].nameKo} ${teams[0].linked}건${teams.length > 1 ? ` 외 ${teams.length - 1}곳` : ""}` : null,
     signedNow ? (teams[0] ? "역대 계약 순위" : "역대 포스팅 계약 순위") : null,
   ].filter(Boolean);
+  // 쓸 말이 없으면 '마감 시각'. 단 창이 남은 날과 마감 시각을 보이는 때(한 명이고 협상 중·시작 전)만이다.
+  // 마감이 지나 결과 확인 중·결렬이면 창에 마감 시각이 없어, 줄이 창에 없는 것을 가리키게 된다(이슈 #468)
+  const deadlineInSheet = single != null && isOpen(single) && single.daysLeft != null;
+  const first = lead.length > 0 ? lead.join(" · ") : deadlineInSheet ? "마감 시각" : null;
   const hint = (
     <>
-      <Words text={lead.length > 0 ? lead.join(" · ") : "마감 시각"} />
+      {first && <Words text={first} />}
       {news.length > 0 && (
         <span className="lg:hidden">
-          {" · "}기사 {news.length}건
+          {first ? " · " : ""}기사 {news.length}건
         </span>
       )}
     </>
