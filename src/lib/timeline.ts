@@ -85,12 +85,18 @@ export function buildFacts(moves: RosterMove[], segments: TimelineSegment[], pla
   }
   if (fa) {
     out.push(plainFa ? "FA" : `${formatMonthDay(fa.date)} FA`);
-    // FA 뒤 새 팀과 계약했으면 계약 날짜를 붙인다: 'FA'로 끝나면 아직 팀이 없는 선수로 읽힌다(김하성 10-29 FA → 11-27 디트로이트, 이슈 #467).
-    // 팀 이름은 줄 머리에 이미 있어 쓰지 않는다. 국내 복귀(plainFa)는 뒤에 'LG 트윈스 복귀'가 붙으니 그대로 둔다
-    const signed = plainFa
+    // FA 뒤 새 팀과 계약해 그 팀에 남아 있으면 계약 날짜를 붙인다: 'FA'로 끝나면 아직 팀이 없는 선수로 읽힌다
+    // (김하성 10-29 FA → 11-27 디트로이트, 이슈 #467). 계약 뒤 다시 방출·DFA·FA 선언이 있으면 붙이지 않는다.
+    // 팀이 바뀌는 마지막 이동(FA 선언·계약·방출·DFA)을 날짜순(같은 날이면 서버가 준 순서)으로 골라, 그것이 계약일 때만 쓴다.
+    // 팀 이름은 쓰지 않는다: 줄이 길어지고, 가장 최근 시즌 줄에서는 줄 머리 팀과 겹친다. 국내 복귀(plainFa)는 뒤에 'LG 트윈스 복귀'가 붙으니 그대로 둔다
+    const last = plainFa
       ? undefined
-      : moves.filter((m) => m.typeCode === "SFA" && m.date > fa.date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    if (signed) out.push(`${formatMonthDay(signed.date)} 계약`);
+      : moves
+          .map((m, i) => ({ m, i }))
+          .filter(({ m }) => ["DFA", "SFA", "REL", "DES"].includes(m.typeCode ?? "") && m.date >= fa.date)
+          .sort((a, b) => (a.m.date === b.m.date ? a.i - b.i : a.m.date < b.m.date ? -1 : 1))
+          .at(-1)?.m;
+    if (last?.typeCode === "SFA") out.push(`${formatMonthDay(last.date)} 계약`);
   }
   return out;
 }
