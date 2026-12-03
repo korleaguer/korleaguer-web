@@ -83,7 +83,15 @@ export function buildFacts(moves: RosterMove[], segments: TimelineSegment[], pla
   } else if (injured > 0) {
     out.push(`부상자 명단 ${injured}번`);
   }
-  if (fa) out.push(plainFa ? "FA" : `${formatMonthDay(fa.date)} FA`);
+  if (fa) {
+    out.push(plainFa ? "FA" : `${formatMonthDay(fa.date)} FA`);
+    // FA 뒤 새 팀과 계약했으면 계약 날짜를 붙인다: 'FA'로 끝나면 아직 팀이 없는 선수로 읽힌다(김하성 10-29 FA → 11-27 디트로이트, 이슈 #467).
+    // 팀 이름은 줄 머리에 이미 있어 쓰지 않는다. 국내 복귀(plainFa)는 뒤에 'LG 트윈스 복귀'가 붙으니 그대로 둔다
+    const signed = plainFa
+      ? undefined
+      : moves.filter((m) => m.typeCode === "SFA" && m.date > fa.date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    if (signed) out.push(`${formatMonthDay(signed.date)} 계약`);
+  }
   return out;
 }
 
