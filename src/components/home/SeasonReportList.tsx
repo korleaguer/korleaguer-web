@@ -39,7 +39,7 @@ const SAID_BY_STATUS: Partial<Record<CardStatusKind, readonly string[]>> = {
 const LINKED_IN_LINE = 2;
 
 /**
- * 둘째 줄 글자 칸(거론 구단·이번 겨울 기사): 보통은 한 줄 말줄임에 위아래 4px(누르는 높이 24px).
+ * 둘째 줄 글자 칸(거론 구단·이번 겨울 기사): 보통은 한 줄 말줄임에 위아래 4px(글자 칸 높이 24px, 기사 줄의 누름 높이는 NewsLine이 44px로 넓힌다).
  * 줄 폭이 19.5rem보다 좁으면(큰 글씨) 자르지 않고 세 줄까지 흘린다. 이때 줄 수를 자르는 칸 안에 위아래 여백이 있으면
  * 그 여백 안으로 넷째 줄 윗부분이 비쳐 보여서(앱 2배에서 확인) 여백을 칸 바깥(margin)으로 옮긴다
  */
@@ -316,21 +316,29 @@ function NewsLine({ news }: { news: NewsHeadline }) {
       <span className="group-hover:underline">{news.titleKo ?? news.title}</span>
     </>
   );
-  const className = `press-soft group block ${SECOND_LINE} text-foreground`;
+  // 누름 높이(이슈 #471): 글자 칸은 24px이고, 아래 감싸개 여백 8px까지 투명한 판(::before)을 깔아 32px. 다른 누름 칸은 덮지 않는다.
+  // 터치 화면(손가락)에서만 44px로 넓힌다: 위로 줄 버튼의 빈 아래 여백 4px, 아래로 구분선 너머 다음 줄 버튼의 빈 윗여백(12px) 가운데 7px.
+  // 두 버튼의 글자·사진은 덮지 않지만 그 빈 여백을 누르면 이 기사가 열린다. 마우스에서는 올렸을 때 밑줄이 엉뚱한 줄에 뜨고
+  // PC에서 고른 줄의 회색 바탕 윗부분까지 덮게 되어(리뷰) 넓히지 않는다.
+  // 말줄임 칸은 넘친 것을 잘라 판도 잘리므로, 판은 링크에 두고 말줄임은 안쪽 칸이 맡는다. 판이 이웃 버튼보다 위에 오도록 링크는 relative
+  const className =
+    "press-soft group relative block text-foreground before:absolute before:inset-x-0 before:top-0 before:-bottom-2 before:content-[''] pointer-coarse:before:-top-1 pointer-coarse:before:-bottom-4";
   if (news.id == null) {
     return (
       <a href={news.url} target="_blank" rel="noopener noreferrer" className={className}>
-        {body}
-        <span className="ml-1 text-muted">
-          <ExternalLinkIcon />
-          <span className="sr-only">(원문, 새 탭에서 열림)</span>
+        <span className={`block ${SECOND_LINE}`}>
+          {body}
+          <span className="ml-1 text-muted">
+            <ExternalLinkIcon />
+            <span className="sr-only">(원문, 새 탭에서 열림)</span>
+          </span>
         </span>
       </a>
     );
   }
   return (
     <Link href={`/news/${news.id}`} className={className}>
-      {body}
+      <span className={`block ${SECOND_LINE}`}>{body}</span>
     </Link>
   );
 }
