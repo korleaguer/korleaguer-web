@@ -82,7 +82,15 @@ function MoveLine({ player: p, first, onOpen }: { player: WinterMoveLatest; firs
       onClick={(e) => onOpen(e.currentTarget)}
       className="@container press-soft flex w-full cursor-pointer items-center gap-3 py-3 text-left"
     >
-      <PlayerAvatar nameKo={p.nameKo} photoUrl={p.photo} teamAbbr={p.team} photoTeamAbbr={p.photoTeam} size={44} eager={first} />
+      {/* 이니셜 원은 지금 팀 색이다. 계약 줄의 team은 계약 전 소속이라 계약한 팀을 쓴다 */}
+      <PlayerAvatar
+        nameKo={p.nameKo}
+        photoUrl={p.photo}
+        teamAbbr={p.kind === "SIGNED" ? (p.toTeam ?? p.team) : p.team}
+        photoTeamAbbr={p.photoTeam}
+        size={44}
+        eager={first}
+      />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-heading">{p.nameKo}</span>
         <span className="mt-0.5 block truncate text-caption tabular-nums">
