@@ -485,6 +485,7 @@ export interface components {
             minorPitchers: components["schemas"]["PitcherSeason"][];
             offseason: components["schemas"]["OffSeason"] | null;
             posting: components["schemas"]["PostingSummary"] | null;
+            moves: components["schemas"]["WinterMoves"] | null;
         };
         LevelTotals: {
             level: string;
@@ -1217,6 +1218,42 @@ export interface components {
             levelKo: string | null;
             teamKo: string | null;
         };
+        WinterMoves: {
+            players: components["schemas"]["WinterMovesLatest"][];
+            stories: components["schemas"]["WinterMovesStory"][];
+        };
+        WinterMovesLatest: {
+            /** Format: int64 */
+            playerId: number;
+            nameKo: string;
+            photo: string | null;
+            photoTeam: string | null;
+            /** @enum {string} */
+            kind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
+            /** Format: date */
+            date: string;
+            team: string | null;
+            toTeam: string | null;
+            teamKo: string | null;
+            toTeamKo: string | null;
+        };
+        WinterMovesStory: {
+            /** Format: int64 */
+            playerId: number;
+            nameKo: string;
+            /** @enum {string} */
+            kind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
+            /** Format: date */
+            date: string;
+            toTeam: string | null;
+            toTeamKo: string | null;
+            /** Format: int64 */
+            articleId: number;
+            title: string;
+            titleKo: string | null;
+            publisher: string;
+            alsoBy: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -1262,6 +1299,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     my: {
@@ -1296,6 +1342,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1345,6 +1400,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     news: {
@@ -1378,6 +1442,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1419,6 +1492,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     players: {
@@ -1450,6 +1530,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1497,6 +1586,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     player: {
@@ -1530,6 +1628,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1571,6 +1678,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     compare: {
@@ -1604,6 +1718,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1652,6 +1775,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     clip: {
@@ -1691,6 +1823,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1732,6 +1873,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     records: {
@@ -1763,6 +1913,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
