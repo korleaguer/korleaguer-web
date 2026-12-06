@@ -83,6 +83,11 @@ export type LinkedArticle = S["PostingSummaryLinkedArticle"];
 export type PostingPast = S["PostingSummaryPast"];
 
 export type PostingSummary = S["PostingSummary"];
+/** 비시즌 홈 '이번 겨울 이적 소식'(서버 이슈 #504): 선수마다 최근 소식 한 건(players)과 창에 보일 소식(stories) */
+export type WinterMoves = S["WinterMoves"];
+export type WinterMoveLatest = S["WinterMovesLatest"];
+export type WinterMoveStory = S["WinterMovesStory"];
+export type MoveKind = S["WinterMovesLatest"]["kind"];
 
 /**
  * 비시즌 정보(GET /api/home의 offseason). 최근 7일 안에 시작한 우리 선수 구단 경기가 없고
@@ -263,6 +268,8 @@ function normalizeHome(raw: HomeResponse): HomeResponse {
       })),
       history: raw.posting.history.map((h) => ({ ...h, photoUrl: photoUrl(h.photoUrl) })),
     },
+    // 옛 서버는 이 칸을 주지 않는다(undefined). 카드는 없을 때와 같이 그리지 않는다
+    moves: raw.moves && { ...raw.moves, players: raw.moves.players.map((p) => ({ ...p, photo: photoUrl(p.photo) })) },
   };
 }
 
