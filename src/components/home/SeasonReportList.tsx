@@ -39,7 +39,7 @@ const SAID_BY_STATUS: Partial<Record<CardStatusKind, readonly string[]>> = {
 const LINKED_IN_LINE = 2;
 
 /**
- * 둘째 줄 글자 칸(거론 구단·이번 겨울 기사): 보통은 한 줄 말줄임에 위아래 4px(누르는 높이 24px).
+ * 둘째 줄 글자 칸(거론 구단·이번 겨울 기사): 보통은 한 줄 말줄임에 위아래 4px(글자 칸 높이 24px, 기사 줄의 누름 높이는 NewsLine이 44px로 넓힌다).
  * 줄 폭이 19.5rem보다 좁으면(큰 글씨) 자르지 않고 세 줄까지 흘린다. 이때 줄 수를 자르는 칸 안에 위아래 여백이 있으면
  * 그 여백 안으로 넷째 줄 윗부분이 비쳐 보여서(앱 2배에서 확인) 여백을 칸 바깥(margin)으로 옮긴다
  */
@@ -316,21 +316,27 @@ function NewsLine({ news }: { news: NewsHeadline }) {
       <span className="group-hover:underline">{news.titleKo ?? news.title}</span>
     </>
   );
-  const className = `press-soft group block ${SECOND_LINE} text-foreground`;
+  // 누름 높이 44px(이슈 #471): 글자 칸은 24px이고, 위로는 줄 버튼의 빈 아래 여백 4px, 아래로는 감싸개 여백 8px과 구분선 너머
+  // 다음 줄 버튼의 빈 윗여백(12px) 가운데 7px까지 투명한 판(::before)을 깐다. 글자나 다른 누름 칸 위에는 겹치지 않고 모양도 그대로다.
+  // 말줄임 칸은 넘친 것을 잘라 판도 잘리므로, 판은 링크에 두고 말줄임은 안쪽 칸이 맡는다. 판이 다음 줄 버튼보다 위에 오도록 링크는 relative
+  const className =
+    "press-soft group relative block text-foreground before:absolute before:inset-x-0 before:-top-1 before:-bottom-4 before:content-['']";
   if (news.id == null) {
     return (
       <a href={news.url} target="_blank" rel="noopener noreferrer" className={className}>
-        {body}
-        <span className="ml-1 text-muted">
-          <ExternalLinkIcon />
-          <span className="sr-only">(원문, 새 탭에서 열림)</span>
+        <span className={`block ${SECOND_LINE}`}>
+          {body}
+          <span className="ml-1 text-muted">
+            <ExternalLinkIcon />
+            <span className="sr-only">(원문, 새 탭에서 열림)</span>
+          </span>
         </span>
       </a>
     );
   }
   return (
     <Link href={`/news/${news.id}`} className={className}>
-      {body}
+      <span className={`block ${SECOND_LINE}`}>{body}</span>
     </Link>
   );
 }
