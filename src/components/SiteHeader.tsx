@@ -18,10 +18,12 @@ export default function SiteHeader() {
         <Suspense fallback={null}>
           <AppBackButton />
         </Suspense>
-        {/* 브라우저에서는 홈으로 가는 링크. 앱 안에서는 숨기고 아래 글자 로고를 보인다 */}
+        {/* 브라우저에서는 홈으로 가는 링크. 앱 안에서는 숨기고 아래 글자 로고를 보인다.
+            로고 그림이 26px이라 투명한 판(::before)으로 누름 영역을 넓힌다(이슈 #471): 위아래 9px씩(44px), 왼쪽은 머리글 여백 16px 끝까지,
+            오른쪽은 4px. 오른쪽 '홈' 메뉴가 누름 영역을 사이 틈으로 넓혀 두어서 가운데 맞춘 44px 판(tap-target)은 너비가 41px만 남았다 */}
         <Link
           href="/"
-          className="flex items-center gap-[7px] rounded-lg transition-[opacity,scale] duration-200 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:active:opacity-70 in-app:hidden"
+          className="relative flex items-center gap-[7px] rounded-lg transition-[opacity,scale] duration-200 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:active:opacity-70 in-app:hidden before:absolute before:-inset-y-[9px] before:-right-1 before:-left-4 before:content-['']"
         >
           <Brand />
         </Link>
