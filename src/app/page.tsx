@@ -11,6 +11,8 @@ import OffseasonPlayers from "@/components/home/OffseasonPlayers";
 import SeasonFloors, { preloadFloors } from "@/components/home/SeasonFloors";
 import SeasonLeaders from "@/components/home/SeasonLeaders";
 import SeasonStats from "@/components/home/SeasonStats";
+import WinterMovesCard from "@/components/home/WinterMovesCard";
+import { isOpen } from "@/lib/posting";
 import PageSuspense from "@/components/PageSuspense";
 
 // 제목·설명은 layout 기본값. 공유 카드는 layout과 같고 주소(og:url)만 더한다(layout에 두지 않는 이유는 layout.tsx)
@@ -39,7 +41,12 @@ async function HomeContent() {
   // 데이터 기준 시각은 화면 맨 위 묶음 제목 옆에 한 번만 둔다(시즌 중 층, 비시즌 MLB 도전 카드, 이슈 #277).
   // 포스팅 선수가 없으면 MLB 도전 카드가 그려지지 않아(포스팅 없음·0명) 성적표가 맨 위다
   const asOf = formatAsOf(home.generatedAt);
-  const reportOnTop = !home.posting?.players.length;
+  // 이번 겨울 이적 소식(사용자 12-06 시안 R1)은 포스팅 카드 자리에 둔다. 협상 중·시작 전인 포스팅 선수가 있으면 포스팅 카드가
+  // 맨 위이고 이적 소식은 그 아래, 포스팅이 끝났으면(결렬·계약 결과만 남음) 이적 소식이 그 자리를 대신한다
+  const moves = home.moves?.players.length ? home.moves : null;
+  const postingOpen = home.posting?.players.some(isOpen) ?? false;
+  const postingShown = home.posting != null && home.posting.players.length > 0 && (postingOpen || moves == null);
+  const reportOnTop = !postingShown && moves == null;
   return (
     <div className="space-y-7">
       {/* 앱 로딩 뼈대가 다음 실행 때 이 모양으로 그려지게 앱에 알린다(앱 밖에서는 아무 일도 없다, korleaguer-app#54) */}
@@ -49,7 +56,8 @@ async function HomeContent() {
       {home.offseason ? (
         <>
           {/* 포스팅 시즌: 이번 겨울 MLB에 도전하는 KBO 선수와 선배들의 계약 시기 */}
-          {home.posting && <MlbChallengeCompact posting={home.posting} asOf={asOf} />}
+          {postingShown && home.posting && <MlbChallengeCompact posting={home.posting} asOf={asOf} />}
+          {moves && <WinterMovesCard moves={moves} />}
           <OffseasonPlayers offseason={home.offseason} asOf={reportOnTop ? asOf : undefined} onTop={reportOnTop} />
         </>
       ) : (
