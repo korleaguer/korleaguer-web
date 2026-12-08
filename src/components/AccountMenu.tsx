@@ -1,0 +1,251 @@
+"use client"; // 창을 열고 닫고, 로그아웃·탈퇴 서버 함수를 불러서 클라이언트 컴포넌트다.
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import BottomSheet from "@/components/BottomSheet";
+import { GoogleG, KakaoSymbol, PROVIDER_NAME, ProviderDisc } from "@/components/ProviderMark";
+import { logout, withdraw } from "@/lib/actions/account";
+import type { Provider } from "@/lib/account";
+import { callAction } from "@/lib/callAction";
+import { toast } from "@/lib/toast";
+import { useHistorySheet } from "@/lib/useHistorySheet";
+
+/**
+ * 머리글 오른쪽 사람 원과 그 창(12-08 로그인 1안). provider가 없으면 로그인 전이다.
+ * - 로그인 전: 원(PC는 '로그인' 글자 버튼)을 누르면 로그인 창. 카카오·구글 버튼은 로그인 시작 주소(app/auth/login)로 간다.
+ * - 로그인 뒤: 원 안에 공급자 표시. 누르면 계정 창(로그아웃, 개인정보 처리방침, 탈퇴). 탈퇴는 창 안에서 확인을 한 번 더 받는다.
+ * 창은 아래 창(640px 이상은 가운데 창)이고 뒤로 가기로 닫힌다(useHistorySheet).
+ */
+export default function AccountMenu({ provider, count }: { provider: Provider | null; count: number }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const { open, openSheet, close, leave } = useHistorySheet("accountSheet", buttonRef);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // 창은 연 때의 상태로 그린다. 로그아웃·탈퇴가 쿠키를 바꾸면 머리글이 다시 그려져 provider가 먼저 null이 되는데,
+  // 그대로 그리면 닫히기 전에 창이 잠깐 '로그인' 창으로 바뀐다
+  const [sheetProvider, setSheetProvider] = useState(provider);
+
+  function closeSheet() {
+    setConfirming(false);
+    close();
+  }
+
+  async function onLogout() {
+    setBusy(true);
+    const result = await callAction(logout);
+    setBusy(false);
+    if (!result.ok) {
+      toast("로그아웃하지 못했어요", { tone: "error" });
+      return;
+    }
+    closeSheet();
+    toast(count > 0 ? `로그아웃했어요. 이 브라우저의 내 선수 ${count}명은 그대로예요` : "로그아웃했어요", { tone: "success" });
+  }
+
+  async function onWithdraw() {
+    setBusy(true);
+    const result = await callAction(withdraw);
+    setBusy(false);
+    if (!result.ok) {
+      toast("탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요", { tone: "error" });
+      return;
+    }
+    closeSheet();
+    toast("탈퇴했어요", { tone: "success" });
+  }
+
+  const title = sheetProvider === null ? "로그인" : confirming ? "탈퇴할까요?" : "계정";
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={provider === null ? "로그인" : `계정, ${PROVIDER_NAME[provider]}로 로그인됨`}
+        onClick={() => {
+          setSheetProvider(provider);
+          openSheet();
+        }}
+        // 누르는 자리 44px, 보이는 원 32px. 원이 머리글 오른쪽 여백 선에 오게 오른쪽으로 당긴다.
+        // PC(768px 이상)의 로그인 전 모양은 '로그인' 글자 버튼(보이는 높이 36px, 누르는 자리는 44px)
+        className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none in-app:hidden ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
+      >
+        {provider === null ? (
+          <>
+            <span className="grid size-8 place-items-center rounded-full bg-surface-2 text-muted transition-[background-color] group-hover:bg-line group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid md:hidden">
+              <PersonIcon />
+            </span>
+            <span className="hidden h-9 items-center rounded-full bg-surface-2 px-3.5 text-button text-foreground transition-[background-color] group-hover:bg-line group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid md:flex">
+              로그인
+            </span>
+          </>
+        ) : (
+          <span className="relative grid size-8 place-items-center rounded-full bg-accent-soft text-accent-ink transition-[filter] group-hover:brightness-95 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid">
+            <PersonIcon />
+            <span className="absolute -right-1 -bottom-1 rounded-full bg-surface p-px">
+              <ProviderDisc provider={provider} size="size-[15px]" />
+            </span>
+          </span>
+        )}
+      </button>
+      {open && (
+        <BottomSheet title={title} onClose={closeSheet} widthClassName="sm:max-w-sm">
+          {sheetProvider === null ? (
+            <LoginBody count={count} onLeave={leave} />
+          ) : confirming ? (
+            <WithdrawBody count={count} busy={busy} onCancel={() => setConfirming(false)} onWithdraw={onWithdraw} />
+          ) : (
+            <AccountBody
+              provider={sheetProvider}
+              count={count}
+              busy={busy}
+              onLogout={onLogout}
+              onWithdraw={() => setConfirming(true)}
+              onLeave={leave}
+            />
+          )}
+        </BottomSheet>
+      )}
+    </>
+  );
+}
+
+/** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
+function LoginBody({ count, onLeave }: { count: number; onLeave: () => void }) {
+  return (
+    <div className="pb-2 pt-2">
+      <p className="text-reading">
+        {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
+      </p>
+      <div className="mt-5 space-y-2.5">
+        {/* 공급자로 떠나는 주소라 Next 링크가 아니라 보통 링크. 로그인 시작 주소가 돌아온 뒤 합치기 표시를 남긴다 */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 페이지가 아니라 공급자로 보내는 주소라 문서를 통째로 옮긴다 */}
+        <a
+          href="/auth/login/kakao"
+          className="press relative flex h-[50px] items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85"
+        >
+          <KakaoSymbol className="absolute left-4 size-[22px]" />
+          카카오 로그인
+        </a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 페이지가 아니라 공급자로 보내는 주소라 문서를 통째로 옮긴다 */}
+        <a
+          href="/auth/login/google"
+          className="press relative flex h-[50px] items-center justify-center rounded-xl border border-[#747775] bg-white text-button text-[#1F1F1F] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]"
+        >
+          <span className="absolute left-4 grid size-[22px] place-items-center">
+            <GoogleG className="size-5" />
+          </span>
+          Google 계정으로 로그인
+        </a>
+      </div>
+      <p className="mt-4 text-center text-caption text-muted">
+        이름·이메일·사진은 받지 않아요 ·{" "}
+        <Link href="/privacy" replace onClick={onLeave} className="press tap-target underline underline-offset-2 hover:text-foreground">
+          개인정보 처리방침
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+/** 계정 창 몸: 어느 공급자로 로그인했는지 + 로그아웃 + 처리방침·탈퇴 */
+function AccountBody({
+  provider,
+  count,
+  busy,
+  onLogout,
+  onWithdraw,
+  onLeave,
+}: {
+  provider: Provider;
+  count: number;
+  busy: boolean;
+  onLogout: () => void;
+  onWithdraw: () => void;
+  /** 처리방침으로 갈 때 창만 닫는다 */
+  onLeave: () => void;
+}) {
+  return (
+    <div className="pb-1 pt-2">
+      <div className="flex items-center gap-3">
+        <ProviderDisc provider={provider} size="size-10" />
+        <div className="min-w-0">
+          <p className="text-reading font-semibold">{PROVIDER_NAME[provider]}로 로그인됨</p>
+          <p className="text-meta text-muted">내 선수 {count}명 · 다른 기기에서 로그인하면 같아요</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onLogout}
+        className="press mt-5 h-[50px] w-full rounded-xl bg-surface-2 text-button text-foreground hover:bg-line disabled:opacity-60"
+      >
+        로그아웃
+      </button>
+      <div className="mt-2 flex items-center justify-between">
+        <Link href="/privacy" replace onClick={onLeave} className="press tap-target text-meta text-muted hover:text-foreground">
+          개인정보 처리방침 ›
+        </Link>
+        <button
+          type="button"
+          onClick={onWithdraw}
+          className="press tap-target text-meta text-muted underline underline-offset-2 hover:text-foreground"
+        >
+          탈퇴
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 탈퇴 확인 몸: 무엇이 지워지는지 + 취소·탈퇴 */
+function WithdrawBody({
+  count,
+  busy,
+  onCancel,
+  onWithdraw,
+}: {
+  count: number;
+  busy: boolean;
+  onCancel: () => void;
+  onWithdraw: () => void;
+}) {
+  return (
+    <div className="pb-1 pt-2">
+      <ul className="list-disc space-y-1 pl-5 text-reading">
+        <li>{count > 0 ? `계정과 저장한 내 선수 ${count}명을 지워요` : "계정을 지워요"}</li>
+        <li>모든 기기에서 로그아웃돼요</li>
+        <li>되돌릴 수 없어요</li>
+      </ul>
+      <p className="mt-3 text-meta text-muted">이 브라우저에 있는 내 선수 목록은 남아요</p>
+      <div className="mt-5 grid grid-cols-2 gap-2.5">
+        {/* 확인으로 바뀌면 누른 '탈퇴' 버튼이 사라져 포커스를 잃는다. 되돌릴 수 없는 일이라 안전한 '취소'에 포커스를 둔다 */}
+        <button
+          type="button"
+          autoFocus
+          onClick={onCancel}
+          className="press h-[50px] rounded-xl bg-surface-2 text-button text-foreground hover:bg-line"
+        >
+          취소
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onWithdraw}
+          className="press h-[50px] rounded-xl bg-foreground text-button text-surface disabled:opacity-60"
+        >
+          탈퇴
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <circle cx="10" cy="7" r="3.2" />
+      <path d="M3.8 16.6c.9-2.9 3.3-4.4 6.2-4.4s5.3 1.5 6.2 4.4" />
+    </svg>
+  );
+}

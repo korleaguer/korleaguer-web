@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { readAccountPlayers, saveAccountPlayers } from "@/lib/account";
+import { readAccount, readAccountPlayers, saveAccountPlayers, type Provider } from "@/lib/account";
 import { LOGIN_MARK_COOKIE } from "@/lib/loginMark";
 import { MY_PLAYERS_MAX, readCookieMyPlayers, writeCookieMyPlayers } from "@/lib/myPlayers";
 
@@ -93,9 +93,9 @@ async function saveMyPlayers(ids: number[]): Promise<void> {
  * 그 뒤로는 계정 목록이 기준이라, 다른 기기에서 뺀 선수가 이 브라우저 쿠키 때문에 되살아나지 않는다.
  * 표시는 합치기를 끝냈거나 로그인하지 않은 것을 확인했을 때만 지운다(로그인에 실패해 돌아왔으면 합칠 것이 없다).
  * api가 실패하면 표시를 남기고 던져, 다음 화면에서 다시 합친다(표시는 10분 뒤 저절로 사라진다).
- * 이 브라우저에서 더한 선수 수를 돌려준다(로그인하지 않았으면 null)
+ * 로그인한 공급자와 이 브라우저에서 더한 선수 수를 돌려준다(로그인 알림에 쓴다. 로그인하지 않았으면 null)
  */
-export async function mergeMyPlayersAfterLogin(): Promise<number | null> {
+export async function mergeMyPlayersAfterLogin(): Promise<{ provider: Provider | null; added: number } | null> {
   const jar = await cookies();
   if (!jar.has(LOGIN_MARK_COOKIE)) return null;
 
@@ -116,5 +116,6 @@ export async function mergeMyPlayersAfterLogin(): Promise<number | null> {
   }
   await writeCookieMyPlayers(ids);
   jar.delete(LOGIN_MARK_COOKIE);
-  return ids.filter((id) => extra.includes(id)).length;
+  const me = await readAccount();
+  return { provider: me.state === "in" ? me.provider : null, added: ids.filter((id) => extra.includes(id)).length };
 }
