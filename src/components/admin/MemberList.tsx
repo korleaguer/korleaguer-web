@@ -94,7 +94,7 @@ function MemberSheet({
   /** 회원이 없어졌다(대리 탈퇴) */
   onGone: () => void;
 }) {
-  const [detail, setDetail] = useState<AdminMemberDetail | "loading" | "missing" | "error">("loading");
+  const [detail, setDetail] = useState<AdminMemberDetail | "loading" | "missing" | "denied" | "error">("loading");
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [busy, setBusy] = useState(false);
   // 다시 받기를 부를 때마다 올린다. 이 값이 바뀌면 아래 효과가 자세히를 다시 받는다
@@ -104,7 +104,8 @@ function MemberSheet({
     let live = true;
     void callAction(() => loadMember(member.id)).then((result) => {
       if (!live) return;
-      if (!result.ok || result.value.state === "error" || result.value.state === "denied") setDetail("error");
+      if (!result.ok || result.value.state === "error") setDetail("error");
+      else if (result.value.state === "denied") setDetail("denied");
       else if (result.value.state === "missing") setDetail("missing");
       else setDetail(result.value.value);
     });
@@ -126,6 +127,8 @@ function MemberSheet({
     const outcome: MemberActionResult = result.ok ? result.value : { ok: false, reason: "failed" };
     if (!outcome.ok) {
       toast(failureText(outcome.reason), { tone: "error" });
+      // 다른 관리자가 먼저 탈퇴시켰으면 목록에서도 빼야 한다
+      if (outcome.reason === "not-found") onChanged();
       reload();
       return;
     }
@@ -160,6 +163,10 @@ function MemberSheet({
         </p>
       ) : detail === "missing" ? (
         <p className="py-8 text-center text-body text-muted">이미 탈퇴한 회원이에요</p>
+      ) : detail === "denied" ? (
+        <p className="py-8 text-center text-body text-muted" role="alert">
+          {failureText("denied")}
+        </p>
       ) : detail === "error" ? (
         <div className="py-6 text-center" role="alert">
           <p className="text-body text-muted">회원 정보를 불러오지 못했어요</p>
@@ -221,8 +228,9 @@ function DetailBody({ detail, onAsk }: { detail: AdminMemberDetail; onAsk: (kind
         <p className="mt-1 text-meta text-muted">없음</p>
       ) : (
         <ul className="mt-1 divide-y divide-line">
-          {sessions.map((s) => (
-            <li key={`${s.createdAt}-${s.expiresAt}`} className="py-2 text-meta tabular-nums">
+          {/* 같은 순간에 만든 세션은 시각이 겹칠 수 있고, 목록 순서는 바뀌지 않아 번호를 key로 쓴다 */}
+          {sessions.map((s, i) => (
+            <li key={i} className="py-2 text-meta tabular-nums">
               마지막 사용 {moment(s.lastAccessAt)}
               <span className="block text-caption text-muted">
                 로그인 {moment(s.createdAt)} · 끝남 {formatDate(s.expiresAt)}

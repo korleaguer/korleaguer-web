@@ -74,9 +74,10 @@ async function MembersBody({ searchParams }: Pick<PageProps<"/admin/members">, "
               <Pager filter={filter} page={result.value.page} totalPages={result.value.totalPages} />
             </>
           )
-        ) : result.state === "error" ? (
+        ) : (
+          // error와 missing(목록 주소가 없음, 서버가 아직 옛 판일 때)은 같은 안내
           <StateNotice alert emoji="😵" title="회원 목록을 불러오지 못했어요" action={<ReloadButton />} />
-        ) : null}
+        )}
       </div>
     </div>
   );
