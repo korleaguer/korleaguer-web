@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiUrl } from "@/lib/apiUrl";
 import { NEWS_ID, PLAYER_ID } from "@/lib/ids";
+import type { components } from "@/lib/api-schema";
 
 /**
+ * 관리자 화면(/admin/**)은 관리자 계정으로 로그인한 브라우저만 들이고 나머지는 404로 돌린다(아래 isAdmin).
+ *
  * 없는 선수·기사 주소에 HTTP 404를 준다(검색엔진이 안내만 있는 200을 soft 404로 보지 않게, 11-17 전수조사).
  *
  * 선수·기사 화면(page.tsx)도 없는 주소면 '찾는 선수가 없어요' 안내와 noindex를 그리지만, cacheComponents는 미리 그린 뼈대를
@@ -16,6 +19,7 @@ import { NEWS_ID, PLAYER_ID } from "@/lib/ids";
  * 상태만 404로 바꾸고 page.tsx를 그대로 그리는 방법은 미리 그린 뼈대의 200이 덮어써서 되지 않는다.
  */
 export async function proxy(request: NextRequest) {
+  if (isAdminPath(request.nextUrl.pathname)) return (await isAdmin(request)) ? NextResponse.next() : notFound(request);
   if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
   // matcher가 거른 주소지만 Next는 matcher를 .json·.rsc·/_next/data/… 꼴까지 넓혀 잡는다. 어차피 마디 이름과 id를 꺼내야 해서
   // 여기서 한 마디짜리 선수·기사 주소인지 다시 본다
@@ -25,10 +29,48 @@ export async function proxy(request: NextRequest) {
   const route = ROUTES[match[1] as keyof typeof ROUTES];
   const id = decode(match[2]);
   if (id == null || !route.id.test(id) || (await exists(`${route.api}${id}`)) === false) {
-    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+    return notFound(request);
   }
   return NextResponse.next();
 }
+
+function notFound(request: NextRequest) {
+  return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+}
+
+/** 관리자 화면 주소(/admin, /admin/…) */
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+/**
+ * 관리자 화면(korleaguer-server#526): 관리자 계정으로 로그인한 브라우저만 들인다. 아니면 없는 주소(404)로 돌려 관리자 화면이
+ * 있는지조차 보이지 않게 한다. 화면 이동(RSC)·미리 받기·서버 함수 호출도 모두 묻는다(관리자 화면은 드물게 열려 부담이 없다).
+ * 세션 쿠키를 api /api/me에 넘겨 묻고, 확인하지 못하면(연결 실패·시간 초과·api 오류) 막는다. 기억해 두지 않는다
+ * (역할을 빼면 다음 요청부터 바로 막혀야 한다). 화면(app/admin/layout.tsx)과 api가 한 번씩 더 막는다
+ */
+async function isAdmin(request: NextRequest): Promise<boolean> {
+  const session = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!session) return false;
+  try {
+    const res = await fetch(apiUrl("/api/me"), {
+      headers: { cookie: `${SESSION_COOKIE}=${session}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(ADMIN_CHECK_TIMEOUT_MS),
+    });
+    if (!res.ok) return false;
+    const body = (await res.json()) as components["schemas"]["MeResponse"];
+    return body.admin === true;
+  } catch (e) {
+    console.warn("[proxy] 관리자 확인 실패:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+/** 관리자 확인을 기다리는 가장 긴 시간. 넘기면 막는다 */
+const ADMIN_CHECK_TIMEOUT_MS = 3000;
+/** api가 로그인한 브라우저에 주는 세션 쿠키. lib/account.ts의 SESSION_COOKIE와 같다(그 파일은 next/headers를 불러 여기서 쓰지 않는다) */
+const SESSION_COOKIE = "kl_session";
 
 /** id 모양은 화면(page.tsx)과 같은 lib/ids 규칙을 쓴다. 다르면 화면은 안내를 그리는데 상태는 200(또는 그 반대)이 된다 */
 const ROUTES = {
@@ -112,6 +154,8 @@ export const config = {
   // 브라우저 안 이동·미리 받기(RSC 요청)와 서버 함수 호출은 건너뛴다: 상태 코드는 문서 요청에서만 뜻이 있고, 이동마다 api를
   // 한 번 더 부르지 않게 한다. Next가 빌드 때 읽으므로 값은 변수로 빼지 않고 그대로 적는다
   matcher: [
+    "/admin",
+    "/admin/:path*",
     {
       source: "/:section(players|news)/:id",
       missing: [
