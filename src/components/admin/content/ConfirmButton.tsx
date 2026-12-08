@@ -14,6 +14,7 @@ export default function ConfirmButton({
   detail,
   confirmLabel,
   busy,
+  disabled = false,
   onConfirm,
   className = stateActionClass,
 }: {
@@ -24,6 +25,8 @@ export default function ConfirmButton({
   detail?: ReactNode;
   confirmLabel: string;
   busy: boolean;
+  /** 다른 버튼이 일하는 중이라 누를 수 없음 */
+  disabled?: boolean;
   onConfirm: () => void;
   className?: string;
 }) {
@@ -31,7 +34,7 @@ export default function ConfirmButton({
   const titleId = useId();
   return (
     <>
-      <button type="button" aria-busy={busy} disabled={busy} onClick={() => dialogRef.current?.showModal()} className={className}>
+      <button type="button" aria-busy={busy} disabled={busy || disabled} onClick={() => dialogRef.current?.showModal()} className={className}>
         <LoadingDots loading={busy}>{children}</LoadingDots>
       </button>
       <dialog

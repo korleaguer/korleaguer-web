@@ -112,6 +112,7 @@ export default function ArticleDetail({ article, onChange }: { article: AdminArt
                 detail="이 기사에서만 지웁니다. 기사를 다시 요약하면 다시 붙을 수 있습니다."
                 confirmLabel="지우기"
                 busy={busy === `destination:${d.id}`}
+                disabled={anyBusy}
                 onConfirm={() => act(`destination:${d.id}`, () => run(() => removeDestination(d.id)), `${d.team} 거론을 지웠습니다`)}
               >
                 지우기
@@ -141,6 +142,7 @@ export default function ArticleDetail({ article, onChange }: { article: AdminArt
             detail="홈·선수·뉴스·기사 페이지 어디에도 보이지 않습니다. 언제든 되살릴 수 있습니다."
             confirmLabel="숨기기"
             busy={busy === "hide"}
+            disabled={anyBusy}
             onConfirm={() => act("hide", () => run(() => hide(article.id)), "숨겼습니다")}
             className={`${stateActionClass} text-danger-fg`}
           >

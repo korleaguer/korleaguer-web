@@ -1,6 +1,6 @@
 "use client"; // 고른 기사를 옆 칸·아래 창에 보이고 '더 보기'로 이어 받아서 클라이언트 컴포넌트다.
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AdminArticle, AdminArticles, ArticleFilter } from "@/lib/adminContentShared";
 import { loadMoreArticles } from "@/lib/actions/adminContent";
 import { formatDate, formatTime } from "@/lib/format";
@@ -37,6 +37,11 @@ export default function ArticleBrowser({ initial, filter }: { initial: AdminArti
   const triggerRef = useRef<HTMLElement | null>(null);
   const sheet = useHistorySheet("korleaguerAdminArticle", triggerRef);
   const picked = items.find((a) => a.id === pickedId) ?? null;
+  // 휴대폰 창을 연 채 PC 폭이 되면 창은 옆 칸으로 바뀌니 창이 넣은 주소 기록을 걷는다
+  const { open: sheetOpen, close: closeSheet } = sheet;
+  useEffect(() => {
+    if (wide && sheetOpen) closeSheet();
+  }, [wide, sheetOpen, closeSheet]);
 
   function replace(updated: AdminArticle) {
     setItems((list) => list.map((a) => (a.id === updated.id ? updated : a)));

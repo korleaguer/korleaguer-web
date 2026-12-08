@@ -48,6 +48,10 @@ export default function BlockedHosts({ initial }: { initial: AdminBlockedHost[] 
     if (result.ok) {
       setHosts(result.data.hosts);
       setNotice({ text: `${name} 막기를 풀었습니다. 다음 수집부터 기사 페이지를 읽습니다`, alarm: false });
+    } else if (result.notFound) {
+      // 다른 탭에서 이미 풀었으면(404) 목록에서도 뺀다
+      setHosts((list) => list.filter((h) => h.host !== name));
+      setNotice({ text: `${name}은 이미 풀려 있었습니다`, alarm: false });
     } else {
       setNotice({ text: result.message, alarm: true });
     }
@@ -105,6 +109,7 @@ export default function BlockedHosts({ initial }: { initial: AdminBlockedHost[] 
                 detail="다음 수집부터 이 사이트의 기사 페이지를 다시 읽습니다."
                 confirmLabel="풀기"
                 busy={busy === h.host}
+                disabled={busy !== null}
                 onConfirm={() => remove(h.host)}
               >
                 풀기
