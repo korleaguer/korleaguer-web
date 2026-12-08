@@ -76,5 +76,15 @@ export function useHistorySheet(stateKey: string, triggerRef: RefObject<HTMLElem
     } else setOpen(false);
   };
 
-  return { open, openSheet, close };
+  /**
+   * 창 안 링크로 다른 화면에 갈 때 창만 닫는다. 링크는 replace로 걸어 창 기록을 그 화면으로 바꿔 쓴다(뒤로 가면 창을 열기 전 화면).
+   * close()는 history.back()이라 링크 이동과 겹치면 이동이 취소된다. 머리글처럼 화면이 바뀌어도 남는 부품에서 쓴다
+   */
+  const leave = () => {
+    ownsEntryRef.current = false;
+    closingRef.current = false;
+    setOpen(false);
+  };
+
+  return { open, openSheet, close, leave };
 }

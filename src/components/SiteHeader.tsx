@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import AccountButton, { AccountButtonFallback } from "./AccountButton";
 import AppBackButton from "./AppBackButton";
 import HeaderTitle from "./HeaderTitle";
 import LogoMark from "./LogoMark";
@@ -44,6 +45,13 @@ export default function SiteHeader() {
         <Suspense fallback={null}>
           <HeaderTitle />
         </Suspense>
+        {/* 브라우저에서만 보이는 사람 원(로그인·계정 창, 12-08 로그인 1안). 로그인 상태를 읽으므로 Suspense 안에 둔다.
+            PC에서는 소개 글 뒤, 휴대폰에서는 메뉴 뒤 오른쪽 끝(ml-auto는 소개 글이 숨는 휴대폰에서만) */}
+        <div className="ml-auto flex shrink-0 md:ml-0 in-app:hidden">
+          <Suspense fallback={<AccountButtonFallback />}>
+            <AccountButton />
+          </Suspense>
+        </div>
         {/* 앱 안에서만 보이는 공유 버튼. 현재 주소를 읽으므로 Suspense 안에 둔다 */}
         <Suspense fallback={null}>
           <ShareButton />
