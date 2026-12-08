@@ -32,7 +32,10 @@ export default async function AdminIngestPage() {
         <div className="grid gap-6">
           <Section title="수집 실행" id="ingest-run">
             {runs.state === "ok" ? (
-              <RunActions running={runs.value.running} defaultSeason={usSeason(now)} defaultDate={usYesterday(now)} />
+              <RunActions
+                running={runs.value.running}
+                latestRunId={runs.value.runs[0]?.id ?? null}
+                defaultSeason={usSeason(now)} defaultDate={usYesterday(now)} />
             ) : (
               <ReadFailed what="수집 상태" />
             )}

@@ -61,10 +61,11 @@ export default function MlbAskPanel({ asks }: { asks: MlbAskRow[] }) {
     router.refresh();
   }
 
-  if (asks.length === 0) return <p className="card px-4 py-4 text-meta text-muted">표시가 없어요</p>;
   const folded = asks.length > SHOWN + 2;
   return (
     <div className="card px-4 py-1">
+      {/* 비어도 창은 그대로 둔다. 창에서 마지막 표시를 지웠을 때 창이 주소 기록을 남긴 채 사라지지 않게 */}
+      {asks.length === 0 && <p className="py-3 text-meta text-muted">표시가 없어요</p>}
       <ul className="divide-y divide-line">
         {(folded ? asks.slice(0, SHOWN) : asks).map((ask) => (
           <AskRow key={ask.id} ask={ask} onDelete={(button) => askDelete(ask, button, false)} />

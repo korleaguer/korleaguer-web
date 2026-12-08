@@ -31,12 +31,17 @@ export default function PhotoPanel({ photos }: { photos: AdminPhoto[] }) {
   const router = useRouter();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { open, openSheet, close } = useHistorySheet("ingestPhotos", buttonRef);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
+  /** 받는 중인 사진들. 여러 장을 연달아 눌러도 먼저 끝난 쪽이 다른 줄의 '받는 중'을 풀지 않게 */
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(new Set());
 
   async function refetch(key: string) {
-    setBusyKey(key);
+    setBusyKeys((keys) => new Set(keys).add(key));
     const result = await callAction(() => refetchPhotoAction(key));
-    setBusyKey(null);
+    setBusyKeys((keys) => {
+      const next = new Set(keys);
+      next.delete(key);
+      return next;
+    });
     const outcome = RESULT[result.ok ? result.value : "error"];
     toast(outcome.message, { tone: outcome.ok ? "success" : "error" });
     router.refresh();
@@ -55,7 +60,7 @@ export default function PhotoPanel({ photos }: { photos: AdminPhoto[] }) {
       {shown.length > 0 && (
         <ul className="mt-1 divide-y divide-line">
           {shown.map((photo) => (
-            <PhotoRow key={photo.key} photo={photo} busy={busyKey === photo.key} onRefetch={refetch} />
+            <PhotoRow key={photo.key} photo={photo} busy={busyKeys.has(photo.key)} onRefetch={refetch} />
           ))}
         </ul>
       )}
@@ -68,7 +73,7 @@ export default function PhotoPanel({ photos }: { photos: AdminPhoto[] }) {
         <BottomSheet title={`선수 사진 ${formatCount(photos.length)}장`} onClose={close} side>
           <ul className="divide-y divide-line pb-2">
             {photos.map((photo) => (
-              <PhotoRow key={photo.key} photo={photo} busy={busyKey === photo.key} onRefetch={refetch} />
+              <PhotoRow key={photo.key} photo={photo} busy={busyKeys.has(photo.key)} onRefetch={refetch} />
             ))}
           </ul>
         </BottomSheet>

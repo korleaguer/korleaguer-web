@@ -26,7 +26,7 @@ const JOBS: Job[] = [
   },
   {
     kind: "players",
-    name: "선수 정보 다시 받기",
+    name: "선수 명단 다시 받기",
     points: () => ["명단 선수의 프로필·지금 팀·단계·이동 기록을 다시 받아요", "오늘 이미 받았어도 다시 받아요"],
   },
   {
@@ -43,14 +43,25 @@ const JOBS: Job[] = [
 
 /** 도는 수집이 끝났는지 몇 초마다 다시 볼지 */
 const POLL_MS = 5000;
-/** 걸고 나서 이만큼은 수집 기록에 '도는 중'이 안 보여도 계속 본다(걸기와 기록 남기기 사이 틈) */
+/** 걸고 나서 새 기록이 안 보여도 이만큼은 계속 본다(걸기와 기록 남기기 사이 틈. 잠금을 놓쳐 기록 없이 끝난 경우의 끝) */
 const GRACE_MS = 10_000;
 
 /**
  * 수집 실행 버튼 4개. 누르면 확인 창, 확인하면 api가 뒤에서 수집을 돌린다. 도는 동안(running)은 버튼을 막고 5초마다 화면을
  * 다시 받아 끝나면 기록에 보인다. 이미 도는 수집이 있으면 api가 409로 막는다.
  */
-export default function RunActions({ running, defaultSeason, defaultDate }: { running: boolean; defaultSeason: number; defaultDate: string }) {
+export default function RunActions({
+  running,
+  latestRunId,
+  defaultSeason,
+  defaultDate,
+}: {
+  running: boolean;
+  /** 수집 기록 맨 위 줄 번호(없으면 null). 건 뒤 이 값이 바뀌고 도는 중이 아니면 건 수집이 끝난 것이다 */
+  latestRunId: number | null;
+  defaultSeason: number;
+  defaultDate: string;
+}) {
   const router = useRouter();
   const triggerRef = useRef<HTMLElement | null>(null);
   const { open, openSheet, close } = useHistorySheet("ingestConfirm", triggerRef);
@@ -58,20 +69,23 @@ export default function RunActions({ running, defaultSeason, defaultDate }: { ru
   const [season, setSeason] = useState(String(defaultSeason));
   const [date, setDate] = useState(defaultDate);
   const [busy, setBusy] = useState(false);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** 건 시각과 그때 기록 맨 위 줄 번호 */
+  const [started, setStarted] = useState<{ at: number; runId: number | null } | null>(null);
 
-  const watching = running || startedAt !== null;
+  // 건 뒤 새 기록이 생겼고 도는 중이 아니면 끝났다. 짧은 수집(선수 명단은 몇 초)이 끝나도 '거는 중'이 남지 않게 바로 본다
+  const pending = started !== null && !running && latestRunId === started.runId;
+  const watching = running || pending;
   useEffect(() => {
     if (!watching) return;
     const timer = setInterval(() => {
-      if (!running && startedAt !== null && Date.now() - startedAt > GRACE_MS) {
-        setStartedAt(null);
+      if (pending && started !== null && Date.now() - started.at > GRACE_MS) {
+        setStarted(null);
         return;
       }
       router.refresh();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [watching, running, startedAt, router]);
+  }, [watching, pending, started, router]);
 
   const seasonValid = /^\d{4}$/.test(season) && Number(season) >= 2000 && Number(season) <= 2100;
   const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -85,7 +99,7 @@ export default function RunActions({ running, defaultSeason, defaultDate }: { ru
     const outcome = result.ok ? result.value : "failed";
     if (outcome === "started") {
       close();
-      setStartedAt(Date.now());
+      setStarted({ at: Date.now(), runId: latestRunId });
       toast(`${job.name}를 시작했어요`, { tone: "success" });
       router.refresh();
     } else if (outcome === "running") {
@@ -95,7 +109,10 @@ export default function RunActions({ running, defaultSeason, defaultDate }: { ru
     } else if (outcome === "invalid") {
       toast("시즌이나 날짜가 맞지 않아요", { tone: "error" });
     } else {
-      toast(result.ok ? "시작하지 못했어요. 잠시 뒤 다시 해 주세요" : "시작하지 못했어요. 페이지를 새로 열어 주세요", { tone: "error" });
+      // 옛 배포(stale)만 새로 열어야 낫고, 연결 끊김·서버 오류는 다시 하면 된다
+      toast(!result.ok && result.failure === "stale" ? "시작하지 못했어요. 페이지를 새로 열어 주세요" : "시작하지 못했어요. 잠시 뒤 다시 해 주세요", {
+        tone: "error",
+      });
     }
   }
 
