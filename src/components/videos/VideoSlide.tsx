@@ -40,7 +40,7 @@ export default function VideoSlide({ item, active, near, muted, onToggleMute, re
 
   return (
     <article
-      aria-label={`${game.nameKo} ${title}`}
+      aria-label={title.includes(game.nameKo) ? title : `${game.nameKo} ${title}`.trim()}
       className="grid h-full snap-start snap-always grid-rows-[minmax(0,1fr)_auto] bg-neutral-900 text-white"
     >
       <div className="relative min-h-0 overflow-hidden bg-black">
@@ -210,7 +210,15 @@ function Player({
       <button
         type="button"
         aria-label={playing ? "일시 정지" : "재생"}
-        onClick={() => setHeld(playing)}
+        onClick={() => {
+          if (playing) {
+            setHeld(true);
+            return;
+          }
+          setHeld(false);
+          // 누른 순간 안에서 튼다. 아이폰 사파리는 소리를 켠 영상을 누름 처리 밖(effect)에서 틀면 막는다
+          if (ref.current) tryPlay(ref.current);
+        }}
         className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
       >
         {!playing && !failed && (
