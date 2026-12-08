@@ -23,7 +23,7 @@ const ROLE_SLASH_MSG = "역할 토큰 뒤에 /줄간격을 붙이면 굵기·자
 /*
  * 폴더 방향 규칙(ARCHITECTURE.md 2절)에 쓰는 import 경로 패턴. AREAS는 src/components 아래 화면 영역 폴더다(새 영역을 만들면 더한다).
  */
-const AREAS = ["compare", "home", "my", "news", "player", "players", "records"];
+const AREAS = ["compare", "home", "my", "news", "player", "players", "records", "videos"];
 const LIB_UP = {
   regex: "^@/(components|app)(/|$)",
   message: "lib는 화면 조각(components)과 라우트(app)를 모른다(ARCHITECTURE.md 2절). 필요한 값은 lib로 옮긴다.",

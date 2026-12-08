@@ -1,0 +1,290 @@
+"use client"; // 영상 재생·멈춤과 진행 막대를 브라우저에서 다뤄야 해서 클라이언트 컴포넌트다.
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import type { VideoItem } from "@/lib/api";
+import { formatDate, formatSummary } from "@/lib/format";
+import PlayerAvatar from "@/components/PlayerAvatar";
+import ScoreText from "@/components/ScoreText";
+import Words from "@/components/Words";
+
+const RESULT_WORD = { W: "승", L: "패", T: "무" } as const;
+
+interface Props {
+  item: VideoItem;
+  /** 지금 화면에 보이는 영상이면 true: 이것만 튼다 */
+  active: boolean;
+  /** 지금 영상과 앞뒤 하나면 true: 플레이어를 미리 띄운다. 나머지는 대표 사진만 둔다(데이터·메모리를 아낀다) */
+  near: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
+  /** 동작 줄이기 설정이면 true: 저절로 틀지 않고 누르면 튼다 */
+  reducedMotion: boolean;
+  /** 첫 화면이면 true: 사진을 바로 받는다 */
+  eager: boolean;
+}
+
+/**
+ * 영상 메뉴의 영상 한 장(이슈 #479, 사용자 12-08 '2 위 영상 + 정보판').
+ * 위는 영상: 가로 영상의 가운데를 세로로 잘라 꽉 채운다(화면 CSS로만 자른다. MLB 영상을 다시 만들어 올리지 않는다).
+ * ⤢를 누르면 원본 비율로 본다. 아래는 정보판: 선수, 날짜·상대, 제목, 그 경기 한 줄 기록, 경기 기록으로 가는 링크.
+ */
+export default function VideoSlide({ item, active, near, muted, onToggleMute, reducedMotion, eager }: Props) {
+  const { game, highlight } = item;
+  const [fit, setFit] = useState<"cover" | "contain">("cover");
+  const title = highlight.titleKo || highlight.title || "";
+  const result = game.result ? RESULT_WORD[game.result] : null;
+  const date = formatDate(game.startTimeKst);
+  const opponent = game.opponentKo ? `vs ${game.opponentKo}` : null;
+
+  return (
+    <article
+      aria-label={`${game.nameKo} ${title}`}
+      className="grid h-full snap-start snap-always grid-rows-[minmax(0,1fr)_auto] bg-neutral-900 text-white"
+    >
+      <div className="relative min-h-0 overflow-hidden bg-black">
+        {near ? (
+          <Player item={item} active={active} muted={muted} fit={fit} reducedMotion={reducedMotion} />
+        ) : (
+          <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
+        )}
+        <div className="absolute right-2 bottom-4 flex flex-col gap-1">
+          <RoundButton label={muted ? "소리 켜기" : "소리 끄기"} onClick={onToggleMute}>
+            {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+          </RoundButton>
+          <RoundButton
+            label="원본 비율로 보기"
+            pressed={fit === "contain"}
+            onClick={() => setFit((f) => (f === "cover" ? "contain" : "cover"))}
+          >
+            <FitIcon />
+          </RoundButton>
+        </div>
+      </div>
+      <div className="space-y-2 px-4 pt-4 pb-5 sm:px-5">
+        <div className="flex items-center gap-3">
+          <PlayerAvatar
+            nameKo={game.nameKo}
+            photoUrl={game.photoUrl ?? null}
+            teamAbbr={game.teamAbbr ?? null}
+            photoTeamAbbr={game.photoTeamAbbr}
+            size={44}
+            eager={eager}
+          />
+          <div className="min-w-0">
+            <p className="text-heading">{game.nameKo}</p>
+            <p className="text-meta text-neutral-300">{[date, opponent].filter(Boolean).join(" · ")}</p>
+          </div>
+        </div>
+        {title && <h2 className="text-title">{title}</h2>}
+        <p className="text-body text-neutral-100">
+          <Words text={formatSummary(game.summary)} />
+          {game.teamScore != null && (
+            <>
+              {" · "}
+              <ScoreText line={game} />
+              {result && ` ${result}`}
+            </>
+          )}
+        </p>
+        <p className="flex flex-wrap items-center gap-x-1 text-meta text-neutral-300">
+          {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
+          <span>MLB 영상 ·</span>
+          <Link
+            href={`/players/${game.playerId}?game=${game.gameId}`}
+            className="inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
+          >
+            경기 기록 ›
+          </Link>
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/** 동작 줄이기 설정인지(브라우저에서만 안다) */
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** 30 → "0:30" */
+function formatDuration(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "contain"; eager: boolean }) {
+  if (!url) return null;
+  return (
+    // MLB 서버 사진이라 next/image 변환을 거치지 않는다(경기 상세 창과 같다)
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      loading={eager ? "eager" : "lazy"}
+      className={`size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
+    />
+  );
+}
+
+/**
+ * 영상 플레이어. 보이는 동안만 튼다. 화면을 누르면 멈추고 다시 누르면 튼다.
+ * 처음엔 소리를 끈 채 튼다(브라우저가 소리 있는 자동 재생을 막는다). 동작 줄이기 설정이면 누를 때까지 틀지 않는다.
+ */
+function Player({
+  item,
+  active,
+  muted,
+  fit,
+  reducedMotion,
+}: {
+  item: VideoItem;
+  active: boolean;
+  muted: boolean;
+  fit: "cover" | "contain";
+  reducedMotion: boolean;
+}) {
+  const { highlight } = item;
+  const ref = useRef<HTMLVideoElement>(null);
+  // 멈춰 두었으면 true(사람이 멈췄거나, 동작 줄이기 설정이거나, 브라우저가 자동 재생을 막았다). 보이는 영상이 바뀌면 처음 값으로 돌아간다
+  const [held, setHeld] = useState(() => reducedMotion || prefersReducedMotion());
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const wantPlay = active && !held;
+
+  // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (!active) setHeld(reducedMotion || prefersReducedMotion());
+  }
+
+  function tryPlay(video: HTMLVideoElement) {
+    video.play().catch((e: unknown) => {
+      // 소리 없는 자동 재생까지 막힌 경우만 멈춰 둔다. 영상이 아직 준비 전이라 실패한 것은 준비되면(onLoadedData) 다시 튼다
+      if (e instanceof DOMException && e.name === "NotAllowedError") setHeld(true);
+    });
+  }
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (wantPlay) {
+      tryPlay(video);
+    } else {
+      video.pause();
+      if (!active) video.currentTime = 0;
+    }
+  }, [wantPlay, active]);
+
+  const fitClass = fit === "cover" ? "object-cover" : "object-contain";
+  const common = {
+    ref,
+    className: `size-full ${fitClass}`,
+    poster: highlight.imageUrl ?? undefined,
+    muted,
+    playsInline: true,
+    loop: true,
+    preload: active ? "auto" : "metadata",
+    onPlay: () => setPlaying(true),
+    onPause: () => setPlaying(false),
+    onError: () => setFailed(true),
+    onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (wantPlay) tryPlay(e.currentTarget);
+    },
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const v = e.currentTarget;
+      setProgress(v.duration > 0 ? v.currentTime / v.duration : 0);
+    },
+  } as const;
+
+  return (
+    <>
+      {highlight.hlsUrl ? (
+        // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다)
+        <HlsJsVideo {...common} source={{ src: highlight.hlsUrl, maxAutoResolution: "540p" }} />
+      ) : (
+        <video {...common} src={highlight.mp4Url ?? undefined} />
+      )}
+      <button
+        type="button"
+        aria-label={playing ? "일시 정지" : "재생"}
+        onClick={() => setHeld(playing)}
+        className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+      >
+        {!playing && !failed && (
+          <span aria-hidden className="grid size-16 place-items-center rounded-full bg-black/50">
+            <PlayIcon />
+          </span>
+        )}
+      </button>
+      {failed && (
+        <p role="status" className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center text-body">
+          영상을 불러오지 못했어요
+        </p>
+      )}
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25">
+        <div className="h-full origin-left bg-white" style={{ transform: `scaleX(${progress})` }} />
+      </div>
+    </>
+  );
+}
+
+function RoundButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="relative z-10 grid size-11 place-items-center rounded-full bg-black/50 text-white transition-transform duration-150 active:scale-95 aria-pressed:bg-white aria-pressed:text-neutral-900 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      {children}
+    </button>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="ml-1 size-8 fill-white">
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+    </svg>
+  );
+}
+
+function SpeakerIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" className="fill-current" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+function SpeakerOffIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" className="fill-current" />
+      <path d="m16 9 5 6M21 9l-5 6" />
+    </svg>
+  );
+}
+
+function FitIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  );
+}
