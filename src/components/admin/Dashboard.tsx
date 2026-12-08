@@ -35,7 +35,7 @@ export default function Dashboard({ dashboard }: { dashboard: AdminDashboard }) 
           <div className="card px-4 py-4">
             <Stats>
               <Stat label="최근 24시간 기사" value={formatCount(news.fetchedLast24h)} />
-              <Stat label="AI 요약 실패" value={formatCount(news.summaryFailedLast24h)} alarm={news.summaryFailedLast24h > 0} />
+              <Stat label="AI 요약 포기" value={formatCount(news.summaryFailedLast24h)} alarm={news.summaryFailedLast24h > 0} />
             </Stats>
           </div>
         </Section>
@@ -82,8 +82,9 @@ export default function Dashboard({ dashboard }: { dashboard: AdminDashboard }) 
               <p className="py-2 text-meta text-muted">아직 없어요</p>
             ) : (
               <ul className="divide-y divide-line">
-                {dashboard.recentAdminActions.map((action) => (
-                  <li key={`${action.at}-${action.path}`} className="py-2.5">
+                {dashboard.recentAdminActions.map((action, index) => (
+                  // 같은 시각·같은 주소 작업이 둘일 수 있고 기록 번호는 응답에 없다. 늘 늦은 순 다섯 개라 순서로 구분한다
+                  <li key={index} className="py-2.5">
                     <p className="text-summary">{action.detail ?? `${action.method} ${action.path}`}</p>
                     <p className="mt-0.5 break-all text-caption text-muted tabular-nums">
                       {formatMoment(action.at)} · 계정 {action.accountId} · {action.method} {action.path} ·{" "}
