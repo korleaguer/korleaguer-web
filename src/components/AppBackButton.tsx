@@ -11,10 +11,11 @@ import { appHas, postToApp, useAppFeature } from "@/lib/app";
  */
 const TAB_ROOTS = new Set(["/", "/players"]);
 
-/** 돌아갈 기록이 없을 때 갈 곳: 선수 페이지는 선수 목록, 기사 한 건은 뉴스, 나머지는 홈 */
+/** 돌아갈 기록이 없을 때 갈 곳: 선수 페이지는 선수 목록, 기사 한 건은 뉴스, 선수 이적 소식은 전체 이적 소식, 나머지는 홈 */
 function parentOf(pathname: string): string {
   if (pathname.startsWith("/players/")) return "/players";
   if (pathname.startsWith("/news/")) return "/news";
+  if (pathname.startsWith("/moves/")) return "/moves";
   return "/";
 }
 

@@ -450,3 +450,33 @@ export function RecordsSkeleton() {
     </Frame>
   );
 }
+
+/** 이적 소식(제목 아래): 선수마다 카드(사진 · 이름 줄 + 로고 원 · 두 줄 묶음 줄 셋). PC는 오른쪽 선수 칸도 같은 카드 */
+export function MovesSkeleton() {
+  const card = (key: number) => (
+    <div key={key} className="card px-4 pb-1 pt-4">
+      <div className="flex items-center gap-3 pb-2">
+        <Circle className="size-11" />
+        <div className="space-y-1.5">
+          <Bone className="h-4 w-16" />
+          <Bone className="h-3 w-20" />
+        </div>
+      </div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-3 border-t border-line py-3">
+          <Circle className="size-9" />
+          <div className="flex-1 space-y-1.5">
+            <Bone className="h-4 w-36" />
+            <Bone className="h-3 w-24" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <Frame className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="space-y-3">{[0, 1].map(card)}</div>
+      <div className="hidden lg:block">{card(2)}</div>
+    </Frame>
+  );
+}
