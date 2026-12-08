@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/home": {
         parameters: {
             query?: never;
@@ -14,6 +30,22 @@ export interface paths {
         get: operations["home"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/login/app-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -248,6 +280,71 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminDashboard: {
+            members: components["schemas"]["AdminDashboardMembers"];
+            ingest: components["schemas"]["AdminDashboardIngest"];
+            news: components["schemas"]["AdminDashboardNews"];
+            photos: components["schemas"]["AdminDashboardPhotos"];
+            commit: string | null;
+            recentAdminActions: components["schemas"]["AdminDashboardAdminAction"][];
+            /** Format: date-time */
+            generatedAt: string;
+        };
+        AdminDashboardAdminAction: {
+            /** Format: int64 */
+            accountId: number;
+            /** Format: date-time */
+            at: string;
+            method: string;
+            path: string;
+            /** Format: int32 */
+            status: number;
+            detail: string | null;
+        };
+        AdminDashboardIngest: {
+            latest: components["schemas"]["AdminDashboardIngestRun"] | null;
+            /** Format: date-time */
+            lastSuccessAt: string | null;
+            recentFailures: components["schemas"]["AdminDashboardIngestRun"][];
+        };
+        AdminDashboardIngestRun: {
+            /** @enum {string} */
+            kind: "PLAYERS" | "SEASON" | "GAMES" | "SCHEDULED" | "PLAYER_SEASON";
+            /** @enum {string} */
+            status: "RUNNING" | "SUCCESS" | "BLOCKED" | "FAILED";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            message: string | null;
+        };
+        AdminDashboardMembers: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            joinedLast7Days: number;
+            /** Format: int64 */
+            loggedInSessions: number;
+            /** Format: int64 */
+            kakao: number;
+            /** Format: int64 */
+            google: number;
+        };
+        AdminDashboardNews: {
+            /** Format: int64 */
+            fetchedLast24h: number;
+            /** Format: int64 */
+            summaryFailedLast24h: number;
+        };
+        AdminDashboardPhotos: {
+            /** Format: int32 */
+            expected: number;
+            /** Format: int32 */
+            missing: number;
+        };
+        AppLoginControllerAppCodeBody: {
+            code: string | null;
+        };
         BaseballControllerClipResponse: {
             mp4Url: string;
         };
@@ -562,6 +659,7 @@ export interface components {
         MeResponse: {
             /** @enum {string} */
             provider: "KAKAO" | "GOOGLE";
+            admin: boolean;
         };
         MemberError: {
             error: string;
@@ -1330,6 +1428,67 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDashboard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 로그인하지 않았다 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 관리자가 아니다 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     home: {
         parameters: {
             query?: never;
@@ -1355,6 +1514,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppLoginControllerAppCodeBody"];
+            };
+        };
+        responses: {
+            /** @description 로그인했다. 응답의 세션 쿠키(kl_session)를 브라우저에 넘긴다 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description 코드가 없거나, 틀렸거나, 60초가 지났거나, 이미 썼다 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberError"];
                 };
             };
             /** @description Not Found */
