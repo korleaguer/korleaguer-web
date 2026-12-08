@@ -21,6 +21,9 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
   const { open, openSheet, close, leave } = useHistorySheet("accountSheet", buttonRef);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 창은 연 때의 상태로 그린다. 로그아웃·탈퇴가 쿠키를 바꾸면 머리글이 다시 그려져 provider가 먼저 null이 되는데,
+  // 그대로 그리면 닫히기 전에 창이 잠깐 '로그인' 창으로 바뀐다
+  const [sheetProvider, setSheetProvider] = useState(provider);
 
   function closeSheet() {
     setConfirming(false);
@@ -51,7 +54,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
     toast("탈퇴했어요", { tone: "success" });
   }
 
-  const title = provider === null ? "로그인" : confirming ? "탈퇴할까요?" : "계정";
+  const title = sheetProvider === null ? "로그인" : confirming ? "탈퇴할까요?" : "계정";
   return (
     <>
       <button
@@ -59,7 +62,10 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
         type="button"
         aria-haspopup="dialog"
         aria-label={provider === null ? "로그인" : `계정, ${PROVIDER_NAME[provider]}로 로그인됨`}
-        onClick={openSheet}
+        onClick={() => {
+          setSheetProvider(provider);
+          openSheet();
+        }}
         // 누르는 자리 44px, 보이는 원 32px. 원이 머리글 오른쪽 여백 선에 오게 오른쪽으로 당긴다.
         // PC(768px 이상)의 로그인 전 모양은 '로그인' 글자 버튼(보이는 높이 36px, 누르는 자리는 44px)
         className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none in-app:hidden ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
@@ -84,13 +90,13 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
       </button>
       {open && (
         <BottomSheet title={title} onClose={closeSheet} widthClassName="sm:max-w-sm">
-          {provider === null ? (
+          {sheetProvider === null ? (
             <LoginBody count={count} onLeave={leave} />
           ) : confirming ? (
             <WithdrawBody count={count} busy={busy} onCancel={() => setConfirming(false)} onWithdraw={onWithdraw} />
           ) : (
             <AccountBody
-              provider={provider}
+              provider={sheetProvider}
               count={count}
               busy={busy}
               onLogout={onLogout}
