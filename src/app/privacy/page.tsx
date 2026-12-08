@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 
 /** 시행일. 내용을 바꾸면 함께 바꾼다 */
 const EFFECTIVE = "2026년 12월 9일";
+/** 개인정보 보호책임자 연락처(12-08 사용자가 로그인 계정 이메일을 공개하기로 고름) */
+const CONTACT_EMAIL = "awfjol2008@gmail.com";
 const ISSUES_URL = "https://github.com/korleaguer/korleaguer-web/issues";
 
 export default function PrivacyPage() {
@@ -83,11 +85,17 @@ export default function PrivacyPage() {
         <ul>
           <li>보호책임자: 운영자</li>
           <li>
-            문의:{" "}
+            이메일:{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent-ink underline underline-offset-2">
+              {CONTACT_EMAIL}
+            </a>
+          </li>
+          <li>
+            공개 문의:{" "}
             <a href={ISSUES_URL} className="text-accent-ink underline underline-offset-2">
               GitHub 문의 게시판
             </a>
-            . 게시판 글은 누구나 볼 수 있으니 개인정보는 적지 말아 주세요.
+            . 게시판 글은 누구나 볼 수 있으니 개인정보는 이메일로 보내 주세요.
           </li>
         </ul>
       </Part>
