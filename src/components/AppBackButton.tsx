@@ -7,7 +7,7 @@ import { appHas, postToApp, useAppFeature } from "@/lib/app";
 
 /**
  * 앱 아래 탭의 첫 화면. 여기서는 뒤로 버튼을 두지 않는다. 앱(korleaguer-app src/app)의 탭과 같다.
- * 기록(/records)·내 선수(/my)·뉴스(/news)는 앱에 따라 다르다(아래).
+ * 기록(/records)·내 선수(/my)·뉴스(/news)·영상(/videos)은 앱에 따라 다르다(아래).
  */
 const TAB_ROOTS = new Set(["/", "/players"]);
 
@@ -40,9 +40,12 @@ export default function AppBackButton() {
   const newsTab = useAppFeature("news-tab");
   const recordsTab = useAppFeature("records-tab");
   const threeTabs = useAppFeature("three-tabs");
+  // 영상(/videos)은 영상 탭이 있는 앱(4칸, korleaguer-web#479)에서만 탭 첫 화면이다. 그 전 앱에서는 링크로 쌓아 여는 하위 화면이다
+  const videosTab = useAppFeature("videos-tab");
   if (
     TAB_ROOTS.has(pathname) ||
     (pathname === "/news" && newsTab) ||
+    (pathname === "/videos" && videosTab) ||
     (pathname === "/records" && recordsTab && !threeTabs) ||
     (pathname === "/my" && !recordsTab && !threeTabs)
   )

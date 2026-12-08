@@ -55,6 +55,59 @@
         }
       }
     },
+    "/api/me" : {
+      "get" : {
+        "tags" : [
+          "me-controller"
+        ],
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "로그인하지 않았거나 계정이 없어졌다"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/my" : {
       "get" : {
         "tags" : [
@@ -772,6 +825,56 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RecordsResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos" : {
+      "get" : {
+        "tags" : [
+          "baseball-controller"
+        ],
+        "operationId" : "videos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VideosResponse"
                 }
               }
             }
@@ -2087,6 +2190,21 @@
           "strikeouts",
           "saves",
           "holds"
+        ]
+      },
+      "MeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "type" : "string",
+            "enum" : [
+              "KAKAO",
+              "GOOGLE"
+            ]
+          }
+        },
+        "required" : [
+          "provider"
         ]
       },
       "MinorGameLine" : {
@@ -5152,6 +5270,40 @@
           "kind",
           "levelKo",
           "teamKo"
+        ]
+      },
+      "VideosResponse" : {
+        "type" : "object",
+        "properties" : {
+          "season" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "videos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VideosResponseVideo"
+            }
+          }
+        },
+        "required" : [
+          "season",
+          "videos"
+        ]
+      },
+      "VideosResponseVideo" : {
+        "type" : "object",
+        "properties" : {
+          "game" : {
+            "$ref" : "#/components/schemas/GameLine"
+          },
+          "highlight" : {
+            "$ref" : "#/components/schemas/GameDetailGameHighlight"
+          }
+        },
+        "required" : [
+          "game",
+          "highlight"
         ]
       },
       "WinterMoves" : {
