@@ -29,7 +29,8 @@ export async function callWithSession(path: string, init: RequestInit = {}): Pro
       ...init,
       headers: { ...init.headers, cookie: `${SESSION_COOKIE}=${session}` },
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // 기다리는 시간은 기본 5초. 오래 걸리는 관리자 작업(사진 다시 받기)은 init.signal로 늘린다
+      signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (e) {
     console.warn(`[account] ${path} 연결 실패:`, e instanceof Error ? e.message : e);
