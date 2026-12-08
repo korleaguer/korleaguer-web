@@ -68,7 +68,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
         }}
         // 누르는 자리 44px, 보이는 원 32px. 원이 머리글 오른쪽 여백 선에 오게 오른쪽으로 당긴다.
         // PC(768px 이상)의 로그인 전 모양은 '로그인' 글자 버튼(보이는 높이 36px, 누르는 자리는 44px)
-        className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none in-app:hidden ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
+        className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
       >
         {provider === null ? (
           <>
