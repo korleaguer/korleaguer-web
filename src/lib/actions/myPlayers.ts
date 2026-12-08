@@ -58,7 +58,7 @@ function insertIndex(ids: readonly number[], slot: Slot | undefined): number {
  * 쿠키에 없는 id는 무시한다. 넣기·빼기는 하지 않는다.
  */
 export async function setMyPlayersOrder(order: number[]): Promise<void> {
-  // 서버 함수는 브라우저가 아무 값이나 보낼 수 있으니, 쿠키에 있는 id만 받아들인다.
+  // 서버 함수는 브라우저가 아무 값이나 보낼 수 있으니, 지금 목록(로그인했으면 계정, 아니면 쿠키)에 있는 id만 받아들인다.
   if (!Array.isArray(order)) return;
   const ids = await currentMyPlayers();
   const known = new Set(ids);
@@ -91,25 +91,30 @@ async function saveMyPlayers(ids: number[]): Promise<void> {
  * 공급자에서 로그인하고 돌아온 뒤 한 번(LoginFinisher가 '방금 로그인하러 감' 표시를 보고 부른다).
  * 계정 목록 뒤에 이 브라우저에만 있던 선수를 붙여 계정에 저장하고(20명까지), 쿠키도 그 목록으로 맞춘다.
  * 그 뒤로는 계정 목록이 기준이라, 다른 기기에서 뺀 선수가 이 브라우저 쿠키 때문에 되살아나지 않는다.
- * 표시는 결과와 상관없이 지운다(로그인에 실패해 돌아왔으면 합칠 것이 없다). 더한 선수 수를 돌려준다(로그인하지 않았으면 null)
+ * 표시는 합치기를 끝냈거나 로그인하지 않은 것을 확인했을 때만 지운다(로그인에 실패해 돌아왔으면 합칠 것이 없다).
+ * api가 실패하면 표시를 남기고 던져, 다음 화면에서 다시 합친다(표시는 10분 뒤 저절로 사라진다).
+ * 이 브라우저에서 더한 선수 수를 돌려준다(로그인하지 않았으면 null)
  */
 export async function mergeMyPlayersAfterLogin(): Promise<number | null> {
   const jar = await cookies();
   if (!jar.has(LOGIN_MARK_COOKIE)) return null;
-  jar.delete(LOGIN_MARK_COOKIE);
 
   const account = await readAccountPlayers();
-  if (account.state === "out") return null;
   if (account.state === "error") throw new Error("계정의 내 선수를 읽지 못했어요");
+  if (account.state === "out") {
+    jar.delete(LOGIN_MARK_COOKIE);
+    return null;
+  }
   const local = await readCookieMyPlayers();
   const extra = local.filter((id) => !account.ids.includes(id));
   const merged = [...account.ids, ...extra].slice(0, MY_PLAYERS_MAX);
-  if (merged.length === account.ids.length) {
-    await writeCookieMyPlayers(account.ids);
-    return 0;
+  let ids = account.ids;
+  if (merged.length > account.ids.length) {
+    const saved = await saveAccountPlayers(merged);
+    if (saved.state !== "in") throw new Error("계정에 내 선수를 저장하지 못했어요");
+    ids = saved.ids;
   }
-  const saved = await saveAccountPlayers(merged);
-  if (saved.state !== "in") throw new Error("계정에 내 선수를 저장하지 못했어요");
-  await writeCookieMyPlayers(saved.ids);
-  return saved.ids.length - account.ids.length;
+  await writeCookieMyPlayers(ids);
+  jar.delete(LOGIN_MARK_COOKIE);
+  return ids.filter((id) => extra.includes(id)).length;
 }
