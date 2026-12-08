@@ -4,6 +4,7 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, shareMeta } from "@/lib/share";
 import AppBridge from "@/components/AppBridge";
 import HiddenTransitionGuard from "@/components/HiddenTransitionGuard";
+import LoginFinisher from "@/components/LoginFinisher";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import SkipLink from "@/components/SkipLink";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 맨 앞: 키보드로 처음 Tab을 누르면 보이는 '본문 바로가기' */}
         <SkipLink />
         <AppBridge />
+        <LoginFinisher />
         <SiteHeader />
         {/* tabIndex는 두지 않는다. 늘 두면 본문 글자·빈 곳을 마우스로 누를 때마다 main이 포커스를 받아, 다음 Tab이 본문 맨 위로 가고
             화면도 위로 튄다. '본문 바로가기'가 누를 때만 붙였다가 포커스가 떠나면 뗀다(SkipLink).
