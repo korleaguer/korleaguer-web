@@ -1,13 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
-import {
-  MY_PLAYERS_COOKIE,
-  MY_PLAYERS_MAX,
-  MY_PLAYERS_MAX_AGE,
-  parseMyPlayers,
-  serializeMyPlayers,
-} from "@/lib/myPlayers";
+import { readAccountPlayers, saveAccountPlayers } from "@/lib/account";
+import { LOGIN_MARK_COOKIE } from "@/lib/loginMark";
+import { MY_PLAYERS_MAX, readCookieMyPlayers, writeCookieMyPlayers } from "@/lib/myPlayers";
 
 /** '내 선수' 목록의 한 자리: 번호(0부터)와 바로 앞 선수 id(맨 앞이면 null) */
 type Slot = { at: number; after: number | null };
@@ -23,7 +19,7 @@ export async function setMyPlayer(playerId: number, on: boolean, slot?: Slot): P
   // 서버 함수는 브라우저가 아무 값이나 보낼 수 있으니 id가 양의 정수인지 확인한다.
   if (!Number.isInteger(playerId) || playerId < 1) return null;
 
-  const ids = parseMyPlayers((await cookies()).get(MY_PLAYERS_COOKIE)?.value);
+  const ids = await currentMyPlayers();
   const index = ids.indexOf(playerId);
   if (on && index >= 0) return slotAt(ids, index);
   // 이미 없으면 뺄 것이 없다. 되돌리면 맨 뒤에 넣는다
@@ -64,19 +60,56 @@ function insertIndex(ids: readonly number[], slot: Slot | undefined): number {
 export async function setMyPlayersOrder(order: number[]): Promise<void> {
   // 서버 함수는 브라우저가 아무 값이나 보낼 수 있으니, 쿠키에 있는 id만 받아들인다.
   if (!Array.isArray(order)) return;
-  const ids = parseMyPlayers((await cookies()).get(MY_PLAYERS_COOKIE)?.value);
+  const ids = await currentMyPlayers();
   const known = new Set(ids);
   const front = [...new Set(order.filter((id) => known.has(id)))];
   const rest = ids.filter((id) => !front.includes(id));
   await saveMyPlayers([...front, ...rest]);
 }
 
+/**
+ * 바꾸기 전 지금 목록. 로그인했으면 계정 목록(다른 기기에서 바꾼 것까지), 아니면 이 브라우저 쿠키 목록이다.
+ * 로그인했는데 계정을 못 읽으면 던진다(화면에 '저장하지 못했어요'). 쿠키 목록으로 계정을 덮으면 다른 기기에서 바꾼 것이 사라진다
+ */
+async function currentMyPlayers(): Promise<number[]> {
+  const account = await readAccountPlayers();
+  if (account.state === "error") throw new Error("계정의 내 선수를 읽지 못했어요");
+  return account.state === "in" ? account.ids.slice(0, MY_PLAYERS_MAX) : readCookieMyPlayers();
+}
+
+/**
+ * 목록을 저장한다. 로그인했으면 계정에 저장하고, 쿠키도 계정이 저장한 목록(없는 선수가 빠진 것)으로 맞춘다.
+ * 계정 저장이 실패하면 쿠키도 바꾸지 않고 던진다(화면에 '저장하지 못했어요', 다시 하면 된다)
+ */
 async function saveMyPlayers(ids: number[]): Promise<void> {
-  (await cookies()).set(MY_PLAYERS_COOKIE, serializeMyPlayers(ids), {
-    path: "/",
-    maxAge: MY_PLAYERS_MAX_AGE,
-    sameSite: "lax",
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-  });
+  const account = await saveAccountPlayers(ids);
+  if (account.state === "error") throw new Error("계정에 내 선수를 저장하지 못했어요");
+  await writeCookieMyPlayers(account.state === "in" ? account.ids : ids);
+}
+
+/**
+ * 공급자에서 로그인하고 돌아온 뒤 한 번(LoginFinisher가 '방금 로그인하러 감' 표시를 보고 부른다).
+ * 계정 목록 뒤에 이 브라우저에만 있던 선수를 붙여 계정에 저장하고(20명까지), 쿠키도 그 목록으로 맞춘다.
+ * 그 뒤로는 계정 목록이 기준이라, 다른 기기에서 뺀 선수가 이 브라우저 쿠키 때문에 되살아나지 않는다.
+ * 표시는 결과와 상관없이 지운다(로그인에 실패해 돌아왔으면 합칠 것이 없다). 더한 선수 수를 돌려준다(로그인하지 않았으면 null)
+ */
+export async function mergeMyPlayersAfterLogin(): Promise<number | null> {
+  const jar = await cookies();
+  if (!jar.has(LOGIN_MARK_COOKIE)) return null;
+  jar.delete(LOGIN_MARK_COOKIE);
+
+  const account = await readAccountPlayers();
+  if (account.state === "out") return null;
+  if (account.state === "error") throw new Error("계정의 내 선수를 읽지 못했어요");
+  const local = await readCookieMyPlayers();
+  const extra = local.filter((id) => !account.ids.includes(id));
+  const merged = [...account.ids, ...extra].slice(0, MY_PLAYERS_MAX);
+  if (merged.length === account.ids.length) {
+    await writeCookieMyPlayers(account.ids);
+    return 0;
+  }
+  const saved = await saveAccountPlayers(merged);
+  if (saved.state !== "in") throw new Error("계정에 내 선수를 저장하지 못했어요");
+  await writeCookieMyPlayers(saved.ids);
+  return saved.ids.length - account.ids.length;
 }
