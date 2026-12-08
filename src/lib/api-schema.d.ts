@@ -567,6 +567,7 @@ export interface components {
         };
         AppLoginControllerAppCodeBody: {
             code: string | null;
+            verifier: string | null;
         };
         BaseballControllerClipResponse: {
             mp4Url: string;
@@ -2402,7 +2403,7 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
-            /** @description 코드가 없거나, 틀렸거나, 60초가 지났거나, 이미 썼다 */
+            /** @description 코드나 verifier가 없거나 틀렸거나, 60초가 지났거나, 이미 썼다 */
             400: {
                 headers: {
                     [name: string]: unknown;

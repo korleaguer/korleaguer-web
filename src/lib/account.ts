@@ -112,14 +112,14 @@ export async function deleteAccount(): Promise<boolean> {
  * 맞으면 api가 준 세션 쿠키(Set-Cookie 줄)를 돌려주고, 코드가 틀렸거나 만료·이미 썼거나 api에 닿지 못하면 null.
  * 이 브라우저에 이미 세션이 있으면 함께 넘겨 api가 지우게 한다(다른 계정으로 로그인해 있었으면 그 세션을 끝낸다)
  */
-export async function redeemAppLoginCode(code: string): Promise<string[] | null> {
+export async function redeemAppLoginCode(code: string, verifier: string): Promise<string[] | null> {
   const path = "/api/login/app-code";
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
   try {
     const res = await fetch(apiUrl(path), {
       method: "POST",
       headers: { "content-type": "application/json", ...(session ? { cookie: `${SESSION_COOKIE}=${session}` } : {}) },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, verifier }),
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
