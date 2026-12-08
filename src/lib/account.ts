@@ -20,8 +20,8 @@ export type AccountPlayers = { state: "out" } | { state: "in"; ids: number[] } |
 
 const TIMEOUT_MS = 5000;
 
-/** 세션 쿠키를 넘겨 api를 부른다. 세션 쿠키가 없으면 부르지 않고 null, 연결이 안 되면 "unreachable" */
-async function callWithSession(path: string, init: RequestInit = {}): Promise<Response | null | "unreachable"> {
+/** 세션 쿠키를 넘겨 api를 부른다. 세션 쿠키가 없으면 부르지 않고 null, 연결이 안 되면 "unreachable". 관리자 화면(lib/admin.ts)도 쓴다 */
+export async function callWithSession(path: string, init: RequestInit = {}): Promise<Response | null | "unreachable"> {
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!session) return null;
   try {
@@ -69,8 +69,11 @@ export async function saveAccountPlayers(ids: readonly number[]): Promise<Accoun
 /** 로그인한 공급자(api의 Account.Provider 이름) */
 export type Provider = components["schemas"]["MeResponse"]["provider"];
 
-/** 지금 로그인 상태. error는 로그인했을 수도 있는데 api에 닿지 못했거나 api가 실패한 것 */
-export type Account = { state: "out" } | { state: "in"; provider: Provider } | { state: "error" };
+/**
+ * 지금 로그인 상태. error는 로그인했을 수도 있는데 api에 닿지 못했거나 api가 실패한 것.
+ * admin은 관리자 계정인지(korleaguer-server#526). 관리자 화면(/admin)을 보일지 정한다. api가 관리자 주소를 따로 다시 막는다
+ */
+export type Account = { state: "out" } | { state: "in"; provider: Provider; admin: boolean } | { state: "error" };
 
 /** 로그인 상태를 묻는다. 한 요청 안에서는 한 번만 묻는다(머리글과 화면이 같이 부른다) */
 export const readAccount = cache(async (): Promise<Account> => {
@@ -80,7 +83,7 @@ export const readAccount = cache(async (): Promise<Account> => {
   if (res === "unreachable" || !res.ok) return { state: "error" };
   try {
     const body = (await res.json()) as components["schemas"]["MeResponse"];
-    return { state: "in", provider: body.provider };
+    return { state: "in", provider: body.provider, admin: body.admin };
   } catch (e) {
     console.warn(`[account] ${path} 응답 형식 오류:`, e instanceof Error ? e.message : e);
     return { state: "error" };

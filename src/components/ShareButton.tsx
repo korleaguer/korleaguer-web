@@ -5,7 +5,7 @@
 // - 공유를 아는 앱(features에 "share"): 앱이 기기 공유 창을 연다
 // - 옛 앱: 기기 공유(navigator.share), 그것도 없으면 주소를 복사하고 알림 띠로 알린다(복사하지 못해도 알린다)
 import { usePathname } from "next/navigation";
-import { appHas, OPEN_PLAYER_SHARE, postToApp } from "@/lib/app";
+import { appHas, OPEN_PLAYER_SHARE, postToApp, useAppFeature } from "@/lib/app";
 import { toast } from "@/lib/toast";
 
 /** 공유할 것이 없는 화면(사람마다 다른 '내 선수') */
@@ -13,6 +13,8 @@ const NOT_SHARED = new Set(["/my"]);
 
 export default function ShareButton() {
   const pathname = usePathname();
+  // 로그인하는 앱에서는 사람 원(AccountSlot)이 오른쪽 끝으로 밀어 두니 그 바로 옆에 선다. 둘 다 밀면 빈 자리를 나눠 원이 가운데로 간다
+  const besideAccount = useAppFeature("login");
   if (NOT_SHARED.has(pathname)) return null;
 
   async function share() {
@@ -51,7 +53,7 @@ export default function ShareButton() {
       aria-label="공유"
       onClick={share}
       // 누르는 자리는 44px(iOS 최소 크기). 아이콘이 머리글 오른쪽 여백 선에 오도록 오른쪽으로 당긴다(AppBackButton과 대칭)
-      className="press -mr-[12px] ml-auto hidden size-[44px] shrink-0 place-items-center rounded-full text-foreground active:bg-surface-2 in-app:grid"
+      className={`press -mr-[12px] ${besideAccount ? "" : "ml-auto"} hidden size-[44px] shrink-0 place-items-center rounded-full text-foreground active:bg-surface-2 in-app:grid`}
     >
       {/* 그림은 기기마다 익숙한 공유 그림으로(Jakob 법칙, 전수조사): 아이폰은 위 화살표가 나오는 상자 */}
       <svg
