@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** 선수 한 명의 이적 소식(홈 카드 줄·전체 이적 소식의 줄, 이슈 #483). ?g=종류.팀 이면 그 묶음을 맨 위에 둔다 */
 export default function PlayerMovesPage({ params, searchParams }: Props) {
   return (
-    <PageSuspense fallback={<MovesSkeleton />}>
+    <PageSuspense fallback={<MovesSkeleton player />}>
       <PlayerMoves params={params} searchParams={searchParams} />
     </PageSuspense>
   );

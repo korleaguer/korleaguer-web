@@ -84,7 +84,7 @@ function PlayerCard({
   onPlayerPage: boolean;
 }) {
   return (
-    <section aria-labelledby={`moves-${p.playerId}`} className="card px-4">
+    <section aria-labelledby={`moves-${p.playerId}`} className="card overflow-hidden px-4">
       <PlayerHead player={p} summary={summary} className="pb-2 pt-4">
         <h2 id={`moves-${p.playerId}`} className="text-heading">
           {p.nameKo}
@@ -130,6 +130,7 @@ function PlayerStories({
   selectedKey: string;
   heading: "h1" | "h2";
 }) {
+  const GroupHeading = Heading === "h1" ? "h2" : "h3";
   const groups = [...p.groups.filter((g) => g.key === selectedKey), ...p.groups.filter((g) => g.key !== selectedKey)];
   return (
     <section aria-labelledby="moves-player-title" className="card px-4 pb-1 pt-4 lg:px-5 lg:pt-5">
@@ -139,11 +140,14 @@ function PlayerStories({
         </Heading>
       </PlayerHead>
       {groups.map((g) => (
-        <section key={g.key} aria-label={labelText(g)} className="mt-3 border-t border-line pt-3">
+        <section key={g.key} className="mt-3 border-t border-line pt-3">
           <div className="flex items-center gap-3 pb-1">
             <TeamDisc team={g.logoTeam} faded={g.kind === "TEAM_ADDITION"} />
             <span className="min-w-0">
-              <GroupLabel group={g} className="block text-heading" />
+              {/* 묶음 머리는 제목이다: 화면 낭독기가 제목 이동으로 다음 묶음에 건너뛴다(기사가 17건인 묶음도 있다) */}
+              <GroupHeading className="block text-heading">
+                <GroupLabel group={g} className="" />
+              </GroupHeading>
               <span className="block text-caption text-muted tabular-nums">
                 {formatMonthDay(g.latest)} · 기사 {g.stories.length}건
               </span>

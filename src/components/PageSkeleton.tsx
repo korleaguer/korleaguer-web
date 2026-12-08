@@ -451,8 +451,11 @@ export function RecordsSkeleton() {
   );
 }
 
-/** 이적 소식(제목 아래): 선수마다 카드(사진 · 이름 줄 + 로고 원 · 두 줄 묶음 줄 셋). PC는 오른쪽 선수 칸도 같은 카드 */
-export function MovesSkeleton() {
+/**
+ * 이적 소식: 선수마다 카드(사진 · 이름 줄 + 로고 원 · 두 줄 묶음 줄 셋). PC는 오른쪽 선수 칸도 같은 카드.
+ * 선수 페이지(player)면 휴대폰에서는 목록 대신 선수 칸 하나만 보인다(그 화면 모양대로)
+ */
+export function MovesSkeleton({ player = false }: { player?: boolean }) {
   const card = (key: number) => (
     <div key={key} className="card px-4 pb-1 pt-4">
       <div className="flex items-center gap-3 pb-2">
@@ -475,8 +478,8 @@ export function MovesSkeleton() {
   );
   return (
     <Frame className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <div className="space-y-3">{[0, 1].map(card)}</div>
-      <div className="hidden lg:block">{card(2)}</div>
+      <div className={player ? "hidden space-y-3 lg:block" : "space-y-3"}>{[0, 1].map(card)}</div>
+      <div className={player ? undefined : "hidden lg:block"}>{card(2)}</div>
     </Frame>
   );
 }
