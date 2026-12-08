@@ -176,6 +176,13 @@ export type GamePlay = S["GameDetailGamePlay"];
 
 export type GameHighlight = S["GameDetailGameHighlight"];
 
+/**
+ * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 시즌 한국인 선수가 나온 메이저 경기의 하이라이트, 최신 경기부터.
+ * 영상마다 그 선수의 경기 한 줄 기록이 붙는다. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
+ */
+export type VideosResponse = S["VideosResponse"];
+export type VideoItem = S["VideosResponseVideo"];
+
 /** 내 선수 카드의 기간 합계(타자). avg는 타수가 없으면 null */
 export type HitterPeriod = S["PeriodHitting"];
 
@@ -351,20 +358,32 @@ function normalizeGameDetail(raw: GameDetail): GameDetail {
   return {
     ...raw,
     plays: raw.plays.map((p) => ({ ...p, playId: p.playId && /^[0-9a-f-]{36}$/.test(p.playId) ? p.playId : null })),
-    highlights: raw.highlights.flatMap((h) => {
-      const mp4Url = mlbMediaUrl(h.mp4Url);
-      const hlsUrl = mlbMediaUrl(h.hlsUrl);
-      if (!mp4Url && !hlsUrl) return [];
-      return [
-        {
-          ...h,
-          title: h.title ?? "",
-          titleKo: h.titleKo?.trim() || null,
-          mp4Url,
-          hlsUrl,
-          imageUrl: mlbMediaUrl(h.imageUrl),
-        },
-      ];
+    highlights: raw.highlights.flatMap((h) => normalizeHighlight(h) ?? []),
+  };
+}
+
+/** 하이라이트 하나. 영상은 MLB 주소만 받고, 틀 영상이 하나도 없으면 null */
+function normalizeHighlight(h: GameHighlight): GameHighlight | null {
+  const mp4Url = mlbMediaUrl(h.mp4Url);
+  const hlsUrl = mlbMediaUrl(h.hlsUrl);
+  if (!mp4Url && !hlsUrl) return null;
+  return {
+    ...h,
+    title: h.title ?? "",
+    titleKo: h.titleKo?.trim() || null,
+    mp4Url,
+    hlsUrl,
+    imageUrl: mlbMediaUrl(h.imageUrl),
+  };
+}
+
+/** 영상 메뉴 목록. 틀 수 없는 영상은 빼고, 경기 줄은 다른 화면과 같이 다듬는다 */
+function normalizeVideos(raw: VideosResponse): VideosResponse {
+  return {
+    ...raw,
+    videos: raw.videos.flatMap((v) => {
+      const highlight = normalizeHighlight(v.highlight);
+      return highlight ? [{ game: normalizeLine(v.game), highlight }] : [];
     }),
   };
 }
@@ -620,6 +639,13 @@ async function compareFromApi(playerId: number) {
   return result;
 }
 
+async function videosFromApi() {
+  "use cache";
+  const result = await requestApi("/api/videos", normalizeVideos);
+  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
+  return result;
+}
+
 // 경기 상세는 처음 열 때 api가 MLB에서 받아(요청 2번, 1초 간격) 조금 오래 걸린다
 const DETAIL_TIMEOUT_MS = 15_000;
 
@@ -761,4 +787,10 @@ export const getGameDetail = cache(async (playerId: number, gamePk: number) => {
 export const getClip = cache(async (playerId: number, gamePk: number, playId: string) => {
   await connection();
   return clipFromApi(playerId, gamePk, playId);
+});
+
+/** GET /api/videos: 영상 메뉴의 하이라이트 목록(최신 경기부터) */
+export const getVideos = cache(async () => {
+  await connection();
+  return videosFromApi();
 });
