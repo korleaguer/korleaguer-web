@@ -65,3 +65,40 @@ export async function saveAccountPlayers(ids: readonly number[]): Promise<Accoun
   });
   return toAccountPlayers(res, path);
 }
+
+/** 로그인한 공급자(api의 Account.Provider 이름) */
+export type Provider = components["schemas"]["MeResponse"]["provider"];
+
+/** 지금 로그인 상태. error는 로그인했을 수도 있는데 api에 닿지 못했거나 api가 실패한 것 */
+export type Account = { state: "out" } | { state: "in"; provider: Provider } | { state: "error" };
+
+/** 로그인 상태를 묻는다. 한 요청 안에서는 한 번만 묻는다(머리글과 화면이 같이 부른다) */
+export const readAccount = cache(async (): Promise<Account> => {
+  const path = "/api/me";
+  const res = await callWithSession(path);
+  if (res === null || (res !== "unreachable" && res.status === 401)) return { state: "out" };
+  if (res === "unreachable" || !res.ok) return { state: "error" };
+  try {
+    const body = (await res.json()) as components["schemas"]["MeResponse"];
+    return { state: "in", provider: body.provider };
+  } catch (e) {
+    console.warn(`[account] ${path} 응답 형식 오류:`, e instanceof Error ? e.message : e);
+    return { state: "error" };
+  }
+});
+
+/** 이 브라우저의 로그인 세션을 끝낸다. api가 실패해도 이 브라우저에서는 세션 쿠키를 지운다(부르는 쪽) */
+export async function endSession(): Promise<void> {
+  await callWithSession("/api/me/logout", { method: "POST" });
+}
+
+/**
+ * 탈퇴: 계정과 계정에 저장한 내 선수를 지우고 모든 기기의 로그인을 끝낸다(카카오는 연결도 끊는다).
+ * 지웠거나 이미 로그인이 끝났으면 true, api에 닿지 못했거나 실패하면 false
+ */
+export async function deleteAccount(): Promise<boolean> {
+  const res = await callWithSession("/api/me", { method: "DELETE" });
+  if (res === null) return true;
+  if (res === "unreachable") return false;
+  return res.ok || res.status === 401;
+}
