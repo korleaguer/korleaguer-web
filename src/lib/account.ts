@@ -102,3 +102,31 @@ export async function deleteAccount(): Promise<boolean> {
   if (res === "unreachable") return false;
   return res.ok || res.status === 401;
 }
+
+/**
+ * 앱 로그인 코드(시스템 로그인 창에서 받은 한 번 쓰는 60초 코드)를 이 브라우저의 로그인 세션으로 바꾼다(korleaguer-server#525).
+ * 맞으면 api가 준 세션 쿠키(Set-Cookie 줄)를 돌려주고, 코드가 틀렸거나 만료·이미 썼거나 api에 닿지 못하면 null.
+ * 이 브라우저에 이미 세션이 있으면 함께 넘겨 api가 지우게 한다(다른 계정으로 로그인해 있었으면 그 세션을 끝낸다)
+ */
+export async function redeemAppLoginCode(code: string): Promise<string[] | null> {
+  const path = "/api/login/app-code";
+  const session = (await cookies()).get(SESSION_COOKIE)?.value;
+  try {
+    const res = await fetch(apiUrl(path), {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(session ? { cookie: `${SESSION_COOKIE}=${session}` } : {}) },
+      body: JSON.stringify({ code }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (res.status !== 204) {
+      if (res.status !== 400) console.warn(`[account] ${path} 실패: ${res.status}`);
+      return null;
+    }
+    const sessionCookies = res.headers.getSetCookie().filter((line) => line.startsWith(`${SESSION_COOKIE}=`));
+    return sessionCookies.length > 0 ? sessionCookies : null;
+  } catch (e) {
+    console.warn(`[account] ${path} 연결 실패:`, e instanceof Error ? e.message : e);
+    return null;
+  }
+}
