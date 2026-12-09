@@ -86,11 +86,42 @@ function toSlideVideo({ game, highlight }: VideoItem): SlideVideo {
   };
 }
 
-/** 불러오는 동안: 영상 화면과 같은 자리(휴대폰은 화면 전체, PC는 머리글 아래)를 어둡게 채운다 */
+/**
+ * 불러오는 동안: 영상 화면과 같은 자리(휴대폰은 화면 전체, PC는 머리글 아래)에 영상 화면과 같은 모양을 흐리게 둔다.
+ * 위 뒤로·선수 알약, 아래 선수·제목·기록과 소리·⤢ 단추 자리. 화면이 뜰 때 이것들이 갑자기 생기지 않는다(이슈 #541)
+ */
 function FeedSkeleton() {
+  const bar = "rounded-full bg-white/10";
   return (
     <div aria-hidden className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
-      <div className="h-full w-full max-w-[30rem] animate-pulse bg-neutral-900 motion-reduce:animate-none" />
+      <div className="relative h-full w-full max-w-[30rem] bg-black animate-pulse motion-reduce:animate-none">
+        <div className="flex gap-2 px-3 py-2">
+          <div className={`size-11 shrink-0 in-app:hidden lg:hidden ${bar}`} />
+          <div className={`h-11 w-16 ${bar}`} />
+          <div className={`h-11 w-20 ${bar}`} />
+          <div className={`h-11 w-20 ${bar}`} />
+        </div>
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 pt-16 pr-2 pb-5 pl-4 in-ios-app:pb-[calc(var(--app-tab-bar)+0.75rem)] sm:pl-5">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className={`size-11 ${bar}`} />
+              <div className="space-y-2">
+                <div className={`h-4 w-16 ${bar}`} />
+                <div className={`h-3 w-32 ${bar}`} />
+              </div>
+            </div>
+            <div className={`h-6 w-40 ${bar}`} />
+            <div className={`h-4 w-52 ${bar}`} />
+            <div className={`h-3 w-36 ${bar}`} />
+          </div>
+          <div className="flex shrink-0 flex-col gap-1 pb-1">
+            <div className={`size-11 ${bar}`} />
+            <div className={`size-11 ${bar}`} />
+          </div>
+        </div>
+      </div>
+      {/* PC 오른쪽 영상 목록 칸. 비워 두면 화면이 뜰 때 가운데 영상 칸이 옆으로 밀린다 */}
+      <div className="hidden w-80 shrink-0 border-l border-white/10 lg:block" />
     </div>
   );
 }
