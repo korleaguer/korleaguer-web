@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
-import { hlsPlayback } from "@/lib/hls";
+import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
 import { formatDate, formatSummary } from "@/lib/format";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ScoreText from "@/components/ScoreText";
@@ -313,6 +313,7 @@ function Player({
       src: highlight.hlsUrl ?? "",
       maxAutoResolution: "540p" as const,
       preferPlayback: hlsPlayback(),
+      engine: HLS_ENGINE,
     }),
     [highlight.hlsUrl],
   );
@@ -321,7 +322,7 @@ function Player({
   const common = {
     ref,
     // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
-    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다
+    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다. 자막은 기본으로 꺼져 있어(HLS_ENGINE) 아이폰에서 기기 자막 설정을 켰을 때만 보인다
     className: `relative size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
