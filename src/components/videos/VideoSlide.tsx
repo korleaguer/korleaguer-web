@@ -60,6 +60,8 @@ interface Props {
   active: boolean;
   /** 지금 영상과 앞뒤 하나면 true: 플레이어를 미리 띄운다. 나머지는 대표 사진만 둔다(데이터·메모리를 아낀다) */
   near: boolean;
+  /** 바로 다음 영상이면 true: 앞부분을 미리 받아 둬서 넘기자마자 이어서 튼다(이슈 #531) */
+  ahead: boolean;
   muted: boolean;
   onToggleMute: () => void;
   /** 동작 줄이기 설정이면 true: 저절로 틀지 않고 누르면 튼다 */
@@ -74,7 +76,16 @@ interface Props {
  * ⤢를 누르면 원본 비율로 본다. 영상 아래쪽 위에 정보를 겹친다: 선수, 날짜·상대, 제목, 그 경기 한 줄 기록, 경기 기록으로 가는 링크.
  * memo: 지금 영상이 바뀌면 목록이 다시 그려지는데, 지금·앞뒤가 바뀐 장만 다시 그린다(이슈 #518)
  */
-export default memo(function VideoSlide({ item, active, near, muted, onToggleMute, reducedMotion, eager }: Props) {
+export default memo(function VideoSlide({
+  item,
+  active,
+  near,
+  ahead,
+  muted,
+  onToggleMute,
+  reducedMotion,
+  eager,
+}: Props) {
   const { game, highlight } = item;
   const [fit, setFit] = useState<"cover" | "contain">("cover");
   const title = highlight.titleKo || highlight.title || "";
@@ -88,7 +99,7 @@ export default memo(function VideoSlide({ item, active, near, muted, onToggleMut
       className="relative h-full overflow-hidden bg-black text-white"
     >
       {near ? (
-        <Player item={item} active={active} muted={muted} fit={fit} reducedMotion={reducedMotion} />
+        <Player item={item} active={active} ahead={ahead} muted={muted} fit={fit} reducedMotion={reducedMotion} />
       ) : (
         <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
       )}
@@ -184,12 +195,14 @@ function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "conta
 function Player({
   item,
   active,
+  ahead,
   muted,
   fit,
   reducedMotion,
 }: {
   item: SlideVideo;
   active: boolean;
+  ahead: boolean;
   muted: boolean;
   fit: "cover" | "contain";
   reducedMotion: boolean;
@@ -201,6 +214,10 @@ function Player({
   // 멈춰 두었으면 true(사람이 멈췄거나, 동작 줄이기 설정이거나, 브라우저가 자동 재생을 막았다). 보이는 영상이 바뀌면 처음 값으로 돌아간다
   const [held, setHeld] = useState(() => reducedMotion || prefersReducedMotion());
   const [playing, setPlaying] = useState(false);
+  // 틀려는데 영상이 아직 받는 중이면 true(waiting~playing). 0.4초 넘게 이어지면(slow) 작은 받는 중 표시를 띄운다.
+  // 넘길 때마다 큰 재생 아이콘이 번쩍이지 않게, 재생 아이콘은 멈춰 둔 때(held)만 띄운다(이슈 #531)
+  const [waiting, setWaiting] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [failed, setFailed] = useState(false);
   // 플레이어 부품 받기를 다시 시도한 횟수. 받기에 실패한 장이 다시 보이거나 눌리면 올려서 다시 받는다
   const [loadTry, setLoadTry] = useState(0);
@@ -214,6 +231,7 @@ function Player({
   if (wasActive !== active) {
     setWasActive(active);
     if (!active) setHeld(reducedMotion || prefersReducedMotion());
+    setSlow(false);
     // 부품을 받지 못한 채 앞뒤 장으로 남아 있던 장이 지금 장이 되면 다시 받는다
     if (active && failed && !mediaReady) retryLoad();
   }
@@ -250,13 +268,36 @@ function Player({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (wantPlay) {
-      tryPlay(video);
-    } else {
-      video.pause();
-      if (!active) video.currentTime = 0;
-    }
-  }, [wantPlay, active, mediaReady]);
+    if (wantPlay) tryPlay(video);
+    else video.pause();
+  }, [wantPlay, mediaReady]);
+
+  // 다시 지금 장이 되면 처음부터 튼다. 벗어날 때 되감지 않는다: 넘기는 도중(새 장이 60% 보일 때) 아직 보이는 이전 영상이
+  // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531)
+  useEffect(() => {
+    const video = ref.current;
+    if (active && video && video.currentTime > 0) video.currentTime = 0;
+  }, [active, mediaReady]);
+
+  useEffect(() => {
+    if (!wantPlay || !waiting) return;
+    const timer = setTimeout(() => setSlow(true), 400);
+    return () => clearTimeout(timer);
+  }, [wantPlay, waiting]);
+
+  // 진행 막대는 트는 동안 화면을 새로 그릴 때마다 옮긴다. timeupdate(초당 4번쯤)에만 옮기면 뚝뚝 끊겨 보였다(이슈 #531).
+  // 그리지 않고 막대 모양만 바로 고친다(이슈 #518)
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const tick = () => {
+      const v = ref.current;
+      if (v && barRef.current) barRef.current.style.transform = `scaleX(${v.duration > 0 ? v.currentTime / v.duration : 0})`;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
 
   // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback).
   // 같은 값이면 같은 객체를 넘긴다. 새 객체면 플레이어가 그릴 때마다 영상 주소가 바뀐 줄 알고 설정을 다시 건다
@@ -279,9 +320,15 @@ function Player({
     muted,
     playsInline: true,
     loop: true,
-    preload: active ? "auto" : "metadata",
+    // 지금 영상과 바로 다음 영상은 받아 둔다. 다음 영상은 앞부분이 이미 있어 넘기자마자 이어서 튼다(이슈 #531)
+    preload: active || ahead ? "auto" : "metadata",
     onPlay: () => setPlaying(true),
     onPause: () => setPlaying(false),
+    onWaiting: () => setWaiting(true),
+    onPlaying: () => {
+      setWaiting(false);
+      setSlow(false);
+    },
     onError: () => setFailed(true),
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       if (wantPlay) tryPlay(e.currentTarget);
@@ -320,10 +367,16 @@ function Player({
         }}
         className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
       >
-        {!playing && !failed && (
+        {held && !playing && !failed && (
           <span aria-hidden className="grid size-16 place-items-center rounded-full bg-black/50">
             <PlayIcon />
           </span>
+        )}
+        {slow && wantPlay && waiting && !failed && (
+          <span
+            aria-hidden
+            className="size-10 animate-spin rounded-full border-[3px] border-white/30 border-t-white motion-reduce:animate-none"
+          />
         )}
       </button>
       {failed && (
