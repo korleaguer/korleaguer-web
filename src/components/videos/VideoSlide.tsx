@@ -64,6 +64,9 @@ interface Props {
   ahead: boolean;
   muted: boolean;
   onToggleMute: () => void;
+  /** MLB 영어 자막을 보이면 true. 기본은 끄고 CC 단추로 켠다. 목록 전체가 같은 값을 쓴다(이슈 #547) */
+  captions: boolean;
+  onToggleCaptions: () => void;
   /** 동작 줄이기 설정이면 true: 저절로 틀지 않고 누르면 튼다 */
   reducedMotion: boolean;
   /** 첫 화면이면 true: 사진을 바로 받는다 */
@@ -83,6 +86,8 @@ export default memo(function VideoSlide({
   ahead,
   muted,
   onToggleMute,
+  captions,
+  onToggleCaptions,
   reducedMotion,
   eager,
 }: Props) {
@@ -99,7 +104,15 @@ export default memo(function VideoSlide({
       className="relative h-full overflow-hidden bg-black text-white"
     >
       {near ? (
-        <Player item={item} active={active} ahead={ahead} muted={muted} fit={fit} reducedMotion={reducedMotion} />
+        <Player
+          item={item}
+          active={active}
+          ahead={ahead}
+          muted={muted}
+          captions={captions}
+          fit={fit}
+          reducedMotion={reducedMotion}
+        />
       ) : (
         <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
       )}
@@ -149,6 +162,9 @@ export default memo(function VideoSlide({
           <div className="pointer-events-auto flex shrink-0 flex-col gap-1 pb-1">
             <RoundButton label={muted ? "소리 켜기" : "소리 끄기"} onClick={onToggleMute}>
               {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+            </RoundButton>
+            <RoundButton label="자막" pressed={captions} onClick={onToggleCaptions}>
+              <CaptionsIcon />
             </RoundButton>
             <RoundButton
               label="원본 비율로 보기"
@@ -204,6 +220,7 @@ function Player({
   active,
   ahead,
   muted,
+  captions,
   fit,
   reducedMotion,
 }: {
@@ -211,6 +228,7 @@ function Player({
   active: boolean;
   ahead: boolean;
   muted: boolean;
+  captions: boolean;
   fit: "cover" | "contain";
   reducedMotion: boolean;
 }) {
@@ -291,6 +309,30 @@ function Player({
     const timer = setTimeout(() => setSlow(true), 400);
     return () => clearTimeout(timer);
   }, [wantPlay, waiting]);
+
+  // MLB 영상은 영어 자막이 '기본으로 켜기'로 붙어 와서 브라우저가 저절로 띄운다. 기본은 끄고 CC 단추로 켠다(이슈 #547, 사용자 12-10).
+  // 자막 트랙은 영상을 받으면서 늦게 붙고, 붙은 뒤 브라우저가 기본 트랙을 다시 켠다. 그래서 트랙이 붙거나 바뀔 때마다 맞춘다.
+  // 켤 때는 첫 자막 트랙 하나만 보인다(트랙이 여럿이면 겹쳐 그려진다)
+  useEffect(() => {
+    const tracks = ref.current?.textTracks;
+    if (!tracks) return;
+    const apply = () => {
+      let shown = false;
+      for (const track of tracks) {
+        if (track.kind !== "subtitles" && track.kind !== "captions") continue;
+        const mode = captions && !shown ? "showing" : "disabled";
+        if (mode === "showing") shown = true;
+        if (track.mode !== mode) track.mode = mode;
+      }
+    };
+    apply();
+    tracks.addEventListener("addtrack", apply);
+    tracks.addEventListener("change", apply);
+    return () => {
+      tracks.removeEventListener("addtrack", apply);
+      tracks.removeEventListener("change", apply);
+    };
+  }, [captions, mediaReady]);
 
   // 진행 막대는 트는 동안 화면을 새로 그릴 때마다 옮긴다. timeupdate(초당 4번쯤)에만 옮기면 뚝뚝 끊겨 보였다(이슈 #531).
   // 그리지 않고 막대 모양만 바로 고친다(이슈 #518)
@@ -444,6 +486,15 @@ function SpeakerOffIcon() {
     <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M11 5 6 9H3v6h3l5 4V5Z" className="fill-current" />
       <path d="m16 9 5 6M21 9l-5 6" />
+    </svg>
+  );
+}
+
+function CaptionsIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M10.5 10.2a2 2 0 1 0 0 3.6M16.5 10.2a2 2 0 1 0 0 3.6" />
     </svg>
   );
 }
