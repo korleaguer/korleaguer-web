@@ -2,6 +2,7 @@
 // 앱이 문서를 그리기 전에 넣어 두는 값과 받는 메시지는 앱 저장소 src/lib/site.ts(APP_BOOT_SCRIPT, WebMessage)와 같아야 한다.
 
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { SHEET_LET_GO } from "@/lib/useSheetDrag";
 
 /** 앱 머리글의 공유 단추(ShareButton)가 선수 페이지에 공유 창(PlayerShare)을 열라고 보내는 신호 */
 export const OPEN_PLAYER_SHARE = "korleaguer:open-player-share";
@@ -128,8 +129,11 @@ export function useAppModal(dialogRef: RefObject<HTMLDialogElement | null>): voi
       if (!dialog.open) release();
     };
     dialog.addEventListener("close", onClose);
+    // 닫기가 시작돼 모달에서 풀리면(useSheetDrag) 내려가는 움직임을 기다리지 않고 바로 '닫힘'을 알린다(#521)
+    dialog.addEventListener(SHEET_LET_GO, release);
     return () => {
       dialog.removeEventListener("close", onClose);
+      dialog.removeEventListener(SHEET_LET_GO, release);
       release();
     };
   }, [dialogRef]);

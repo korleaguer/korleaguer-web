@@ -1,22 +1,15 @@
-import { Suspense, ViewTransition, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 /**
- * 화면 내용을 받는 동안 회색 뼈대를 보이고, 내용이 오면 뼈대는 흐려지며 빠지고 내용은 살짝 떠오르며 들어온다.
- * 브라우저 화면 전환 기능(View Transitions)으로 움직이고, 모르는 브라우저는 그냥 바뀐다. '동작 줄이기'면 움직이지 않는다(globals.css).
- * default="none": 다른 전환(주소만 바뀌는 기간 고르기 등)에서는 움직이지 않는다.
+ * 화면 내용을 받는 동안 회색 뼈대를 보이고, 내용이 오면 내용이 12px 아래에서 살짝 떠오르며 들어온다(globals.css .content-in).
+ * '동작 줄이기'면 움직이지 않는다.
+ * 브라우저 화면 전환 기능(View Transitions)은 쓰지 않는다. 전환이 도는 0.4~1초 동안 누름이 버튼이 아니라 문서 전체로 가서,
+ * 화면이 뜨자마자 누른 버튼이 먹지 않았다(#520). CSS 움직임은 누름을 막지 않는다
  */
 export default function PageSuspense({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <ViewTransition exit="skeleton-out" default="none">
-          {fallback}
-        </ViewTransition>
-      }
-    >
-      <ViewTransition enter="content-in" default="none">
-        {children}
-      </ViewTransition>
+    <Suspense fallback={fallback}>
+      <div className="content-in">{children}</div>
     </Suspense>
   );
 }
