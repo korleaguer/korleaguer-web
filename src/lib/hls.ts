@@ -29,7 +29,7 @@ type HlsConfig = ConstructorParameters<PlaylistLoaderClass>[0];
  * hls.js는 이 표시를 보고 자막을 골라 받고, 플레이어(Video.js)는 그 트랙을 기본 트랙(<track default>)으로 만들어 브라우저가 저절로 켠다.
  * 그래서 hls.js로 트는 안드로이드·PC 크롬에서만 자막이 기본으로 보였다. Apple 기기(아이폰·아이패드·맥 Safari)는 기기 내장 HLS로 틀어
  * 이 로더를 거치지 않고 기기가 자막을 정한다. 아이폰 앱에서는 꺼져 있었다(12-09 확인. 맥 Safari·아이패드는 확인하지 않았다).
- * 사용자 12-09 결정: 아이폰처럼 기본으로 숨긴다. 표시만 떼므로 자막 트랙은 남아, 경기 상세 창 조작부의 자막 단추로 켤 수 있다.
+ * 12-09 정함(자율 모드라 추천대로): 아이폰처럼 기본으로 숨긴다. 표시만 떼므로 자막 트랙은 남아, 경기 상세 창 조작부의 자막 단추로 켤 수 있다.
  */
 function withoutDefaultSubtitles(manifest: string): string {
   return manifest.replace(/^#EXT-X-MEDIA:.*\bTYPE=(?:SUBTITLES|CLOSED-CAPTIONS)\b.*$/gm, (line) =>
