@@ -33,8 +33,11 @@ export default function SiteHeader() {
             예전에는 링크에 손가락만 막아 두어 키보드·화면 낭독기로는 여전히 링크였고, 제목이 떠서 투명할 때도 포커스가 갔다(전수조사).
             제목이 뜨면(data-titled) 흐려진 뒤 visibility도 숨겨 낭독에서도 빠진다. 크기·간격은 위 링크와 같아 머리글 배치는 그대로다.
             앱은 누르는 것에만 글자 선택을 막는데(globals.css) 이 로고는 링크가 아니게 되어 그 목록에서 빠지므로, 길게 눌러도 글자가
-            잡히거나 복사 메뉴가 뜨지 않게 직접 막는다 */}
-        <span className="hidden items-center gap-[7px] transition-[opacity,visibility] duration-200 select-none motion-reduce:transition-none in-app:flex group-data-titled:invisible group-data-titled:opacity-0">
+            잡히거나 복사 메뉴가 뜨지 않게 직접 막는다.
+            큰 글씨(앱 글자 배율)에서는 로고·글자·여백이 함께 커져 오른쪽 사람 원·공유 단추와 한 줄에 다 들어가지 않는다(2배에서 393~430px 폭,
+            이슈 #545). 그때는 글자 'KOR Leaguer'만 둘째 줄로 내려가 로고 높이에서 잘려 보이지 않는다(낭독기는 읽는다). 좁은 휴대폰에서
+            글자를 숨기는 것(Brand)과 같은 모양이고, 자리가 되면 그대로 한 줄이다. 예전에는 공유 단추가 화면 밖으로 밀렸다 */}
+        <span className="hidden h-[1.625rem] min-w-0 flex-wrap items-center gap-[7px] overflow-hidden transition-[opacity,visibility] duration-200 select-none motion-reduce:transition-none in-app:flex group-data-titled:invisible group-data-titled:opacity-0">
           <Brand />
         </span>
         {/* 현재 주소는 요청 때 알 수 있는 경우가 있어서 Suspense가 필요하다. 그동안은 표시 없는 메뉴를 보여 준다. */}
