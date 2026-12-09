@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { useAppModal } from "@/lib/app";
+import { SHEET_LET_GO } from "@/lib/useSheetDrag";
 
 /**
  * 열린 창 수와 첫 창이 열리기 전 <html>의 overflow. 창이 겹치면(성적표 창 위 거론 구단 창, 이슈 #325) 창마다 열 때 값을 저장했다가
@@ -55,12 +56,19 @@ export function useModalDialog(dialogRef: RefObject<HTMLDialogElement | null>): 
     root.style.overflow = "hidden";
     openDialogs.push(dialog);
     emitModal();
+    // 닫기가 시작돼 모달에서 풀리면(useSheetDrag) 알림 띠를 더는 이 창 안에 그리지 않는다(누름을 흘려보내는 창이라 띠 버튼이 안 눌린다)
+    const forget = () => {
+      const i = openDialogs.indexOf(dialog);
+      if (i < 0) return;
+      openDialogs.splice(i, 1);
+      emitModal();
+    };
+    dialog.addEventListener(SHEET_LET_GO, forget);
     return () => {
+      dialog.removeEventListener(SHEET_LET_GO, forget);
       lockCount = Math.max(0, lockCount - 1);
       if (lockCount === 0) root.style.overflow = overflowBefore;
-      const i = openDialogs.indexOf(dialog);
-      if (i >= 0) openDialogs.splice(i, 1);
-      emitModal();
+      forget();
       if (dialog.open) dialog.close();
     };
   }, [dialogRef]);

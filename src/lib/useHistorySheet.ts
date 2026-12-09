@@ -78,9 +78,15 @@ export function useHistorySheet(stateKey: string, triggerRef: RefObject<HTMLElem
 
   /**
    * 창 안 링크로 다른 화면에 갈 때 창만 닫는다. 링크는 replace로 걸어 창 기록을 그 화면으로 바꿔 쓴다(뒤로 가면 창을 열기 전 화면).
-   * close()는 history.back()이라 링크 이동과 겹치면 이동이 취소된다. 머리글처럼 화면이 바뀌어도 남는 부품에서 쓴다
+   * close()는 history.back()이라 링크 이동과 겹치면 이동이 취소된다. 머리글처럼 화면이 바뀌어도 남는 부품에서 쓴다.
+   * 링크의 onClick에 그대로 걸면 누름 이벤트를 받는다. 누름이 이미 막혔으면(앱이 링크를 가로채 새 화면으로 열었다) 이 화면은
+   * 옮겨 가지 않아 창 기록이 남는다. 그때는 close()로 기록까지 되돌린다(남으면 새로고침에 창이 다시 열렸다, #525)
    */
-  const leave = () => {
+  const leave = (event?: { defaultPrevented: boolean }) => {
+    if (event?.defaultPrevented) {
+      close();
+      return;
+    }
     ownsEntryRef.current = false;
     closingRef.current = false;
     setOpen(false);
