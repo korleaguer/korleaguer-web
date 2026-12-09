@@ -30,8 +30,10 @@ export default function Toaster() {
   const [held, setHeld] = useState(false);
   // 알림 요소가 화면에서 빠지면(밀어 치움·시간 끝·버튼·새 알림으로 바뀜·창 안팎으로 옮겨 그림) 붙잡기도 푼다.
   // 빠진 요소에는 pointerleave·blur가 오지 않아, 밀어 치우고 손을 늦게 떼면 붙잡기가 남아 다음 알림이 내려가지 않았다(이슈 #535)
+  // 새 알림이 앞 알림을 바로 바꿀 때 마우스·포커스가 그 자리에 그대로 있으면 새 요소에는 pointerenter·focus가 오지 않아, 붙을 때 다시 잡는다
   const holdRef = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
+    if (el.matches(":hover, :focus-within")) setHeld(true);
     return () => setHeld(false);
   }, []);
 
