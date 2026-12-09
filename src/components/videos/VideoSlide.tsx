@@ -190,7 +190,6 @@ function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "conta
       src={url}
       alt=""
       loading={eager ? "eager" : "lazy"}
-      fetchPriority={eager ? "high" : undefined}
       className={`absolute inset-0 size-full transition-opacity duration-200 data-loading:opacity-0 motion-reduce:transition-none ${fit === "cover" ? "object-cover" : "object-contain"}`}
     />
   );
