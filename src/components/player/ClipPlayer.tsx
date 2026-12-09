@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { I18nProvider } from "@videojs/react/i18n";
 import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 import { NeutralVideoSkin, Video, VideoPlayer } from "@videojs/react/video";
+import { hlsPlayback } from "@/lib/hls";
 
 /** 지금 틀 영상 하나 */
 export interface Clip {
@@ -37,7 +38,7 @@ const SKIN_STYLE = {
 
 /**
  * 경기 상세 창의 영상 하나. Video.js 10(Apache-2.0, 사용자 11-15 결정) Neutral 스킨, 한국어 조작부.
- * - 하이라이트: MLB HLS를 hls.js로 튼다(아이폰은 기기 내장 HLS로 자동 전환). 휴대폰 창이 작아 화질은 540p까지만 올린다
+ * - 하이라이트: MLB HLS를 hls.js로 튼다(Apple 기기는 기기 내장 HLS, hlsPlayback). 휴대폰 창이 작아 화질은 540p까지만 올린다(기기 내장 HLS는 이 상한을 따르지 않는다)
  *   (31초 하이라이트 mp4 16MB → HLS 540p 약 10MB, 360p 약 5MB. MLB 서버가 다른 사이트 요청을 허용한다: access-control-allow-origin *)
  * - 공 영상: Savant mp4를 그대로 튼다(HLS 없음).
  * 영상은 MLB 서버에서 브라우저가 바로 받는다. 우리 서버를 거치지 않고 저장하지도 않는다.
@@ -49,7 +50,7 @@ export default function ClipPlayer({ clip }: { clip: Clip }) {
         <NeutralVideoSkin style={SKIN_STYLE}>
           {clip.hlsUrl ? (
             <HlsJsVideo
-              source={{ src: clip.hlsUrl, maxAutoResolution: "540p" }}
+              source={{ src: clip.hlsUrl, maxAutoResolution: "540p", preferPlayback: hlsPlayback() }}
               playsInline
               autoPlay={clip.autoPlay}
             />

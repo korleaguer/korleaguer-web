@@ -6,9 +6,9 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { apiUrl } from "./apiUrl";
 import type { components } from "./api-schema";
+import { SESSION_COOKIE, sessionCookieHeader } from "./session-cookie";
 
-/** api가 로그인한 브라우저에 주는 세션 쿠키(HttpOnly). 웹은 읽어서 api에 넘기기만 한다 */
-export const SESSION_COOKIE = "kl_session";
+export { SESSION_COOKIE };
 
 /**
  * 계정의 내 선수를 읽은 결과.
@@ -20,14 +20,17 @@ export type AccountPlayers = { state: "out" } | { state: "in"; ids: number[] } |
 
 const TIMEOUT_MS = 5000;
 
-/** 세션 쿠키를 넘겨 api를 부른다. 세션 쿠키가 없으면 부르지 않고 null, 연결이 안 되면 "unreachable". 관리자 화면(lib/admin.ts)도 쓴다 */
+/**
+ * 세션 쿠키를 넘겨 api를 부른다. 세션 쿠키가 없거나 세션 모양이 아니면 부르지 않고 null, 연결이 안 되면 "unreachable".
+ * 관리자 화면(lib/admin.ts)도 쓴다
+ */
 export async function callWithSession(path: string, init: RequestInit = {}): Promise<Response | null | "unreachable"> {
-  const session = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!session) return null;
+  const cookie = sessionCookieHeader((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!cookie) return null;
   try {
     return await fetch(apiUrl(path), {
       ...init,
-      headers: { ...init.headers, cookie: `${SESSION_COOKIE}=${session}` },
+      headers: { ...init.headers, cookie },
       cache: "no-store",
       // 오래 걸리는 요청(관리자 'AI 요약 다시 만들기', '사진 다시 받기')은 부르는 쪽이 더 긴 signal을 넘긴다
       signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
@@ -114,11 +117,11 @@ export async function deleteAccount(): Promise<boolean> {
  */
 export async function redeemAppLoginCode(code: string, verifier: string): Promise<string[] | null> {
   const path = "/api/login/app-code";
-  const session = (await cookies()).get(SESSION_COOKIE)?.value;
+  const cookie = sessionCookieHeader((await cookies()).get(SESSION_COOKIE)?.value);
   try {
     const res = await fetch(apiUrl(path), {
       method: "POST",
-      headers: { "content-type": "application/json", ...(session ? { cookie: `${SESSION_COOKIE}=${session}` } : {}) },
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
       body: JSON.stringify({ code, verifier }),
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
