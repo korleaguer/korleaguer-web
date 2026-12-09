@@ -259,14 +259,12 @@ function Player({
   }, [wantPlay, active, mediaReady]);
 
   // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback).
-  // MLB 영어 자막은 저절로 켜지 않는다. 영상 아래쪽에 겹친 정보 글자 위에 자막 상자가 덮인다(이슈 #528)
   // 같은 값이면 같은 객체를 넘긴다. 새 객체면 플레이어가 그릴 때마다 영상 주소가 바뀐 줄 알고 설정을 다시 건다
   const source = useMemo(
     () => ({
       src: highlight.hlsUrl ?? "",
       maxAutoResolution: "540p" as const,
       preferPlayback: hlsPlayback(),
-      engine: { hlsJs: { enableWebVTT: false, enableIMSC1: false, enableCEA708Captions: false } },
     }),
     [highlight.hlsUrl],
   );
@@ -274,7 +272,9 @@ function Player({
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
   const common = {
     ref,
-    className: `size-full ${fitClass}`,
+    // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
+    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다
+    className: `size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
     playsInline: true,

@@ -62,6 +62,16 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
     return () => root.classList.remove("overflow-hidden");
   }, []);
 
+  // 휴대폰 폭에서는 영상 칸이 머리글을 덮는다. 가려진 머리글 링크로 키보드 초점이 가지 않게 그동안 머리글을 잠근다(inert)
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>("[data-site-header]");
+    if (!header || wide) return;
+    header.inert = true;
+    return () => {
+      header.inert = false;
+    };
+  }, [wide]);
+
   // 화면의 60% 넘게 보이는 장이 지금 영상이다
   useEffect(() => {
     const list = listRef.current;
@@ -97,8 +107,12 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
           <button
             type="button"
             aria-label="뒤로"
-            // 이 사이트 안에서 왔으면 그 화면으로, 주소로 바로 열었으면 홈으로 간다
-            onClick={() => (document.referrer.startsWith(location.origin) ? router.back() : router.push("/"))}
+            // 이 사이트 안에서 왔고 이 탭에 돌아갈 기록이 있으면 그 화면으로, 아니면(주소로 바로 열었거나 새 탭) 홈으로 간다
+            onClick={() =>
+              window.history.length > 1 && document.referrer.startsWith(location.origin)
+                ? router.back()
+                : router.push("/")
+            }
             className="grid size-11 shrink-0 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95 in-app:hidden motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:hidden"
           >
             <BackIcon />
