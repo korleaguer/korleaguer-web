@@ -29,7 +29,7 @@ export async function callWithSession(path: string, init: RequestInit = {}): Pro
       ...init,
       headers: { ...init.headers, cookie: `${SESSION_COOKIE}=${session}` },
       cache: "no-store",
-      // 오래 걸리는 요청(관리자 'AI 요약 다시 만들기')은 부르는 쪽이 더 긴 signal을 넘긴다
+      // 오래 걸리는 요청(관리자 'AI 요약 다시 만들기', '사진 다시 받기')은 부르는 쪽이 더 긴 signal을 넘긴다
       signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (e) {
