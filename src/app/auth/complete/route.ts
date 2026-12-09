@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { redeemAppLoginCode } from "@/lib/account";
+import { LOGIN_MARK_COOKIE, LOGIN_MARK_MAX_AGE } from "@/lib/loginMark";
 
 /** 서버가 만드는 앱 로그인 코드 모양(base64url 43자). 다른 값은 api에 묻지 않는다 */
 const CODE = /^[A-Za-z0-9_-]{43}$/;
@@ -35,6 +36,16 @@ export async function GET(request: Request) {
     },
   });
   for (const line of cookies ?? []) response.headers.append("set-cookie", line);
+  // '방금 로그인함' 표시를 다시 남긴다. 로그인 버튼이 남긴 표시는 10분 뒤 사라져, 로그인 창에 오래 머물면 돌아간 화면이
+  // 내 선수를 합치지 않고 앱의 다른 화면에 로그인을 알리지도 않았다(LoginFinisher, #538 리뷰)
+  if (cookies) {
+    response.cookies.set(LOGIN_MARK_COOKIE, "1", {
+      path: "/",
+      maxAge: LOGIN_MARK_MAX_AGE,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
   return response;
 }
 

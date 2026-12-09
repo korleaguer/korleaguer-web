@@ -98,6 +98,25 @@ export function postToApp(message: { type: string } & Record<string, unknown>): 
   (window as AppWindow).ReactNativeWebView?.postMessage(JSON.stringify(message));
 }
 
+/** 로그인을 시작·마무리하는 경로. 화면이 아니라서 앱 시작 스크립트도 새 화면으로 쌓지 않는다 */
+const LOGIN_PATH = /^\/(auth|oauth2)(\/|$)/i;
+
+/**
+ * 같은 사이트의 다른 화면(href)을 앱에 새 화면으로 쌓아 열어 달라고 한다({type:"open", path}). 열었으면 true.
+ * 링크(a[href])를 누르면 앱 시작 스크립트가 같은 일을 한다(korleaguer-app src/lib/site.ts appBootScript). 링크가 아닌 곳을 눌러
+ * 옮기는 부품(줄 전체를 누르는 표, RowLinks)이 쓴다. router.push로 옮기면 지금 웹뷰 안에서 바뀌어 앱의 '뒤로'가 맞지 않는다.
+ * 앱 시작 스크립트와 같은 규칙으로 고른다: 화면을 쌓는 앱("stack")이 아니거나, 다른 사이트이거나, 같은 화면에서 ?·#만 바뀌거나,
+ * 로그인 경로면 false를 돌려주고 부르는 쪽이 웹 안에서 옮긴다
+ */
+export function openAppScreen(href: string): boolean {
+  if (!appHas("stack")) return false;
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return false;
+  if (LOGIN_PATH.test(url.pathname)) return false;
+  postToApp({ type: "open", path: url.pathname + url.search + url.hash });
+  return true;
+}
+
 /** 지금 열려 있는 웹 안 창(모달) 수. 0에서 1이 될 때 '열림', 0으로 돌아갈 때 '닫힘'을 앱에 알린다 */
 let openModals = 0;
 

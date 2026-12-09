@@ -4,11 +4,12 @@
 // 이벤트 이름과 모양은 앱 저장소 src/lib/site.ts의 appEventScript와 같아야 한다.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { refreshOnFocus } from "@/lib/appRefresh";
 
 const APP_EVENT = "korleaguer:app";
 
 type AppEvent =
-  /** 다른 탭에 갔다가 이 탭으로 돌아왔다 */
+  /** 다른 탭이나 위에 쌓인 화면에서 이 화면으로 돌아왔다. 앱을 1분 넘게 내렸다가 다시 열어도 온다 */
   | { type: "focus" }
   /** 보고 있는 탭을 한 번 더 눌렀다. path = 그 탭의 첫 화면 */
   | { type: "tab-root"; path: string }
@@ -30,8 +31,9 @@ export default function AppBridge() {
     function onAppEvent(event: Event) {
       const detail = (event as CustomEvent<AppEvent | undefined>).detail;
       if (detail?.type === "focus") {
-        // 그사이 다른 탭에서 '내 선수'를 바꿨을 수 있다. 서버에서 다시 그려 오되 스크롤 위치는 그대로 둔다.
-        router.refresh();
+        // 그사이 다른 화면에서 내 선수나 로그인을 바꿨거나 이 화면을 그린 지 오래됐을 때만 서버에서 다시 그려 온다(lib/appRefresh.ts).
+        // 돌아올 때마다 다시 그리면 요청과 다시 그리기가 매번 생겼다(이슈 #534). 스크롤 위치는 그대로 둔다
+        if (refreshOnFocus()) router.refresh();
       } else if (detail?.type === "tab-root" && isSitePath(detail.path)) {
         // 탭 첫 화면이면 맨 위로(기기의 '동작 줄이기'가 켜져 있으면 미끄러지지 않고 바로), 아니면 첫 화면으로(새로고침 없이 이동).
         // 뉴스 탭만: 이미 맨 위인데 선수로 거른 화면(?player=)이면 거르기를 풀어 전체로 돌린다(내 선수 기간 등 다른 탭 고르기는 그대로)

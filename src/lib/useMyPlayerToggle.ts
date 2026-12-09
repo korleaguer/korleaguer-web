@@ -1,6 +1,7 @@
 import { useOptimistic, useRef, useTransition } from "react";
 import { setMyPlayer } from "@/lib/actions/myPlayers";
 import { haptic } from "@/lib/app";
+import { noteMyChange } from "@/lib/appRefresh";
 import { callAction } from "@/lib/callAction";
 import { moveFocus } from "@/lib/focus";
 import { withObjectParticle } from "@/lib/format";
@@ -95,6 +96,8 @@ export function useMyPlayerToggle(playerId: number, initialOn: boolean, nameKo: 
       // 넣었으면 들어간 자리, 뺐으면 빠지기 전 자리. 20명이 차서 못 넣었으면 null
       const slot = result.value;
       const ok = slot != null;
+      // 앱의 다른 화면이 돌아올 때 바뀐 내 선수로 다시 그리게 남긴다
+      if (ok) noteMyChange();
       if (next) haptic(ok ? "success" : "error");
       // 이미 내 선수 화면이면 그 화면으로 가는 버튼('보기'·'내 선수 정리')은 필요 없다(누르는 때의 주소로 판단해 훅이 주소를 구독하지 않게)
       const onMyPage = window.location.pathname === "/my";
