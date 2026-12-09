@@ -322,7 +322,7 @@ function Player({
   const common = {
     ref,
     // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
-    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다. 자막은 기본으로 꺼져 있어(HLS_ENGINE) 아이폰에서 기기 자막 설정을 켰을 때만 보인다
+    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다. hls.js 길은 자막을 기본으로 끄고(HLS_ENGINE), Apple 기기는 기기 내장 HLS가 정한다
     className: `relative size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
