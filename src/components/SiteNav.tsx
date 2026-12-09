@@ -1,13 +1,15 @@
 "use client"; // 지금 주소(usePathname)를 읽어서 현재 메뉴를 표시해야 해서 클라이언트 컴포넌트다.
 
 import { usePathname } from "next/navigation";
+import { preconnectVideoHosts } from "@/lib/videoHosts";
 import PillNav from "./PillNav";
 
 const LINKS = [
   { href: "/", label: "홈" },
   { href: "/players", label: "선수" },
   { href: "/news", label: "뉴스" },
-  { href: "/videos", label: "영상" },
+  // 누르기 시작하면 MLB 영상 서버 연결을 미리 연다(이슈 #551). 화면을 받는 동안 연결이 끝나 첫 영상이 빨리 온다
+  { href: "/videos", label: "영상", onPressStart: preconnectVideoHosts },
 ];
 
 /**
@@ -29,7 +31,7 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
       className="gap-0.5 in-app:hidden sm:gap-1"
       itemClass="whitespace-nowrap px-2.5 py-1.5 text-button sm:px-3"
       idleClass="text-muted hover:bg-surface-2 hover:text-foreground"
-      items={LINKS.map(({ href, label }) => ({ href, label, current: currentOf(href, pathname) }))}
+      items={LINKS.map((link) => ({ ...link, current: currentOf(link.href, pathname) }))}
     />
   );
 }
