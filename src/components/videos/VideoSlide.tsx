@@ -177,13 +177,20 @@ function formatDuration(sec: number): string {
 function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "contain"; eager: boolean }) {
   if (!url) return null;
   return (
-    // MLB 서버 사진이라 next/image 변환을 거치지 않는다(경기 상세 창과 같다)
+    // MLB 서버 사진이라 next/image 변환을 거치지 않는다(경기 상세 창과 같다).
+    // 아직 받는 중이면 숨겼다가 받으면 0.2초에 걸쳐 나타난다. 검은 화면에서 사진이 툭 튀어나오지 않게(이슈 #541).
+    // 서버가 그린 첫 사진은 표시를 달지 않아, 화면 코드가 늦게 떠도 사진은 받는 대로 보인다
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={(img) => {
+        if (img && !img.complete) img.dataset.loading = "";
+      }}
+      onLoad={(e) => delete e.currentTarget.dataset.loading}
+      onError={(e) => delete e.currentTarget.dataset.loading}
       src={url}
       alt=""
       loading={eager ? "eager" : "lazy"}
-      className={`size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
+      className={`absolute inset-0 size-full transition-opacity duration-200 data-loading:opacity-0 motion-reduce:transition-none ${fit === "cover" ? "object-cover" : "object-contain"}`}
     />
   );
 }
@@ -315,7 +322,7 @@ function Player({
     ref,
     // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
     // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다
-    className: `size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
+    className: `relative size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
     playsInline: true,
@@ -341,12 +348,12 @@ function Player({
 
   return (
     <>
+      {/* 대표 사진을 영상 밑에 늘 깔아 둔다. 플레이어 부품이 늦게 오거나 영상이 첫 장면을 그리기 전에도 검은 화면 대신 사진이 보인다(이슈 #541) */}
+      <Poster url={highlight.imageUrl} fit={fit} eager />
       {!highlight.hlsUrl ? (
         <video {...common} src={highlight.mp4Url ?? undefined} />
-      ) : Hls ? (
-        <Hls {...common} source={source} />
       ) : (
-        <Poster url={highlight.imageUrl} fit={fit} eager />
+        Hls && <Hls {...common} source={source} />
       )}
       <button
         type="button"

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { preconnect } from "react-dom";
+import { preconnect, preload } from "react-dom";
 import VideoSlide, { type SlideVideo } from "./VideoSlide";
 
 /**
@@ -45,7 +45,8 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   if (first) {
     const media = first.hlsUrl ?? first.mp4Url;
     if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
-    if (first.imageUrl) preconnect(new URL(first.imageUrl).origin);
+    // 첫 사진은 페이지 머리에서 바로 받기 시작한다. 화면 코드를 읽기 전부터 받아, 검은 화면이 짧아진다(이슈 #541)
+    if (first.imageUrl) preload(first.imageUrl, { as: "image", fetchPriority: "high" });
   }
 
   const players = useMemo(() => {
@@ -53,6 +54,20 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
     for (const v of videos) if (!seen.has(v.game.playerId)) seen.set(v.game.playerId, v.game.nameKo);
     return [...seen].map(([id, nameKo]) => ({ id, nameKo }));
   }, [videos]);
+
+  // 선수 알약을 누르면 바로 보일 첫 사진을, 첫 영상이 받아질 틈(2초)을 둔 뒤 미리 받아 둔다.
+  // 누르자마자 사진이 보이고, 검은 화면에서 사진이 늦게 튀어나오지 않는다(이슈 #541). 선수마다 한 장이라 데이터는 적다
+  useEffect(() => {
+    const urls = new Set<string>();
+    for (const p of players) {
+      const url = videos.find((v) => v.game.playerId === p.id)?.highlight.imageUrl;
+      if (url) urls.add(url);
+    }
+    const timer = setTimeout(() => {
+      for (const url of urls) new Image().src = url;
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [players, videos]);
 
   const shown = useMemo(() => {
     if (player != null) return videos.filter((v) => v.game.playerId === player);
