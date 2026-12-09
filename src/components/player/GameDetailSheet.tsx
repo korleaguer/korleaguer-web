@@ -404,7 +404,7 @@ function DetailContent({
    */
   const figureRef = useRef<HTMLElement>(null);
   const focusClipRef = useRef(false);
-  /** 창 안 낭독 한 줄: 받는 동안 '영상을 불러오는 중', 못 받으면 그 까닭(없음·오류). 모달이 열린 동안 창 밖은 낭독기가 읽지 못할 수 있다 */
+  /** 창 안 낭독 한 줄: 받는 동안 '6회 뜬공 영상을 불러오는 중', 못 받으면 그 까닭(없음·오류). 모달이 열린 동안 창 밖은 낭독기가 읽지 못할 수 있다 */
   const [clipStatus, setClipStatus] = useState("");
   /**
    * 영상을 못 받은 타석(공 번호)과 까닭. 그 줄 안에 문구를 보인다(없음·오류 모두). 알림 띠는 모달 창(최상위 층) 뒤라 창이 높으면
@@ -455,7 +455,8 @@ function DetailContent({
       clipRequest.current = request;
       setLoadingPlay(play.playId);
       setClipNotice(null);
-      setClipStatus("영상을 불러오는 중");
+      // 받는 중에 다른 ▶로 바꾸면 낭독 줄 글자가 바뀌어야 다시 읽는다. 누른 타석 이름을 넣는다
+      setClipStatus(`${playTitle(play)} 영상을 불러오는 중`);
       const result = await fetchClip(playerId, gamePk, play.playId, request.controller.signal);
       // 그사이 다른 영상을 골랐거나 창이 닫혔으면 이 결과는 버린다(마지막에 고른 것만 화면에 쓴다)
       if (clipRequest.current !== request) return;
