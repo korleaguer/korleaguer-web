@@ -44,6 +44,9 @@ export const SHEET_LET_GO = "sheet-let-go";
  */
 const letGo = (panel: HTMLElement, dialog: HTMLElement) => {
   if (!(dialog instanceof HTMLDialogElement) || !dialog.open || !dialog.matches(":modal")) return;
+  // 다른 모달 창 위에 겹쳐 연 창(성적표 창 위 거론 구단 창)은 풀지 않는다. 일반 창이 되면 바깥 모달 창 아래로 깔려 내려가는 모습이
+  // 가려지고, 뒤 화면은 바깥 창이 계속 막고 있어 풀어도 얻는 것이 없다
+  if (document.querySelectorAll("dialog:modal").length > 1) return;
   // 다시 열 때 CSS 열기 움직임(.game-sheet sheet-up, 덮개 sheet-scrim-in)이 새로 걸리지 않게 막는다. 닫기 움직임은 Web Animations라 그대로 돈다
   panel.style.animation = "none";
   dialog.style.animation = "none";
