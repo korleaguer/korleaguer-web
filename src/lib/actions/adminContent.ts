@@ -52,7 +52,9 @@ export async function block(host: string, days: number) {
 }
 
 export async function unblock(host: string) {
-  return isText(host, 253) && host !== "" ? unblockHost(host) : BAD;
+  // host는 api 주소 끝에 붙는다. "."과 ".."은 주소가 정리되며 다른 관리자 주소(/api/admin/content/)를 부르게 되므로 받지 않는다(#515)
+  if (!isText(host, 253) || host === "" || host === "." || host === "..") return BAD;
+  return unblockHost(host);
 }
 
 export async function loadMoreTitles(q: string | null, before: number) {
