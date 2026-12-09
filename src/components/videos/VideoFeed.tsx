@@ -34,6 +34,9 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
+  // 영어 자막은 기본으로 끈다. 한 번 켜면 다음 영상도 켜진 채로 본다(이슈 #547)
+  const [captions, setCaptions] = useState(false);
+  const toggleCaptions = useCallback(() => setCaptions((c) => !c), []);
   const reducedMotion = useReducedMotion();
   const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
@@ -175,6 +178,8 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
                   ahead={i === active + 1}
                   muted={muted}
                   onToggleMute={toggleMute}
+                  captions={captions}
+                  onToggleCaptions={toggleCaptions}
                   reducedMotion={reducedMotion}
                   eager={i === 0}
                 />
