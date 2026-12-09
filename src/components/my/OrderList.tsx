@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransit
 import { setMyPlayersOrder } from "@/lib/actions/myPlayers";
 import type { PlayerSummary } from "@/lib/api";
 import { haptic } from "@/lib/app";
+import { noteMyChange } from "@/lib/appRefresh";
 import { callAction } from "@/lib/callAction";
 import { moveFocus } from "@/lib/focus";
 import { dismissToastOf, type ToastPress } from "@/lib/toast";
@@ -109,6 +110,8 @@ export default function OrderList({ players }: { players: PlayerSummary[] }) {
     startTransition(async () => {
       setSaved(next);
       const result = await callAction(() => setMyPlayersOrder(next));
+      // 앱의 다른 화면(홈·뉴스)이 돌아올 때 바뀐 순서로 다시 그리게 남긴다
+      if (result.ok) noteMyChange();
       if (result.ok || seq !== saveSeqRef.current) return;
       haptic("error");
       // 원래 순서로 돌아가며 줄이 옮겨질 때 그 안의 포커스가 사라지지 않게, 지금 포커스가 있는 이 목록 버튼에 다시 둔다
