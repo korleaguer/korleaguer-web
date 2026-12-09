@@ -196,6 +196,8 @@ function Player({
   const [held, setHeld] = useState(() => reducedMotion || prefersReducedMotion());
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 플레이어 부품 받기를 다시 시도한 횟수. 받기에 실패한 장이 다시 보이거나 눌리면 올려서 다시 받는다
+  const [loadTry, setLoadTry] = useState(0);
   // HLS 플레이어 부품. 받기 전에는 대표 사진만 둔다(<video>가 없어 틀지 않는다)
   const [Hls, setHls] = useState(() => hlsVideo);
   const mediaReady = !highlight.hlsUrl || Hls != null;
@@ -206,6 +208,13 @@ function Player({
   if (wasActive !== active) {
     setWasActive(active);
     if (!active) setHeld(reducedMotion || prefersReducedMotion());
+    // 부품을 받지 못한 채 앞뒤 장으로 남아 있던 장이 지금 장이 되면 다시 받는다
+    if (active && failed && !mediaReady) retryLoad();
+  }
+
+  function retryLoad() {
+    setFailed(false);
+    setLoadTry((n) => n + 1);
   }
 
   function tryPlay(video: HTMLVideoElement) {
@@ -229,7 +238,7 @@ function Player({
     return () => {
       alive = false;
     };
-  }, [mediaReady]);
+  }, [mediaReady, loadTry]);
 
   // 플레이어 부품이 늦게 오면(mediaReady) 그때 다시 맞춘다
   useEffect(() => {
@@ -289,6 +298,11 @@ function Player({
             return;
           }
           setHeld(false);
+          // 부품을 받지 못했으면 다시 받는다(받으면 저절로 튼다)
+          if (failed && !mediaReady) {
+            retryLoad();
+            return;
+          }
           // 누른 순간 안에서 튼다. 아이폰 사파리는 소리를 켠 영상을 누름 처리 밖(effect)에서 틀면 막는다
           if (ref.current) tryPlay(ref.current);
         }}
