@@ -3,8 +3,9 @@
 // 알림 띠(토스트)를 그린다. layout에 하나만 둔다. 띄우는 쪽은 src/lib/toast.ts의 toast("…")를 부른다.
 // 토스(TDS Toast)처럼: 머리글 바로 아래에 떴다가 3초(버튼이 있으면 10초) 뒤 사라지고, 위로 밀면 바로 치워진다.
 // 앱(웹뷰) 안에서는 아래 네이티브 탭 막대가 화면 아래를 덮고 있어서 위쪽에 둔다.
+// 위에 붙은 줄(앱 머리글, 선수 화면 바로 가기 탭)이 있으면 그 아래에 띄운다(이슈 #535, 아래 bar의 top)
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { currentToast, dismissToast, subscribeToast, type ToastItem } from "@/lib/toast";
 import { subscribeModal, topModal } from "@/lib/useModalDialog";
@@ -27,6 +28,14 @@ export default function Toaster() {
   const startY = useRef<number | null>(null);
   // 마우스·손가락·키보드 포커스가 알림 위에 있으면 읽거나 누르는 중이라 내리지 않는다(이슈 #164)
   const [held, setHeld] = useState(false);
+  // 알림 요소가 화면에서 빠지면(밀어 치움·시간 끝·버튼·새 알림으로 바뀜·창 안팎으로 옮겨 그림) 붙잡기도 푼다.
+  // 빠진 요소에는 pointerleave·blur가 오지 않아, 밀어 치우고 손을 늦게 떼면 붙잡기가 남아 다음 알림이 내려가지 않았다(이슈 #535)
+  // 새 알림이 앞 알림을 바로 바꿀 때 마우스·포커스가 그 자리에 그대로 있으면 새 요소에는 pointerenter·focus가 오지 않아, 붙을 때 다시 잡는다
+  const holdRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    if (el.matches(":hover, :focus-within")) setHeld(true);
+    return () => setHeld(false);
+  }, []);
 
   if (item && shown?.item.id !== item.id) {
     setShown({ item, leaving: false });
@@ -64,15 +73,19 @@ export default function Toaster() {
   const host = useSyncExternalStore(subscribeModal, topModal, () => null);
   const bar = (
     // 화면 낭독기가 새 알림을 읽도록 자리는 늘 둔다. data-toast: 포커스가 아직 사라지는 알림 안에 있는지 알아볼 때 쓴다(useFocusAfterRemove)
+    // 자리: 위에 붙은 줄 높이(--sticky-top-rem, globals.css) + 8px. 붙은 줄이 없으면 머리글(3.5rem) 아래 8px로 전과 같다.
+    // 앱 선수 화면은 머리글 밑에 바로 가기 탭이 붙어 있어(7.25rem) 그 아래로 내려간다. 예전에는 늘 4rem이라 탭 줄을 덮어
+    // '이동'을 누르면 알림의 '보기'가 눌렸다(이슈 #535)
     <div
       role="status"
       aria-live="polite"
       data-toast
-      className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--sticky-top-rem,3.5)*1rem_+_0.5rem)] z-50 flex justify-center px-3"
     >
       {toastItem && (
         <div
           key={toastItem.id}
+          ref={holdRef}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={() => (startY.current = null)}
