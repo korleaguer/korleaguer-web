@@ -118,7 +118,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
               data-index={i}
               className="h-full snap-start snap-always bg-neutral-900"
             >
-              {Math.abs(i - active) <= RENDER_AROUND && (
+              {Math.abs(i - active) <= RENDER_AROUND ? (
                 <VideoSlide
                   item={v}
                   active={i === active}
@@ -128,6 +128,9 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
                   reducedMotion={reducedMotion}
                   eager={i === 0}
                 />
+              ) : (
+                // 빈 칸에도 제목만 남긴다. 화면 낭독기가 모든 영상을 훑고, 이 제목으로 옮기면 그 장으로 스크롤돼 내용이 그려진다
+                <h2 className="sr-only">{`${v.game.nameKo} ${v.highlight.titleKo || v.highlight.title || ""}`.trim()}</h2>
               )}
             </div>
           ))}
