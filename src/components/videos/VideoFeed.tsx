@@ -1,5 +1,6 @@
 "use client"; // 보이는 영상을 찾고(IntersectionObserver) 선수로 거르는 상태를 브라우저에서 다뤄서 클라이언트 컴포넌트다.
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import VideoSlide, { type SlideVideo } from "./VideoSlide";
 
@@ -22,8 +23,9 @@ const getWideOnServer = () => false;
 
 /**
  * 영상 메뉴(이슈 #479). 세로로 한 장씩 넘기는 하이라이트 목록이다.
- * - 휴대폰: 머리글 아래를 다 쓴다. 아이폰 앱은 아래 탭 막대(--app-tab-bar)만큼 비운다.
- * - PC(1024px 이상): 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
+ * - 휴대폰: 머리글까지 덮고 화면 전체를 영상으로 채운다(이슈 #528, 사용자 12-09 "쇼츠마냥 꽉 찼으면"). 아이폰 앱은 떠 있는
+ *   아래 탭 막대 밑까지 영상을 깔고, 정보·진행 막대만 그 위로 띄운다. 앱 밖 휴대폰 브라우저는 머리글 메뉴가 가려지므로 왼쪽 위 '‹'로 나간다.
+ * - PC(1024px 이상): 머리글은 두고 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
  */
 export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
@@ -34,6 +36,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   const reducedMotion = useReducedMotion();
   const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   const players = useMemo(() => {
     const seen = new Map<number, string>();
@@ -87,25 +90,32 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   }
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-0 z-30 flex justify-center bg-neutral-950 in-ios-app:bottom-[var(--app-tab-bar)]">
+    <div className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
       <h1 className="sr-only">영상</h1>
       <div className="relative h-full w-full max-w-[30rem]">
-        {players.length > 1 && (
-          <div
-            role="group"
-            aria-label="선수 고르기"
-            className="absolute inset-x-0 top-0 z-20 flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none]"
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 py-2">
+          <button
+            type="button"
+            aria-label="뒤로"
+            // 이 사이트 안에서 왔으면 그 화면으로, 주소로 바로 열었으면 홈으로 간다
+            onClick={() => (document.referrer.startsWith(location.origin) ? router.back() : router.push("/"))}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-150 active:scale-95 in-app:hidden motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:hidden"
           >
-            <FilterPill pressed={player == null} onClick={() => choose(null)}>
-              전체
-            </FilterPill>
-            {players.map((p) => (
-              <FilterPill key={p.id} pressed={player === p.id} onClick={() => choose(p.id)}>
-                {p.nameKo}
+            <BackIcon />
+          </button>
+          {players.length > 1 && (
+            <div role="group" aria-label="선수 고르기" className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
+              <FilterPill pressed={player == null} onClick={() => choose(null)}>
+                전체
               </FilterPill>
-            ))}
-          </div>
-        )}
+              {players.map((p) => (
+                <FilterPill key={p.id} pressed={player === p.id} onClick={() => choose(p.id)}>
+                  {p.nameKo}
+                </FilterPill>
+              ))}
+            </div>
+          )}
+        </div>
         <div
           ref={listRef}
           tabIndex={0}
@@ -116,7 +126,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
             <div
               key={`${v.game.playerId}-${v.game.gameId}-${i}`}
               data-index={i}
-              className="h-full snap-start snap-always bg-neutral-900"
+              className="h-full snap-start snap-always bg-black"
             >
               {Math.abs(i - active) <= RENDER_AROUND ? (
                 <VideoSlide
@@ -182,6 +192,14 @@ function FilterPill({ pressed, onClick, children }: { pressed: boolean; onClick:
     >
       {children}
     </button>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m15 5-7 7 7 7" />
+    </svg>
   );
 }
 
