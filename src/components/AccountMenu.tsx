@@ -113,7 +113,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
 }
 
 /** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
-function LoginBody({ count, onLeave }: { count: number; onLeave: () => void }) {
+function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defaultPrevented: boolean }) => void }) {
   return (
     <div className="pb-2 pt-2">
       <p className="text-reading">
@@ -191,7 +191,7 @@ function AccountBody({
   onLogout: () => void;
   onWithdraw: () => void;
   /** 처리방침으로 갈 때 창만 닫는다 */
-  onLeave: () => void;
+  onLeave: (event: { defaultPrevented: boolean }) => void;
 }) {
   return (
     <div className="pb-1 pt-2">
