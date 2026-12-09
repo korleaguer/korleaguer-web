@@ -32,6 +32,27 @@ const EASE_SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 const EASE_SHEET_FROM_REST = "cubic-bezier(0.32, 0, 0.24, 1)";
 
 const scrim = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
+
+/** 창이 모달에서 풀렸다고 창(<dialog>)에 알리는 이벤트 이름. useModalDialog·useAppModal이 듣는다 */
+export const SHEET_LET_GO = "sheet-let-go";
+
+/**
+ * 닫기가 시작되면 창을 모달에서 푼다(#521). 내려가는 300ms 동안 창이 모달이면 뒤 화면이 눌리지 않고(inert) 앱도 아래 탭을
+ * 막고 있어서, 닫자마자 누른 줄·탭이 먹지 않았다. close() 다음 바로 show()로 다시 열어 top layer에서만 빼고(같은 실행 안이라
+ * 사라지는 프레임은 그려지지 않는다), 누름은 뒤 화면으로 흘려보낸다. 머리글(z-40) 위, 알림 띠(z-50) 아래에 그린다.
+ * close() 뒤 'close' 이벤트는 늦게 와서 창이 다시 열려 있으므로, 풀렸다는 것은 SHEET_LET_GO로 따로 알린다
+ */
+const letGo = (panel: HTMLElement, dialog: HTMLElement) => {
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.open || !dialog.matches(":modal")) return;
+  // 다시 열 때 CSS 열기 움직임(.game-sheet sheet-up, 덮개 sheet-scrim-in)이 새로 걸리지 않게 막는다. 닫기 움직임은 Web Animations라 그대로 돈다
+  panel.style.animation = "none";
+  dialog.style.animation = "none";
+  dialog.style.pointerEvents = "none";
+  dialog.style.zIndex = "45";
+  dialog.close();
+  dialog.show();
+  dialog.dispatchEvent(new Event(SHEET_LET_GO));
+};
 /** 덮개 = 패널 부모 <dialog>의 배경색. 훅 밖 함수로 둔 것은 린트가 ref에서 나온 값의 직접 수정을 막기 때문이다 */
 const setScrim = (panel: HTMLElement, color: string) => {
   if (panel.parentElement) panel.parentElement.style.backgroundColor = color;
@@ -118,6 +139,8 @@ export function useSheetDrag(panelRef: RefObject<HTMLElement | null>, onClose: (
         : { transform: "translateY(100%)" };
     const duration = reduced ? FADE_MS : pop ? POP_CLOSE_MS : ms;
     closing.current = play(panel, dialog, panelTo, scrim(0), duration, onClose, fromRest ? EASE_SHEET_FROM_REST : EASE_SHEET);
+    // 움직임을 먼저 건 뒤에 푼다. 먼저 풀면 top layer를 오가며 CSS 열기 움직임이 처음부터 다시 걸려, 닫기가 맨 아래에서 시작했다
+    letGo(panel, dialog);
   };
 
   const onDragStart = (e: ReactPointerEvent<HTMLElement>) => {
