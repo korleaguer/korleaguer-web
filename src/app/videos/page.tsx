@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getVideos } from "@/lib/api";
+import { getVideos, type VideoItem } from "@/lib/api";
 import { shareMeta, SITE_NAME } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import PageSuspense from "@/components/PageSuspense";
 import StateNotice, { stateActionClass } from "@/components/StateNotice";
 import VideoFeed from "@/components/videos/VideoFeed";
+import type { SlideVideo } from "@/components/videos/VideoSlide";
 
 // <title>: "영상 · KOR Leaguer" (뒷부분은 layout의 template이 붙인다)
 const TITLE = "영상";
@@ -47,7 +48,36 @@ async function VideosContent() {
       />
     );
   }
-  return <VideoFeed videos={result.data.videos} />;
+  return <VideoFeed videos={result.data.videos.map(toSlideVideo)} />;
+}
+
+/**
+ * 화면에 쓰는 칸만 브라우저로 넘긴다(이슈 #518). 넘긴 값은 영상 수만큼 페이지 HTML에 그대로 실려서,
+ * 타격·투구 기록 같은 다른 칸까지 넘기면 그만큼 받고 읽는 데 오래 걸린다.
+ * HLS 주소가 있으면 mp4 주소는 쓰지 않고, 한글 제목이 있으면 영어 제목은 쓰지 않아 비운다.
+ */
+function toSlideVideo({ game, highlight }: VideoItem): SlideVideo {
+  return {
+    game: {
+      playerId: game.playerId,
+      gameId: game.gameId,
+      nameKo: game.nameKo,
+      photoUrl: game.photoUrl,
+      teamAbbr: game.teamAbbr,
+      photoTeamAbbr: game.photoTeamAbbr,
+      startTimeKst: game.startTimeKst,
+      opponentKo: game.opponentKo,
+      summary: game.summary,
+      teamScore: game.teamScore,
+      opponentScore: game.opponentScore,
+      result: game.result,
+    },
+    highlight: {
+      ...highlight,
+      title: highlight.titleKo ? "" : highlight.title,
+      mp4Url: highlight.hlsUrl ? null : highlight.mp4Url,
+    },
+  };
 }
 
 /** 불러오는 동안: 영상 화면과 같은 자리를 어둡게 채운다 */

@@ -1,9 +1,8 @@
 "use client"; // 영상 재생·멈춤과 진행 막대를 브라우저에서 다뤄야 해서 클라이언트 컴포넌트다.
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
-import type { VideoItem } from "@/lib/api";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { GameHighlight, GameLine } from "@/lib/api";
 import { hlsPlayback } from "@/lib/hls";
 import { formatDate, formatSummary } from "@/lib/format";
 import PlayerAvatar from "@/components/PlayerAvatar";
@@ -12,8 +11,51 @@ import Words from "@/components/Words";
 
 const RESULT_WORD = { W: "승", L: "패", T: "무" } as const;
 
+/**
+ * 영상 한 장이 쓰는 칸. 영상 페이지가 서버 응답에서 이것만 골라 브라우저로 넘긴다(이슈 #518).
+ * 타격·투구 기록 같은 다른 칸까지 넘기면 영상 수만큼 페이지가 무거워진다.
+ */
+export interface SlideVideo {
+  game: Pick<
+    GameLine,
+    | "playerId"
+    | "gameId"
+    | "nameKo"
+    | "photoUrl"
+    | "teamAbbr"
+    | "photoTeamAbbr"
+    | "startTimeKst"
+    | "opponentKo"
+    | "summary"
+    | "teamScore"
+    | "opponentScore"
+    | "result"
+  >;
+  highlight: GameHighlight;
+}
+
+type HlsVideo = typeof import("@videojs/react/media/hlsjs-video").HlsJsVideo;
+/** 받아 둔 HLS 플레이어 부품. hls.js가 커서(약 640KB) 첫 로딩에 넣지 않고 영상을 띄울 때 받는다(이슈 #518) */
+let hlsVideo: HlsVideo | undefined;
+let hlsVideoLoading: Promise<HlsVideo> | undefined;
+
+function loadHlsVideo(): Promise<HlsVideo> {
+  hlsVideoLoading ??= import("@videojs/react/media/hlsjs-video").then(
+    (module) => {
+      hlsVideo = module.HlsJsVideo;
+      return hlsVideo;
+    },
+    (error: unknown) => {
+      // 받지 못했으면(연결 끊김 등) 다음 장에서 다시 받는다
+      hlsVideoLoading = undefined;
+      throw error;
+    },
+  );
+  return hlsVideoLoading;
+}
+
 interface Props {
-  item: VideoItem;
+  item: SlideVideo;
   /** 지금 화면에 보이는 영상이면 true: 이것만 튼다 */
   active: boolean;
   /** 지금 영상과 앞뒤 하나면 true: 플레이어를 미리 띄운다. 나머지는 대표 사진만 둔다(데이터·메모리를 아낀다) */
@@ -30,8 +72,9 @@ interface Props {
  * 영상 메뉴의 영상 한 장(이슈 #479, 사용자 12-08 '2 위 영상 + 정보판').
  * 위는 영상: 가로 영상의 가운데를 세로로 잘라 꽉 채운다(화면 CSS로만 자른다. MLB 영상을 다시 만들어 올리지 않는다).
  * ⤢를 누르면 원본 비율로 본다. 아래는 정보판: 선수, 날짜·상대, 제목, 그 경기 한 줄 기록, 경기 기록으로 가는 링크.
+ * memo: 지금 영상이 바뀌면 목록이 다시 그려지는데, 지금·앞뒤가 바뀐 장만 다시 그린다(이슈 #518)
  */
-export default function VideoSlide({ item, active, near, muted, onToggleMute, reducedMotion, eager }: Props) {
+export default memo(function VideoSlide({ item, active, near, muted, onToggleMute, reducedMotion, eager }: Props) {
   const { game, highlight } = item;
   const [fit, setFit] = useState<"cover" | "contain">("cover");
   const title = highlight.titleKo || highlight.title || "";
@@ -42,7 +85,7 @@ export default function VideoSlide({ item, active, near, muted, onToggleMute, re
   return (
     <article
       aria-label={title.includes(game.nameKo) ? title : `${game.nameKo} ${title}`.trim()}
-      className="grid h-full snap-start snap-always grid-rows-[minmax(0,1fr)_auto] bg-neutral-900 text-white"
+      className="grid h-full grid-rows-[minmax(0,1fr)_auto] bg-neutral-900 text-white"
     >
       <div className="relative min-h-0 overflow-hidden bg-black">
         {near ? (
@@ -102,7 +145,7 @@ export default function VideoSlide({ item, active, near, muted, onToggleMute, re
       </div>
     </article>
   );
-}
+});
 
 /** 동작 줄이기 설정인지(브라우저에서만 안다) */
 function prefersReducedMotion(): boolean {
@@ -139,7 +182,7 @@ function Player({
   fit,
   reducedMotion,
 }: {
-  item: VideoItem;
+  item: SlideVideo;
   active: boolean;
   muted: boolean;
   fit: "cover" | "contain";
@@ -147,11 +190,15 @@ function Player({
 }) {
   const { highlight } = item;
   const ref = useRef<HTMLVideoElement>(null);
+  // 진행 막대는 그리지 않고 바로 고친다. 재생 중 초당 4번쯤 오는 timeupdate마다 다시 그리지 않게(이슈 #518)
+  const barRef = useRef<HTMLDivElement>(null);
   // 멈춰 두었으면 true(사람이 멈췄거나, 동작 줄이기 설정이거나, 브라우저가 자동 재생을 막았다). 보이는 영상이 바뀌면 처음 값으로 돌아간다
   const [held, setHeld] = useState(() => reducedMotion || prefersReducedMotion());
   const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
+  // HLS 플레이어 부품. 받기 전에는 대표 사진만 둔다(<video>가 없어 틀지 않는다)
+  const [Hls, setHls] = useState(() => hlsVideo);
+  const mediaReady = !highlight.hlsUrl || Hls != null;
   const wantPlay = active && !held;
 
   // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
@@ -169,6 +216,23 @@ function Player({
   }
 
   useEffect(() => {
+    if (mediaReady) return;
+    let alive = true;
+    loadHlsVideo().then(
+      (component) => {
+        if (alive) setHls(() => component);
+      },
+      () => {
+        if (alive) setFailed(true);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [mediaReady]);
+
+  // 플레이어 부품이 늦게 오면(mediaReady) 그때 다시 맞춘다
+  useEffect(() => {
     const video = ref.current;
     if (!video) return;
     if (wantPlay) {
@@ -177,7 +241,14 @@ function Player({
       video.pause();
       if (!active) video.currentTime = 0;
     }
-  }, [wantPlay, active]);
+  }, [wantPlay, active, mediaReady]);
+
+  // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback).
+  // 같은 값이면 같은 객체를 넘긴다. 새 객체면 플레이어가 그릴 때마다 영상 주소가 바뀐 줄 알고 설정을 다시 건다
+  const source = useMemo(
+    () => ({ src: highlight.hlsUrl ?? "", maxAutoResolution: "540p" as const, preferPlayback: hlsPlayback() }),
+    [highlight.hlsUrl],
+  );
 
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
   const common = {
@@ -196,20 +267,18 @@ function Player({
     },
     onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       const v = e.currentTarget;
-      setProgress(v.duration > 0 ? v.currentTime / v.duration : 0);
+      if (barRef.current) barRef.current.style.transform = `scaleX(${v.duration > 0 ? v.currentTime / v.duration : 0})`;
     },
   } as const;
 
   return (
     <>
-      {highlight.hlsUrl ? (
-        // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback)
-        <HlsJsVideo
-          {...common}
-          source={{ src: highlight.hlsUrl, maxAutoResolution: "540p", preferPlayback: hlsPlayback() }}
-        />
-      ) : (
+      {!highlight.hlsUrl ? (
         <video {...common} src={highlight.mp4Url ?? undefined} />
+      ) : Hls ? (
+        <Hls {...common} source={source} />
+      ) : (
+        <Poster url={highlight.imageUrl} fit={fit} eager />
       )}
       <button
         type="button"
@@ -237,7 +306,7 @@ function Player({
         </p>
       )}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25">
-        <div className="h-full origin-left bg-white" style={{ transform: `scaleX(${progress})` }} />
+        <div ref={barRef} className="h-full origin-left bg-white" style={{ transform: "scaleX(0)" }} />
       </div>
     </>
   );

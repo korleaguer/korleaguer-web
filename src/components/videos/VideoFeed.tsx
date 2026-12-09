@@ -1,8 +1,24 @@
 "use client"; // 보이는 영상을 찾고(IntersectionObserver) 선수로 거르는 상태를 브라우저에서 다뤄서 클라이언트 컴포넌트다.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { VideoItem } from "@/lib/api";
-import VideoSlide from "./VideoSlide";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import VideoSlide, { type SlideVideo } from "./VideoSlide";
+
+/**
+ * 지금 장 앞뒤로 이만큼만 내용을 그린다. 나머지 장은 같은 높이 빈 칸이라 스크롤 길이·스냅·목록에서 고르기는 그대로다.
+ * 모든 장(12-09 운영 179장)을 그리면 첫 화면이 1초 넘게 굳었다(이슈 #518). 넘길 때 다음 장이 늘 그려져 있게 앞뒤 둘씩 둔다
+ */
+const RENDER_AROUND = 2;
+
+/** 오른쪽 목록을 두는 폭(Tailwind lg, 1024px). 이보다 좁으면 목록을 그리지 않는다(CSS로 숨기기만 하면 휴대폰에서도 영상 수만큼 줄을 그린다) */
+const WIDE_QUERY = "(min-width: 64rem)";
+const subscribeWide = (onChange: () => void) => {
+  const media = window.matchMedia(WIDE_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+const getWide = () => window.matchMedia(WIDE_QUERY).matches;
+// 서버는 폭을 몰라 좁은 쪽(휴대폰)으로 그린다. PC면 붙은 직후 목록을 채운다(목록 칸 자리는 처음부터 있어 영상 칸이 움직이지 않는다)
+const getWideOnServer = () => false;
 
 /**
  * 영상 메뉴(이슈 #479). 세로로 한 장씩 넘기는 하이라이트 목록이다.
@@ -10,11 +26,13 @@ import VideoSlide from "./VideoSlide";
  * - PC(1024px 이상): 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
  */
-export default function VideoFeed({ videos }: { videos: VideoItem[] }) {
+export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   const [player, setPlayer] = useState<number | null>(null);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
+  const toggleMute = useCallback(() => setMuted((m) => !m), []);
   const reducedMotion = useReducedMotion();
+  const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
 
   const players = useMemo(() => {
@@ -95,49 +113,57 @@ export default function VideoFeed({ videos }: { videos: VideoItem[] }) {
           className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
         >
           {shown.map((v, i) => (
-            <div key={`${v.game.playerId}-${v.game.gameId}-${i}`} data-index={i} className="h-full">
-              <VideoSlide
-                item={v}
-                active={i === active}
-                near={Math.abs(i - active) <= 1}
-                muted={muted}
-                onToggleMute={() => setMuted((m) => !m)}
-                reducedMotion={reducedMotion}
-                eager={i === 0}
-              />
+            <div
+              key={`${v.game.playerId}-${v.game.gameId}-${i}`}
+              data-index={i}
+              className="h-full snap-start snap-always bg-neutral-900"
+            >
+              {Math.abs(i - active) <= RENDER_AROUND && (
+                <VideoSlide
+                  item={v}
+                  active={i === active}
+                  near={Math.abs(i - active) <= 1}
+                  muted={muted}
+                  onToggleMute={toggleMute}
+                  reducedMotion={reducedMotion}
+                  eager={i === 0}
+                />
+              )}
             </div>
           ))}
         </div>
       </div>
       <nav aria-label="영상 목록" className="hidden w-80 shrink-0 overflow-y-auto border-l border-white/10 py-3 lg:block">
-        <ol className="space-y-1 px-3">
-          {shown.map((v, i) => (
-            <li key={`${v.game.playerId}-${v.game.gameId}-${i}`}>
-              <button
-                type="button"
-                aria-current={i === active ? "true" : undefined}
-                onClick={() => jump(i)}
-                className="flex w-full gap-3 rounded-lg p-2 text-left text-white hover:bg-white/10 aria-[current]:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-              >
-                {v.highlight.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={v.highlight.imageUrl}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-video w-24 shrink-0 rounded bg-black object-cover"
-                  />
-                ) : (
-                  <span aria-hidden className="aspect-video w-24 shrink-0 rounded bg-black" />
-                )}
-                <span className="min-w-0">
-                  <span className="line-clamp-2 text-label">{v.highlight.titleKo || v.highlight.title}</span>
-                  <span className="block text-caption text-neutral-300">{v.game.nameKo}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        {wide && (
+          <ol className="space-y-1 px-3">
+            {shown.map((v, i) => (
+              <li key={`${v.game.playerId}-${v.game.gameId}-${i}`}>
+                <button
+                  type="button"
+                  aria-current={i === active ? "true" : undefined}
+                  onClick={() => jump(i)}
+                  className="flex w-full gap-3 rounded-lg p-2 text-left text-white hover:bg-white/10 aria-[current]:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  {v.highlight.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={v.highlight.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-video w-24 shrink-0 rounded bg-black object-cover"
+                    />
+                  ) : (
+                    <span aria-hidden className="aspect-video w-24 shrink-0 rounded bg-black" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-label">{v.highlight.titleKo || v.highlight.title}</span>
+                    <span className="block text-caption text-neutral-300">{v.game.nameKo}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
       </nav>
     </div>
   );
