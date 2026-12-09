@@ -59,11 +59,14 @@ async function fetchDetail(playerId: number, gamePk: number, final: boolean, sig
  */
 type ClipResult = { mp4Url: string } | { failure: "none" | "error" };
 
-/** 타석 ▶: 그 공 영상 주소(GET, 바뀌지 않아 브라우저가 하루 둔다). 실패는 저장하지 않는다(no-store) */
-async function fetchClip(playerId: number, gamePk: number, playId: string): Promise<ClipResult> {
+/**
+ * 타석 ▶: 그 공 영상 주소(GET, 바뀌지 않아 브라우저가 하루 둔다). 실패는 저장하지 않는다(no-store).
+ * 다른 영상을 고르면 signal로 취소한다. 취소된 요청의 결과는 부르는 쪽(showPlay)이 버린다
+ */
+async function fetchClip(playerId: number, gamePk: number, playId: string, signal: AbortSignal): Promise<ClipResult> {
   let res: Response;
   try {
-    res = await fetch(`/players/${playerId}/games/${gamePk}/clips/${playId}`);
+    res = await fetch(`/players/${playerId}/games/${gamePk}/clips/${playId}`, { signal });
   } catch {
     return { failure: "error" };
   }
@@ -390,6 +393,11 @@ function DetailContent({
   );
   const [loadingPlay, setLoadingPlay] = useState<string | null>(null);
   /**
+   * 받고 있는 공 영상 요청(누른 ▶의 공 번호와 취소 손잡이). 받는 중에 다른 ▶나 하이라이트를 고르면 이 요청을 취소하고 결과를 버린다.
+   * 예전에는 받는 중에 누른 다른 ▶를 무시했고, 하이라이트로 바꿔도 늦게 온 앞 ▶ 영상이 그 위를 덮어 마지막에 고른 것이 사라졌다(이슈 #536)
+   */
+  const clipRequest = useRef<{ playId: string; controller: AbortController } | null>(null);
+  /**
    * 타석 ▶로 영상을 바꾸면 창은 맨 위 영상으로 올라가는데 포커스는 화면 밖 ▶에 남아, 키보드·낭독기 사용자는 영상을 찾아 거슬러
    * 올라가야 했다(11-17 전수조사). 그래서 ▶로 바꾼 영상이 그려지면 영상 묶음(figure)으로 포커스를 옮긴다. 하이라이트 고르기는
    * 포커스가 바로 아래 목록에 있어 옮기지 않는다
@@ -411,8 +419,25 @@ function DetailContent({
     figureRef.current?.focus({ preventScroll: true });
   }, [clip]);
 
+  // 창을 닫거나 다른 경기·날짜로 넘기면(이 부품이 지워지며) 받던 공 영상 요청도 취소한다
+  useEffect(
+    () => () => {
+      clipRequest.current?.controller.abort();
+      clipRequest.current = null;
+    },
+    [],
+  );
+
+  /** 받고 있던 공 영상 요청을 취소한다(다른 영상을 골랐을 때) */
+  const cancelClip = () => {
+    clipRequest.current?.controller.abort();
+    clipRequest.current = null;
+    setLoadingPlay(null);
+  };
+
   const showHighlight = (i: number) => {
     const h = detail.highlights[i];
+    cancelClip();
     // 영상 재생에는 진동을 쓰지 않는다(사용자 11-19 '추천대로', 이슈 #313)
     // 앞서 못 받은 타석 안내·낭독 줄은 지난 일이라 지운다(▶를 새로 누를 때와 같다)
     setClipNotice(null);
@@ -422,11 +447,19 @@ function DetailContent({
 
   const showPlay = useCallback(
     async (play: GamePlay) => {
-      if (!play.playId || loadingPlay) return;
+      if (!play.playId) return;
+      // 같은 ▶를 받는 중에 또 누르면 그 요청을 그대로 기다린다
+      if (clipRequest.current?.playId === play.playId) return;
+      clipRequest.current?.controller.abort();
+      const request = { playId: play.playId, controller: new AbortController() };
+      clipRequest.current = request;
       setLoadingPlay(play.playId);
       setClipNotice(null);
       setClipStatus("영상을 불러오는 중");
-      const result = await fetchClip(playerId, gamePk, play.playId);
+      const result = await fetchClip(playerId, gamePk, play.playId, request.controller.signal);
+      // 그사이 다른 영상을 골랐거나 창이 닫혔으면 이 결과는 버린다(마지막에 고른 것만 화면에 쓴다)
+      if (clipRequest.current !== request) return;
+      clipRequest.current = null;
       setLoadingPlay(null);
       if ("failure" in result) {
         // 누른 줄 안에 알린다(오류면 다시 누르면 다시 받는다)
@@ -442,7 +475,7 @@ function DetailContent({
       // 영상이 창 맨 위에 있어 그리로 올린다
       scrollRef.current?.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     },
-    [gamePk, loadingPlay, playerId, scrollRef],
+    [gamePk, playerId, scrollRef],
   );
 
   return (
