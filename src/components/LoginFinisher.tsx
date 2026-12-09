@@ -8,6 +8,7 @@
 import { useEffect } from "react";
 import { PROVIDER_NAME } from "@/components/ProviderMark";
 import { mergeMyPlayersAfterLogin } from "@/lib/actions/myPlayers";
+import { noteMyChange } from "@/lib/appRefresh";
 import { callAction } from "@/lib/callAction";
 import { LOGIN_MARK_COOKIE } from "@/lib/loginMark";
 import { toast } from "@/lib/toast";
@@ -22,6 +23,9 @@ export default function LoginFinisher() {
     }
     if (!document.cookie.split("; ").some((pair) => pair.startsWith(`${LOGIN_MARK_COOKIE}=`))) return;
     void callAction(mergeMyPlayersAfterLogin).then((result) => {
+      // 로그인했으면(합치기가 실패했어도 로그인은 됐을 수 있다) 앱의 다른 화면이 돌아올 때 로그인한 모습으로 다시 그리게 남긴다.
+      // 로그인하지 않고 돌아왔으면(null) 바뀐 것이 없다
+      if (!result.ok || result.value !== null) noteMyChange();
       // 실패하면 표시가 남아 다음 화면에서 다시 합친다. 그때 알림을 띄운다
       if (!result.ok || result.value === null) return;
       const { provider, added } = result.value;
