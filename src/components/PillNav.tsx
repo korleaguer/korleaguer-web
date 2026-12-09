@@ -10,6 +10,8 @@ export interface PillItem {
   label: string;
   /** "page": 지금 이 화면, "true": 이 칸 아래 화면, 그 외 undefined */
   current?: "page" | "true";
+  /** 이 칸을 누르기 시작할 때(손가락·마우스가 닿을 때, 키보드는 누를 때) 할 일. 다음 화면에 쓸 연결을 미리 여는 데 쓴다 */
+  onPressStart?: () => void;
 }
 
 interface Props {
@@ -91,7 +93,9 @@ export default function PillNav({ items, label, className = "", itemClass, idleC
             href={item.href}
             scroll={scroll}
             aria-current={item.current}
+            onPointerDown={item.onPressStart}
             onClick={() => {
+              item.onPressStart?.();
               if (on) return;
               haptic("select");
               setPicked({ index: i, base: currentIndex });

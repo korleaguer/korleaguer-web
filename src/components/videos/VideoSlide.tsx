@@ -5,11 +5,23 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
 import { formatDate, formatSummary } from "@/lib/format";
+import { type PreloadAmount, usePreloadAmount } from "@/lib/network";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ScoreText from "@/components/ScoreText";
 import Words from "@/components/Words";
 
 const RESULT_WORD = { W: "승", L: "패", T: "무" } as const;
+
+/** 미리 받을 양 → 다음 영상의 preload 값 */
+const PRELOAD_ATTR = { full: "auto", first: "metadata", none: "none" } as const satisfies Record<PreloadAmount, string>;
+/** HTMLMediaElement.readyState: 지금 장면이 있다 / 조금 더 앞까지 있다 */
+const HAVE_CURRENT_DATA = 2;
+const HAVE_FUTURE_DATA = 3;
+
+/** 영상 한 장을 가리키는 값(영상 주소). 목록이 '지금 장이 첫 장면을 받았나'를 이 값으로 맞춘다 */
+export function mediaKey(item: SlideVideo): string {
+  return item.highlight.hlsUrl ?? item.highlight.mp4Url ?? "";
+}
 
 /**
  * 영상 한 장이 쓰는 칸. 영상 페이지가 서버 응답에서 이것만 골라 브라우저로 넘긴다(이슈 #518).
@@ -60,8 +72,13 @@ interface Props {
   active: boolean;
   /** 지금 영상과 앞뒤 하나면 true: 플레이어를 미리 띄운다. 나머지는 대표 사진만 둔다(데이터·메모리를 아낀다) */
   near: boolean;
-  /** 바로 다음 영상이면 true: 앞부분을 미리 받아 둬서 넘기자마자 이어서 튼다(이슈 #531) */
+  /**
+   * 바로 다음 영상이고 지금 영상이 첫 장면을 받았으면 true: 회선에 따라 미리 받아 둬서 넘기자마자 튼다(이슈 #531·#551).
+   * 지금 영상이 받기 전에는 false라 둘이 회선을 나눠 쓰지 않는다
+   */
   ahead: boolean;
+  /** 지금 영상이 첫 장면을 받았거나 받지 못하고 끝났을 때 그 영상 주소(mediaKey)로 부른다. 그때부터 다음 영상을 받는다 */
+  onReady: (key: string) => void;
   muted: boolean;
   onToggleMute: () => void;
   /** MLB 영어 자막을 보이면 true. 기본은 끄고 CC 단추로 켠다. 목록 전체가 같은 값을 쓴다(이슈 #547) */
@@ -84,6 +101,7 @@ export default memo(function VideoSlide({
   active,
   near,
   ahead,
+  onReady,
   muted,
   onToggleMute,
   captions,
@@ -108,6 +126,7 @@ export default memo(function VideoSlide({
           item={item}
           active={active}
           ahead={ahead}
+          onReady={onReady}
           muted={muted}
           captions={captions}
           fit={fit}
@@ -219,6 +238,7 @@ function Player({
   item,
   active,
   ahead,
+  onReady,
   muted,
   captions,
   fit,
@@ -227,13 +247,25 @@ function Player({
   item: SlideVideo;
   active: boolean;
   ahead: boolean;
+  onReady: (key: string) => void;
   muted: boolean;
   captions: boolean;
   fit: "cover" | "contain";
   reducedMotion: boolean;
 }) {
   const { highlight } = item;
+  const key = mediaKey(item);
   const ref = useRef<HTMLVideoElement>(null);
+  const amount = usePreloadAmount();
+  // 미리 받기를 이미 시작했으면 true(아이폰 기기 내장 HLS). 다시 load()를 부르면 받아 둔 것을 버리고 처음부터 받는다
+  const primed = useRef(false);
+  // 다음 장을 잠깐 틀고 멈추는 동안(아이폰 첫 조각만 받기) 지금 장이 되면 멈추지 않는다. 소리도 이 값으로 되돌린다
+  const activeRef = useRef(active);
+  const mutedRef = useRef(muted);
+  useEffect(() => {
+    activeRef.current = active;
+    mutedRef.current = muted;
+  });
   // 진행 막대는 그리지 않고 바로 고친다. 재생 중 초당 4번쯤 오는 timeupdate마다 다시 그리지 않게(이슈 #518)
   const barRef = useRef<HTMLDivElement>(null);
   // 멈춰 두었으면 true(사람이 멈췄거나, 동작 줄이기 설정이거나, 브라우저가 자동 재생을 막았다). 보이는 영상이 바뀌면 처음 값으로 돌아간다
@@ -304,6 +336,42 @@ function Player({
     if (active && video && video.currentTime > 0) video.currentTime = 0;
   }, [active, mediaReady]);
 
+  // 지금 장이 첫 장면을 받으면 목록에 알린다. 그때부터 다음 장을 받기 시작해, 첫 영상과 다음 영상이 회선을 나눠 쓰지 않는다.
+  // 미리 받아 둔 장이 지금 장이 되면 첫 장면이 이미 있어 바로 알린다. 받지 못한 장(failed)도 알려 다음 장이 기다리지만 않게 한다
+  useEffect(() => {
+    if (!active) return;
+    if (failed || (ref.current?.readyState ?? 0) >= HAVE_CURRENT_DATA) onReady(key);
+  }, [active, failed, mediaReady, key, onReady]);
+
+  // 아이폰·아이패드·맥 사파리(기기 내장 HLS)는 preload="auto"를 따르지 않아, 틀기 전에는 영상 길이만 받는다(이슈 #551, 시뮬레이터 iOS 18.7에서 확인).
+  // 그래서 다음 장이 되면 직접 받기를 시작한다. 끝까지면 load()를 다시 부르고(틀지 않아도 끝까지 받는다),
+  // 첫 조각만이면 소리 없이 잠깐 틀었다 멈춘다(멈추면 더 받지 않는다). hls.js 길은 preload 값만으로 받는 양이 정해진다
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !ahead || active || amount === "none" || primed.current || hlsPlayback() !== "native") return;
+    primed.current = true;
+    if (video.readyState >= HAVE_FUTURE_DATA) return;
+    if (amount === "full") {
+      video.load();
+      return;
+    }
+    video.muted = true;
+    video
+      .play()
+      .then(() => {
+        if (!activeRef.current) {
+          video.pause();
+          video.currentTime = 0;
+        }
+      })
+      .catch(() => {
+        // 저전력 모드 등으로 막히면 미리 받지 않는다. 넘기면 그때 받는다
+      })
+      .finally(() => {
+        video.muted = mutedRef.current;
+      });
+  }, [ahead, active, amount, mediaReady]);
+
   useEffect(() => {
     if (!wantPlay || !waiting) return;
     const timer = setTimeout(() => setSlow(true), 400);
@@ -370,8 +438,9 @@ function Player({
     muted,
     playsInline: true,
     loop: true,
-    // 지금 영상과 바로 다음 영상은 받아 둔다. 다음 영상은 앞부분이 이미 있어 넘기자마자 이어서 튼다(이슈 #531)
-    preload: active || ahead ? "auto" : "metadata",
+    // 지금 영상은 끝까지 받는다. 다음 영상은 지금 영상이 첫 장면을 받은 뒤(ahead) 회선에 따라 받는다(이슈 #531·#551):
+    // 끝까지 "auto", 첫 조각만 "metadata"(hls.js는 1초 분량을 채우려 첫 조각을 받는다), 받지 않음 "none". 나머지 장은 받지 않는다
+    preload: active ? "auto" : ahead ? PRELOAD_ATTR[amount] : "none",
     onPlay: () => setPlaying(true),
     onPause: () => setPlaying(false),
     onWaiting: () => setWaiting(true),
@@ -381,6 +450,7 @@ function Player({
     },
     onError: () => setFailed(true),
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (active) onReady(key);
       if (wantPlay) tryPlay(e.currentTarget);
     },
     onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
