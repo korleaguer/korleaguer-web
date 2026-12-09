@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 import type { VideoItem } from "@/lib/api";
+import { hlsPlayback } from "@/lib/hls";
 import { formatDate, formatSummary } from "@/lib/format";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ScoreText from "@/components/ScoreText";
@@ -202,8 +203,11 @@ function Player({
   return (
     <>
       {highlight.hlsUrl ? (
-        // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다)
-        <HlsJsVideo {...common} source={{ src: highlight.hlsUrl, maxAutoResolution: "540p" }} />
+        // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback)
+        <HlsJsVideo
+          {...common}
+          source={{ src: highlight.hlsUrl, maxAutoResolution: "540p", preferPlayback: hlsPlayback() }}
+        />
       ) : (
         <video {...common} src={highlight.mp4Url ?? undefined} />
       )}
