@@ -73,12 +73,14 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
           openSheet();
         }}
         // 누르는 자리 44px, 보이는 원 32px. 원이 머리글 오른쪽 여백 선에 오게 오른쪽으로 당긴다.
+        // 원은 옆 공유·뒤로 단추처럼 px로 둬서 앱 큰 글씨를 따르지 않는다. rem(size-8)일 때는 2배에서 원이 64px로 커져 누르는 자리(44px)
+        // 밖으로 넘치고 공유 단추보다 훨씬 커 보였다(이슈 #545)
         // PC(768px 이상)의 로그인 전 모양은 '로그인' 글자 버튼(보이는 높이 36px, 누르는 자리는 44px)
         className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
       >
         {provider === null ? (
           <>
-            <span className="grid size-8 place-items-center rounded-full bg-surface-2 text-muted transition-[background-color] group-hover:bg-line group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid md:hidden">
+            <span className="grid size-[32px] place-items-center rounded-full bg-surface-2 text-muted transition-[background-color] group-hover:bg-line group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid md:hidden">
               <PersonIcon />
             </span>
             <span className="hidden h-9 items-center rounded-full bg-surface-2 px-3.5 text-button text-foreground transition-[background-color] group-hover:bg-line group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid md:flex">
@@ -86,9 +88,9 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
             </span>
           </>
         ) : (
-          <span className="relative grid size-8 place-items-center rounded-full bg-accent-soft text-accent-ink transition-[filter] group-hover:brightness-95 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid">
+          <span className="relative grid size-[32px] place-items-center rounded-full bg-accent-soft text-accent-ink transition-[filter] group-hover:brightness-95 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid">
             <PersonIcon />
-            <span className="absolute -right-1 -bottom-1 rounded-full bg-surface p-px">
+            <span className="absolute -right-[4px] -bottom-[4px] rounded-full bg-surface p-px">
               <ProviderDisc provider={provider} size="size-[15px]" />
             </span>
           </span>
