@@ -122,6 +122,8 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   function choose(id: number | null) {
     setPlayer(id);
     setActive(0);
+    // 거른 목록의 첫 장은 새로 그린 플레이어라 아직 받지 않았다. 같은 영상 주소여도 다시 받은 뒤에 다음 장을 받는다
+    setReadyKey(null);
     listRef.current?.scrollTo({ top: 0 });
   }
 
