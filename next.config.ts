@@ -47,15 +47,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // https로 한 번 온 브라우저는 30일 동안 http로 가지 않는다(HSTS, #543). 같은 와이파이의 공격자가 첫 요청을 http로
-        // 가로채지 못한다. 앞단 Caddy가 https로 받은 요청에만 붙이고(X-Forwarded-Proto), 로컬 주소에는 붙이지 않는다:
+        // https로 한 번 온 브라우저는 30일 동안 http로 가지 않는다(HSTS, #543). 그 뒤로는 같은 와이파이의 공격자가 http 요청을
+        // 가로채지 못한다(한 번도 와 본 적 없는 브라우저의 맨 처음 요청은 막지 못한다). 앞단 Caddy가 https로 받은 요청에만
+        // 붙이고(X-Forwarded-Proto), 로컬 주소(localhost, 이름이 .localhost로 끝나는 주소, 127.0.0.1)에는 붙이지 않는다:
         // 브라우저는 이 값을 포트 없이 호스트로 기억해서, localhost에 붙으면 다른 포트의 http 개발 서버가 모두 안 열린다.
         // 하위 주소는 없어 includeSubDomains는 넣지 않았다. 기간은 짧게 시작한다: 이 기간에는 인증서가 깨져도 방문자가 경고를 넘겨 들어올 수 없고,
         // 끄려면 max-age=0을 내보낸 뒤 방문자마다 한 번 다시 와야 한다
         source: "/:path*",
         has: [{ type: "header", key: "x-forwarded-proto", value: "https" }],
         missing: [
-          { type: "host", value: "localhost" },
+          { type: "host", value: "(?:.+\\.)?localhost" },
           { type: "host", value: "127\\.0\\.0\\.1" },
         ],
         headers: [{ key: "Strict-Transport-Security", value: "max-age=2592000" }],
