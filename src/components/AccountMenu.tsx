@@ -1,18 +1,20 @@
 "use client"; // 창을 열고 닫고, 로그아웃·탈퇴 서버 함수를 불러서 클라이언트 컴포넌트다.
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import { GoogleG, KakaoSymbol, PROVIDER_NAME, ProviderDisc } from "@/components/ProviderMark";
 import { logout, withdraw } from "@/lib/actions/account";
+import { useAppFeature } from "@/lib/app";
 import type { Provider } from "@/lib/account";
 import { callAction } from "@/lib/callAction";
+import { markLoginStart } from "@/lib/loginMark";
 import { toast } from "@/lib/toast";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 
 /**
  * 머리글 오른쪽 사람 원과 그 창(12-08 로그인 1안). provider가 없으면 로그인 전이다.
- * - 로그인 전: 원(PC는 '로그인' 글자 버튼)을 누르면 로그인 창. 카카오·구글 버튼은 로그인 시작 주소(app/auth/login)로 간다.
+ * - 로그인 전: 원(PC는 '로그인' 글자 버튼)을 누르면 로그인 창. 카카오·구글 버튼은 로그인 시작 주소(app/auth/login)로 간다(앱은 LoginStart).
  * - 로그인 뒤: 원 안에 공급자 표시. 누르면 계정 창(로그아웃, 개인정보 처리방침, 탈퇴). 탈퇴는 창 안에서 확인을 한 번 더 받는다.
  * 창은 아래 창(640px 이상은 가운데 창)이고 뒤로 가기로 닫힌다(useHistorySheet).
  */
@@ -118,25 +120,19 @@ function LoginBody({ count, onLeave }: { count: number; onLeave: () => void }) {
         {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
       </p>
       <div className="mt-5 space-y-2.5">
-        {/* 공급자로 떠나는 주소라 Next 링크가 아니라 보통 링크. 로그인 시작 주소가 돌아온 뒤 합치기 표시를 남긴다 */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 페이지가 아니라 공급자로 보내는 주소라 문서를 통째로 옮긴다 */}
-        <a
-          href="/auth/login/kakao"
-          className="press relative flex h-[50px] items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85"
-        >
+        <LoginStart provider="kakao" className="press relative flex h-[50px] w-full items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85">
           <KakaoSymbol className="absolute left-4 size-[22px]" />
           카카오 로그인
-        </a>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 페이지가 아니라 공급자로 보내는 주소라 문서를 통째로 옮긴다 */}
-        <a
-          href="/auth/login/google"
-          className="press relative flex h-[50px] items-center justify-center rounded-xl border border-[#747775] bg-white text-button text-[#1F1F1F] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]"
+        </LoginStart>
+        <LoginStart
+          provider="google"
+          className="press relative flex h-[50px] w-full items-center justify-center rounded-xl border border-[#747775] bg-white text-button text-[#1F1F1F] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]"
         >
           <span className="absolute left-4 grid size-[22px] place-items-center">
             <GoogleG className="size-5" />
           </span>
           Google 계정으로 로그인
-        </a>
+        </LoginStart>
       </div>
       <p className="mt-4 text-center text-caption text-muted">
         이름·이메일·사진은 받지 않아요 ·{" "}
@@ -145,6 +141,38 @@ function LoginBody({ count, onLeave }: { count: number; onLeave: () => void }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+/**
+ * 로그인 버튼 하나. 브라우저에서는 로그인 시작 주소(app/auth/login)로 가는 보통 링크다(공급자로 떠나는 주소라 Next 링크가 아니다).
+ * 앱(로그인 기능이 있는 앱)에서는 버튼으로 그린다. 링크로 두면 앱이 '다른 화면 링크'로 보고 새 화면을 쌓는데, 그 화면 주소
+ * (/auth/login/…)가 로그인 뒤 돌아갈 곳이 되어 로그인을 마치면 다시 로그인을 시작했다(#517). 버튼은 지금 화면에서 바로
+ * api 로그인 주소로 옮긴다. 앱은 그 이동을 막고 시스템 로그인 창을 열며, 로그인을 마치면 지금 화면으로 돌아온다
+ * (korleaguer-app lib/login.ts). 로그인 시작 주소가 남기던 '방금 로그인하러 감' 표시는 여기서 남긴다
+ */
+function LoginStart({ provider, className, children }: { provider: "kakao" | "google"; className: string; children: ReactNode }) {
+  const appLogin = useAppFeature("login");
+  if (!appLogin) {
+    return (
+      // 페이지가 아니라 공급자로 보내는 주소라 Next 링크가 아니라 보통 링크로 문서를 통째로 옮긴다
+      <a href={`/auth/login/${provider}`} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        markLoginStart();
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Next 페이지가 아니라 api 로그인 주소다(앱이 이 이동을 막고 시스템 창을 연다)
+        window.location.assign(`/oauth2/authorization/${provider}`);
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
