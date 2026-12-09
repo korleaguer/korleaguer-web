@@ -9,7 +9,8 @@ import { openAppScreen } from "@/lib/app";
  * 표의 이름 칸은 가로로 밀어도 고정(sticky)이라, 카드처럼 이름 링크의 ::after를 줄 전체로 넓힐 수 없다
  * (sticky 칸이 ::after의 기준이 돼 이름 칸만 덮는다). 그래서 누름 하나만 받아 옮긴다.
  * 키보드·화면 낭독기는 줄 안의 이름 링크로 가므로 이 처리는 마우스·터치용 지름길이다.
- * 안의 링크·버튼을 누를 때, 글자를 끌어 고를 때, Ctrl/⌘ 누름(새 탭)은 브라우저 기본 동작에 맡긴다.
+ * 안의 링크·버튼을 누를 때, 글자를 끌어 고를 때, Ctrl/⌘/Shift/Alt 누름(새 탭)은 브라우저 기본 동작에 맡긴다.
+ * 수정키 넷은 앱 시작 스크립트가 링크를 가로채지 않는 규칙과 같다.
  * 화면을 쌓는 앱 안이면 웹 안에서 옮기지 않고 앱에 새 화면을 부탁한다(openAppScreen, 이슈 #533). 링크를 누를 때와 같게 쌓여야
  * 앱의 '뒤로'로 표가 있던 화면에 돌아온다. 이름 링크 위 누름은 앱 시작 스크립트가 맡고 여기서는 위에서 거르므로 두 번 열리지 않는다.
  */
@@ -24,7 +25,7 @@ export default function RowLinks({ className, children }: { className?: string; 
     const href = row?.dataset.href;
     if (!href) return;
     if (window.getSelection()?.toString()) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       window.open(href, "_blank", "noopener");
       return;
     }
