@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { preconnect } from "react-dom";
 import VideoSlide, { type SlideVideo } from "./VideoSlide";
 
 /**
@@ -37,6 +38,15 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
+  // 영상 조각은 hls.js가 다른 사이트 요청(CORS)으로 받아서 crossOrigin 연결을 연다. React가 같은 주소는 한 번만 넣는다
+  const first = videos[0]?.highlight;
+  if (first) {
+    const media = first.hlsUrl ?? first.mp4Url;
+    if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
+    if (first.imageUrl) preconnect(new URL(first.imageUrl).origin);
+  }
 
   const players = useMemo(() => {
     const seen = new Map<number, string>();
@@ -147,6 +157,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
                   item={v}
                   active={i === active}
                   near={Math.abs(i - active) <= 1}
+                  ahead={i === active + 1}
                   muted={muted}
                   onToggleMute={toggleMute}
                   reducedMotion={reducedMotion}
