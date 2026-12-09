@@ -69,9 +69,9 @@ interface Props {
 }
 
 /**
- * 영상 메뉴의 영상 한 장(이슈 #479, 사용자 12-08 '2 위 영상 + 정보판').
- * 위는 영상: 가로 영상의 가운데를 세로로 잘라 꽉 채운다(화면 CSS로만 자른다. MLB 영상을 다시 만들어 올리지 않는다).
- * ⤢를 누르면 원본 비율로 본다. 아래는 정보판: 선수, 날짜·상대, 제목, 그 경기 한 줄 기록, 경기 기록으로 가는 링크.
+ * 영상 메뉴의 영상 한 장(이슈 #528, 사용자 12-09 "유튜브나 인스타 쇼츠마냥 화면이 쇼츠로 꽉 찼으면").
+ * 영상이 칸 전체를 채운다: 가로 영상의 가운데를 세로로 잘라 꽉 채운다(화면 CSS로만 자른다. MLB 영상을 다시 만들어 올리지 않는다).
+ * ⤢를 누르면 원본 비율로 본다. 영상 아래쪽 위에 정보를 겹친다: 선수, 날짜·상대, 제목, 그 경기 한 줄 기록, 경기 기록으로 가는 링크.
  * memo: 지금 영상이 바뀌면 목록이 다시 그려지는데, 지금·앞뒤가 바뀐 장만 다시 그린다(이슈 #518)
  */
 export default memo(function VideoSlide({ item, active, near, muted, onToggleMute, reducedMotion, eager }: Props) {
@@ -85,63 +85,69 @@ export default memo(function VideoSlide({ item, active, near, muted, onToggleMut
   return (
     <article
       aria-label={title.includes(game.nameKo) ? title : `${game.nameKo} ${title}`.trim()}
-      className="grid h-full grid-rows-[minmax(0,1fr)_auto] bg-neutral-900 text-white"
+      className="relative h-full overflow-hidden bg-black text-white"
     >
-      <div className="relative min-h-0 overflow-hidden bg-black">
-        {near ? (
-          <Player item={item} active={active} muted={muted} fit={fit} reducedMotion={reducedMotion} />
-        ) : (
-          <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
-        )}
-        <div className="absolute right-2 bottom-4 flex flex-col gap-1">
-          <RoundButton label={muted ? "소리 켜기" : "소리 끄기"} onClick={onToggleMute}>
-            {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
-          </RoundButton>
-          <RoundButton
-            label="원본 비율로 보기"
-            pressed={fit === "contain"}
-            onClick={() => setFit((f) => (f === "cover" ? "contain" : "cover"))}
-          >
-            <FitIcon />
-          </RoundButton>
-        </div>
-      </div>
-      <div className="space-y-2 px-4 pt-4 pb-5 sm:px-5">
-        <div className="flex items-center gap-3">
-          <PlayerAvatar
-            nameKo={game.nameKo}
-            photoUrl={game.photoUrl ?? null}
-            teamAbbr={game.teamAbbr ?? null}
-            photoTeamAbbr={game.photoTeamAbbr}
-            size={44}
-            eager={eager}
-          />
-          <div className="min-w-0">
-            <p className="text-heading">{game.nameKo}</p>
-            <p className="text-meta text-neutral-300">{[date, opponent].filter(Boolean).join(" · ")}</p>
+      {near ? (
+        <Player item={item} active={active} muted={muted} fit={fit} reducedMotion={reducedMotion} />
+      ) : (
+        <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
+      )}
+      {/* 정보는 영상 아래쪽 위에 겹친다. 글자 뒤(위로 흐려지는 4rem을 뺀 곳)는 늘 80% 넘게 어둡게 깔아
+          흰 장면 위에서도 흐린 글자(neutral-300)까지 대비 4.5:1을 지킨다.
+          누르면 뒤 영상이 멈추고 틀리도록 겹친 칸은 누름을 흘려보내고, 링크와 버튼만 받는다.
+          아이폰 앱은 영상이 아래 탭 막대 밑까지 깔리므로 그만큼(--app-tab-bar) 띄운다 */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),rgb(0_0_0/0.8)_calc(100%-4rem),transparent)] pt-16 pb-5 in-ios-app:pb-[calc(var(--app-tab-bar)+0.75rem)]">
+        <div className="flex items-end gap-2 pl-4 pr-2 sm:pl-5">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-3">
+              <PlayerAvatar
+                nameKo={game.nameKo}
+                photoUrl={game.photoUrl ?? null}
+                teamAbbr={game.teamAbbr ?? null}
+                photoTeamAbbr={game.photoTeamAbbr}
+                size={44}
+                eager={eager}
+              />
+              <div className="min-w-0">
+                <p className="text-heading">{game.nameKo}</p>
+                <p className="text-meta text-neutral-300">{[date, opponent].filter(Boolean).join(" · ")}</p>
+              </div>
+            </div>
+            {title && <h2 className="text-title">{title}</h2>}
+            <p className="text-body text-neutral-100">
+              <Words text={formatSummary(game.summary)} />
+              {game.teamScore != null && (
+                <>
+                  {" · "}
+                  <ScoreText line={game} />
+                  {result && ` ${result}`}
+                </>
+              )}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-1 text-meta text-neutral-300">
+              {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
+              <span>MLB 영상 ·</span>
+              <Link
+                href={`/players/${game.playerId}?game=${game.gameId}`}
+                className="pointer-events-auto inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
+              >
+                경기 기록 ›
+              </Link>
+            </p>
+          </div>
+          <div className="pointer-events-auto flex shrink-0 flex-col gap-1 pb-1">
+            <RoundButton label={muted ? "소리 켜기" : "소리 끄기"} onClick={onToggleMute}>
+              {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+            </RoundButton>
+            <RoundButton
+              label="원본 비율로 보기"
+              pressed={fit === "contain"}
+              onClick={() => setFit((f) => (f === "cover" ? "contain" : "cover"))}
+            >
+              <FitIcon />
+            </RoundButton>
           </div>
         </div>
-        {title && <h2 className="text-title">{title}</h2>}
-        <p className="text-body text-neutral-100">
-          <Words text={formatSummary(game.summary)} />
-          {game.teamScore != null && (
-            <>
-              {" · "}
-              <ScoreText line={game} />
-              {result && ` ${result}`}
-            </>
-          )}
-        </p>
-        <p className="flex flex-wrap items-center gap-x-1 text-meta text-neutral-300">
-          {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
-          <span>MLB 영상 ·</span>
-          <Link
-            href={`/players/${game.playerId}?game=${game.gameId}`}
-            className="inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
-          >
-            경기 기록 ›
-          </Link>
-        </p>
       </div>
     </article>
   );
@@ -255,14 +261,20 @@ function Player({
   // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback).
   // 같은 값이면 같은 객체를 넘긴다. 새 객체면 플레이어가 그릴 때마다 영상 주소가 바뀐 줄 알고 설정을 다시 건다
   const source = useMemo(
-    () => ({ src: highlight.hlsUrl ?? "", maxAutoResolution: "540p" as const, preferPlayback: hlsPlayback() }),
+    () => ({
+      src: highlight.hlsUrl ?? "",
+      maxAutoResolution: "540p" as const,
+      preferPlayback: hlsPlayback(),
+    }),
     [highlight.hlsUrl],
   );
 
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
   const common = {
     ref,
-    className: `size-full ${fitClass}`,
+    // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
+    // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다
+    className: `size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
     playsInline: true,
@@ -319,7 +331,7 @@ function Player({
           영상을 불러오지 못했어요
         </p>
       )}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25">
+      <div aria-hidden className="absolute inset-x-0 bottom-0 z-10 h-0.5 bg-white/25 in-ios-app:bottom-[var(--app-tab-bar)]">
         <div ref={barRef} className="h-full origin-left bg-white" style={{ transform: "scaleX(0)" }} />
       </div>
     </>

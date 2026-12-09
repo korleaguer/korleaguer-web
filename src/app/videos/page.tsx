@@ -86,17 +86,11 @@ function toSlideVideo({ game, highlight }: VideoItem): SlideVideo {
   };
 }
 
-/** 불러오는 동안: 영상 화면과 같은 자리를 어둡게 채운다 */
+/** 불러오는 동안: 영상 화면과 같은 자리(휴대폰은 화면 전체, PC는 머리글 아래)를 어둡게 채운다 */
 function FeedSkeleton() {
   return (
-    <div
-      aria-hidden
-      className="fixed inset-x-0 top-14 bottom-0 z-30 flex justify-center bg-neutral-950 in-ios-app:bottom-[var(--app-tab-bar)]"
-    >
-      <div className="grid h-full w-full max-w-[30rem] grid-rows-[minmax(0,1fr)_auto]">
-        <div className="animate-pulse bg-neutral-900 motion-reduce:animate-none" />
-        <div className="h-40 bg-neutral-900" />
-      </div>
+    <div aria-hidden className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
+      <div className="h-full w-full max-w-[30rem] animate-pulse bg-neutral-900 motion-reduce:animate-none" />
     </div>
   );
 }
