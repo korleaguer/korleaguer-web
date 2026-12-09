@@ -57,7 +57,7 @@ function fromAppScreen(request: Request): boolean {
 
 /**
  * 우리 사이트 안 경로만 받는다("/players/1?x=1"). 브라우저처럼 주소를 풀어 본 뒤 다른 곳을 가리키면("//다른곳", "/\\다른곳",
- * 사이에 탭·줄바꿈을 넣은 것, 전체 주소) 홈으로 보낸다(열린 이동 막기).
+ * 사이에 탭·줄바꿈을 넣은 것, 전체 주소) 홈으로 보낸다(열린 이동 막기). 로그인 경로(LOGIN_PATHS)도 홈으로 보낸다.
  * 풀어 본 결과도 한 번 더 풀어 본다: "/.//다른곳"은 풀면 "//다른곳"이 되어, 그대로 돌려주면 브라우저가 다른 사이트로 간다
  */
 function sitePath(value: string | null): string {
@@ -65,12 +65,17 @@ function sitePath(value: string | null): string {
   try {
     const url = new URL(value, SITE);
     if (url.origin !== SITE) return "/";
+    // 로그인 경로로 돌아가면 로그인을 다시 시작한다(앱이 로그인 시작 화면을 돌아갈 곳으로 넘긴 때 되풀이됐다, #517)
+    if (LOGIN_PATHS.test(url.pathname)) return "/";
     const path = url.pathname + url.search + url.hash;
     return new URL(path, SITE).origin === SITE ? path : "/";
   } catch {
     return "/";
   }
 }
+
+/** 로그인을 시작·마무리하는 경로(웹 /auth/…, api /oauth2/authorization/…·/login/oauth2/code/…). 돌아갈 곳으로 받지 않는다 */
+const LOGIN_PATHS = /^\/(auth|oauth2|login\/oauth2)(\/|$)/;
 
 /** 경로를 풀어 보는 데만 쓰는 가짜 사이트 주소 */
 const SITE = "http://site.invalid";
