@@ -55,8 +55,16 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
   const route = p.toTeamKo
     ? `${p.teamKo ? `${p.teamKo}에서 ` : ""}${p.toTeamKo}`
     : `${p.teamKo ? `${p.teamKo}, ` : ""}거론된 팀 없음`;
+  // 큰 글씨(앱 글자 배율)에서는 로고 원·화살표·여백이 함께 커져 이름 칸이 없어진다(2배 375px에서 이름 한 글자, 날짜 '..', 이슈 #545).
+  // 그래서 이름 칸이 8rem(가장 긴 '● 트레이드설 · 12월 17일'이 7.95rem)보다 좁아지면 로고 묶음만 다음 줄 오른쪽으로
+  // 내린다(flex-wrap). 보통 글씨 휴대폰(360px 이상)은 자리가 남아 한 줄 그대로다. 이름 칸의 출발 폭은 사진 옆 남은 폭을 넘지 않게 해서
+  // 아주 좁아도 이름이 사진 아래로 내려가지 않는다. PC(lg)는 한 줄 세 칸이 같은 모양이어야 해서(칸마다 폭이 조금 달라 한 칸만 내려갈 수
+  // 있다) 내리지 않는다
   return (
-    <Link href={`/moves/${p.playerId}`} className="@container press-soft flex w-full items-center gap-3 py-3 text-left">
+    <Link
+      href={`/moves/${p.playerId}`}
+      className="@container press-soft flex w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left lg:flex-nowrap"
+    >
       {/* 이니셜 원은 지금 팀 색이다. 계약 줄의 team은 계약 전 소속이라 계약한 팀을 쓴다 */}
       <PlayerAvatar
         nameKo={p.nameKo}
@@ -66,16 +74,20 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
         size={44}
         eager={first}
       />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 grow basis-[min(8rem,100%-44px-0.75rem)]">
         <span className="block truncate text-heading">{p.nameKo}</span>
-        <span className="mt-0.5 block truncate text-caption tabular-nums">
-          <span aria-hidden className={`mr-1.5 inline-block size-[7px] rounded-full align-middle ${MOVE_DOT[p.kind]}`} />
-          <span className="font-semibold">{MOVE_LABEL[p.kind]}</span>
-          <span className="text-muted"> · {date}</span>
+        {/* 큰 글씨에서 이름 칸보다 길면 '● 종류'와 '· 날짜' 사이에서 둘째 줄로 내린다(날짜가 '12…'로 잘리지 않게). 덩어리 안에서는
+            줄을 나누지 않는다. PC(lg)는 세 칸 높이를 맞추려고 예전처럼 한 줄로 자른다 */}
+        <span className="mt-0.5 block overflow-hidden text-ellipsis text-caption tabular-nums lg:truncate">
+          <span className="whitespace-nowrap">
+            <span aria-hidden className={`mr-1.5 inline-block size-[7px] rounded-full align-middle ${MOVE_DOT[p.kind]}`} />
+            <span className="font-semibold">{MOVE_LABEL[p.kind]}</span>
+          </span>{" "}
+          <span className="whitespace-nowrap text-muted">· {date}</span>
         </span>
         <span className="sr-only">, {route}</span>
       </span>
-      <span aria-hidden className="flex shrink-0 items-center gap-1">
+      <span aria-hidden className="ml-auto flex shrink-0 items-center gap-1">
         <TeamDisc team={p.team} faded />
         <Chevron small />
         <TeamDisc team={p.toTeam} />
