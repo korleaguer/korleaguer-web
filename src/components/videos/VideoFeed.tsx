@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
-import VideoSlide, { type SlideVideo } from "./VideoSlide";
+import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
 /**
  * 지금 장 앞뒤로 이만큼만 내용을 그린다. 나머지 장은 같은 높이 빈 칸이라 스크롤 길이·스냅·목록에서 고르기는 그대로다.
@@ -37,6 +37,9 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
   // 영어 자막은 기본으로 끈다. 한 번 켜면 다음 영상도 켜진 채로 본다(이슈 #547)
   const [captions, setCaptions] = useState(false);
   const toggleCaptions = useCallback(() => setCaptions((c) => !c), []);
+  // 첫 장면을 받은 지금 영상(mediaKey). 이 영상이 지금 장일 때만 다음 장을 미리 받는다(이슈 #551).
+  // 페이지를 열자마자 첫 영상과 다음 영상이 함께 받기 시작해 회선을 나눠 쓰면, 느린 회선에서 첫 영상이 늦게 나왔다
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
   const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
@@ -175,7 +178,8 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
                   item={v}
                   active={i === active}
                   near={Math.abs(i - active) <= 1}
-                  ahead={i === active + 1}
+                  ahead={i === active + 1 && shown[active] != null && readyKey === mediaKey(shown[active])}
+                  onReady={setReadyKey}
                   muted={muted}
                   onToggleMute={toggleMute}
                   captions={captions}
