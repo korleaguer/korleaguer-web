@@ -47,7 +47,13 @@ async function VideosContent() {
       />
     );
   }
-  return <VideoFeed videos={result.data.videos} />;
+  // 떠오르는 움직임(PageSuspense .content-in)을 걸지 않는다. 어두운 영상 화면이 투명에서 시작하면 어두운 뼈대가 빠진 자리에
+  // 밝은 페이지 바탕이 잠깐 비친다. display: contents 상자는 그려지지 않아 움직임이 걸리지 않는다
+  return (
+    <div className="contents">
+      <VideoFeed videos={result.data.videos} />
+    </div>
+  );
 }
 
 /** 불러오는 동안: 영상 화면과 같은 자리를 어둡게 채운다 */
