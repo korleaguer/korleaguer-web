@@ -23,21 +23,42 @@ const nextConfig: NextConfig = {
   // Next는 이 정규식의 source만 남기고 쓸 때 대소문자 무시를 다시 붙인다(플래그는 넘어가지 않는다)
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|kakaotalk-scrap|Daumoa|Daum/|TelegramBot`),
   // 모든 응답(화면·정적 파일·사진·서버 함수)에 붙이는 보안 머리글(#527). 관리자 화면이 공개 사이트와 같은 주소라 한 겹 더 둔다.
-  // 스크립트 출처를 제한하는 CSP(script-src 등)와 HSTS는 깨질 범위가 넓어 여기 넣지 않았다.
+  // 스크립트 출처를 제한하는 CSP(script-src)는 넣지 않았다. Next가 넣는 인라인 스크립트 때문에 요청마다 값(nonce)을 새로 만들어야 하고,
+  // 그러면 화면을 미리 만들어 두지 못한다.
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
           // 다른 사이트가 우리 화면을 iframe에 넣어 누르게 하지 못하게 한다. 우리도 iframe을 쓰지 않는다.
-          // 앱(웹뷰)은 iframe이 아니라 맨 위 화면이라 걸리지 않는다. X-Frame-Options는 frame-ancestors를 모르는 옛 브라우저용
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // 앱(웹뷰)은 iframe이 아니라 맨 위 화면이라 걸리지 않는다. X-Frame-Options는 frame-ancestors를 모르는 옛 브라우저용.
+          // 나머지 셋(#543)은 화면에 글자가 끼어드는 구멍이 생겼을 때 피해를 줄인다. 출처 목록이 필요 없어 깨질 것이 없다:
+          // 플러그인·object를 쓰지 않고(object-src), <base>로 상대 주소의 기준을 바꾸지 못하고(base-uri),
+          // 폼을 다른 사이트로 보내지 못한다(form-action. 로그인은 폼이 아니라 링크로 공급자에 간다)
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
           { key: "X-Frame-Options", value: "DENY" },
           // 브라우저가 응답 내용을 보고 종류를 짐작해 스크립트·스타일로 읽지 못하게 한다
           { key: "X-Content-Type-Options", value: "nosniff" },
           // 다른 사이트로 나갈 때 주소 전체가 아니라 출처(https://…)만 넘긴다. 요즘 브라우저 기본값과 같고, 옛 브라우저·웹뷰도 같게 맞춘다
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
+      },
+      {
+        // https로 한 번 온 브라우저는 30일 동안 http로 가지 않는다(HSTS, #543). 같은 와이파이의 공격자가 첫 요청을 http로
+        // 가로채지 못한다. 앞단 Caddy가 https로 받은 요청에만 붙이고(X-Forwarded-Proto), 로컬 주소에는 붙이지 않는다:
+        // 브라우저는 이 값을 포트 없이 호스트로 기억해서, localhost에 붙으면 다른 포트의 http 개발 서버가 모두 안 열린다.
+        // 하위 주소는 없어 includeSubDomains는 넣지 않았다. 기간은 짧게 시작한다: 이 기간에는 인증서가 깨져도 방문자가 경고를 넘겨 들어올 수 없고,
+        // 끄려면 max-age=0을 내보낸 뒤 방문자마다 한 번 다시 와야 한다
+        source: "/:path*",
+        has: [{ type: "header", key: "x-forwarded-proto", value: "https" }],
+        missing: [
+          { type: "host", value: "localhost" },
+          { type: "host", value: "127\\.0\\.0\\.1" },
+        ],
+        headers: [{ key: "Strict-Transport-Security", value: "max-age=2592000" }],
       },
     ];
   },
