@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiUrl } from "@/lib/apiUrl";
 import { NEWS_ID, PLAYER_ID } from "@/lib/ids";
+import { SESSION_COOKIE, sessionCookieHeader } from "@/lib/session-cookie";
 import type { components } from "@/lib/api-schema";
 
 /**
@@ -50,11 +51,11 @@ function isAdminPath(pathname: string): boolean {
  * (역할을 빼면 다음 요청부터 바로 막혀야 한다). 화면(app/admin/layout.tsx)과 api가 한 번씩 더 막는다
  */
 async function isAdmin(request: NextRequest): Promise<boolean> {
-  const session = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!session) return false;
+  const cookie = sessionCookieHeader(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!cookie) return false;
   try {
     const res = await fetch(apiUrl("/api/me"), {
-      headers: { cookie: `${SESSION_COOKIE}=${session}` },
+      headers: { cookie },
       cache: "no-store",
       signal: AbortSignal.timeout(ADMIN_CHECK_TIMEOUT_MS),
     });
@@ -69,8 +70,6 @@ async function isAdmin(request: NextRequest): Promise<boolean> {
 
 /** 관리자 확인을 기다리는 가장 긴 시간. 넘기면 막는다 */
 const ADMIN_CHECK_TIMEOUT_MS = 3000;
-/** api가 로그인한 브라우저에 주는 세션 쿠키. lib/account.ts의 SESSION_COOKIE와 같다(그 파일은 next/headers를 불러 여기서 쓰지 않는다) */
-const SESSION_COOKIE = "kl_session";
 
 /** id 모양은 화면(page.tsx)과 같은 lib/ids 규칙을 쓴다. 다르면 화면은 안내를 그리는데 상태는 200(또는 그 반대)이 된다 */
 const ROUTES = {
