@@ -6,6 +6,7 @@ import BottomSheet from "@/components/BottomSheet";
 import { GoogleG, KakaoSymbol, PROVIDER_NAME, ProviderDisc } from "@/components/ProviderMark";
 import { logout, withdraw } from "@/lib/actions/account";
 import { useAppFeature } from "@/lib/app";
+import { noteMyChange } from "@/lib/appRefresh";
 import type { Provider } from "@/lib/account";
 import { callAction } from "@/lib/callAction";
 import { markLoginStart } from "@/lib/loginMark";
@@ -40,6 +41,8 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
       toast("로그아웃하지 못했어요", { tone: "error" });
       return;
     }
+    // 앱의 다른 화면이 돌아올 때 로그아웃한 모습으로 다시 그리게 남긴다(탈퇴도 같다)
+    noteMyChange();
     closeSheet();
     toast(count > 0 ? `로그아웃했어요. 이 브라우저의 내 선수 ${count}명은 그대로예요` : "로그아웃했어요", { tone: "success" });
   }
@@ -52,6 +55,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
       toast("탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요", { tone: "error" });
       return;
     }
+    noteMyChange();
     closeSheet();
     toast("탈퇴했어요", { tone: "success" });
   }
