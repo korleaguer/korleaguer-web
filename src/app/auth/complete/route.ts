@@ -12,6 +12,7 @@ const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
  * 넣고, 로그인 버튼을 누른 화면(next)으로 보낸다. 로그인 시작 주소(app/auth/login)가 남긴 '방금 로그인하러 감' 표시는 웹뷰에
  * 그대로 있어서, 돌아간 화면에서 LoginFinisher가 내 선수를 합치고 알림을 띄운다.
  * 코드와 함께 앱이 가진 verifier를 api에 넘긴다(코드만 가로챈 다른 앱은 로그인하지 못한다).
+ * 앱 웹뷰가 우리 화면에서 연 요청만 코드를 바꾼다(아래 fromAppScreen). 아니면 코드를 쓰지 않고 실패로 끝낸다.
  * 실패하면 next?login=failed로 보내 LoginFinisher가 실패 알림을 띄운다.
  */
 export async function GET(request: Request) {
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   const code = params.get("code");
   const verifier = params.get("verifier");
   const cookies =
-    code !== null && CODE.test(code) && verifier !== null && VERIFIER.test(verifier)
+    fromAppScreen(request) && code !== null && CODE.test(code) && verifier !== null && VERIFIER.test(verifier)
       ? await redeemAppLoginCode(code, verifier)
       : null;
 
@@ -37,15 +38,35 @@ export async function GET(request: Request) {
   return response;
 }
 
+/** 앱 웹뷰가 주소에 붙이는 이름(korleaguer-app lib/site.ts APP_USER_AGENT: "KORLeaguerApp/0.3.0 (ios; …)") */
+const APP_USER_AGENT = /(^|\s)KORLeaguerApp\//;
+
+/**
+ * 앱 웹뷰가 우리 화면에서 연 요청인가. 이 주소는 GET 한 번으로 브라우저의 로그인을 바꾸므로, 남이 자기 코드와 verifier를 넣은
+ * 링크를 보내 다른 사람을 자기 계정으로 로그인시키지 못하게 한다(korleaguer-web#507).
+ * - 앱 웹뷰만 받는다. 일반 브라우저는 앱 로그인을 하지 않는다.
+ * - 앱은 로그인을 마치면 지금 보고 있는 우리 화면에서 스크립트로 이 주소를 연다(korleaguer-app WebScreen startLogin).
+ *   브라우저가 알려 주는 출발지(Sec-Fetch-Site)가 그때 "same-origin"이다. 다른 사이트의 링크("cross-site")나 바깥에서 바로 연
+ *   주소("none", 앱에 넘긴 딥 링크 포함)는 받지 않는다. 이 값을 보내지 않는 옛 웹뷰(iOS 16.3 이하)는 앱 이름만 본다.
+ */
+function fromAppScreen(request: Request): boolean {
+  if (!APP_USER_AGENT.test(request.headers.get("user-agent") ?? "")) return false;
+  const from = request.headers.get("sec-fetch-site");
+  return from === null || from === "same-origin";
+}
+
 /**
  * 우리 사이트 안 경로만 받는다("/players/1?x=1"). 브라우저처럼 주소를 풀어 본 뒤 다른 곳을 가리키면("//다른곳", "/\\다른곳",
- * 사이에 탭·줄바꿈을 넣은 것, 전체 주소) 홈으로 보낸다(열린 이동 막기)
+ * 사이에 탭·줄바꿈을 넣은 것, 전체 주소) 홈으로 보낸다(열린 이동 막기).
+ * 풀어 본 결과도 한 번 더 풀어 본다: "/.//다른곳"은 풀면 "//다른곳"이 되어, 그대로 돌려주면 브라우저가 다른 사이트로 간다
  */
 function sitePath(value: string | null): string {
   if (value === null || !value.startsWith("/")) return "/";
   try {
     const url = new URL(value, SITE);
-    return url.origin === SITE ? url.pathname + url.search + url.hash : "/";
+    if (url.origin !== SITE) return "/";
+    const path = url.pathname + url.search + url.hash;
+    return new URL(path, SITE).origin === SITE ? path : "/";
   } catch {
     return "/";
   }
