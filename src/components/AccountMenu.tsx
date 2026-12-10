@@ -1,9 +1,9 @@
 "use client"; // 창을 열고 닫고, 로그아웃·탈퇴 서버 함수를 불러서 클라이언트 컴포넌트다.
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import BottomSheet from "@/components/BottomSheet";
-import { GoogleG, KakaoSymbol, PROVIDER_NAME, ProviderDisc } from "@/components/ProviderMark";
+import { GoogleG, KakaoSymbol, PROVIDER_NAME } from "@/components/ProviderMark";
 import { logout, withdraw } from "@/lib/actions/account";
 import { useAppFeature } from "@/lib/app";
 import { noteMyChange } from "@/lib/appRefresh";
@@ -13,10 +13,15 @@ import { markLoginStart } from "@/lib/loginMark";
 import { toast } from "@/lib/toast";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 
+/** 이 기기에서 마지막으로 로그인한 공급자(Provider 이름). 계정이 아니라 기기에 남는 표시라 로그아웃·탈퇴해도 지우지 않는다 */
+const LAST_PROVIDER_KEY = "kl_last_provider";
+
 /**
  * 머리글 오른쪽 사람 원과 그 창(12-08 로그인 1안). provider가 없으면 로그인 전이다.
  * - 로그인 전: 원(PC는 '로그인' 글자 버튼)을 누르면 로그인 창. 카카오·구글 버튼은 로그인 시작 주소(app/auth/login)로 간다(앱은 LoginStart).
- * - 로그인 뒤: 원 안에 공급자 표시. 누르면 계정 창(로그아웃, 개인정보 처리방침, 탈퇴). 탈퇴는 창 안에서 확인을 한 번 더 받는다.
+ * - 로그인 뒤: 파란 원 안에 채운 사람 모양. 누르면 계정 창(어느 공급자로 로그인했는지, 로그아웃, 개인정보 처리방침, 탈퇴).
+ *   탈퇴는 창 안에서 확인을 한 번 더 받는다. 원에는 공급자 표시를 붙이지 않는다(12-10, 이슈 #553): 다른 스포츠 앱도 공급자는
+ *   계정 화면에만 쓰고, 구글은 버튼 밖에서 G 로고만 따로 쓰는 것을 막는다.
  * 창은 아래 창(640px 이상은 가운데 창)이고 뒤로 가기로 닫힌다(useHistorySheet).
  */
 export default function AccountMenu({ provider, count }: { provider: Provider | null; count: number }) {
@@ -27,6 +32,16 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
   // 창은 연 때의 상태로 그린다. 로그아웃·탈퇴가 쿠키를 바꾸면 머리글이 다시 그려져 provider가 먼저 null이 되는데,
   // 그대로 그리면 닫히기 전에 창이 잠깐 '로그인' 창으로 바뀐다
   const [sheetProvider, setSheetProvider] = useState(provider);
+
+  // 로그인한 공급자를 이 기기에 남겨, 다음 로그인 창에서 그 버튼에 '최근 사용'을 단다. 다른 공급자로 들어가 계정이 둘이 되는 일을 줄인다
+  useEffect(() => {
+    if (provider === null) return;
+    try {
+      localStorage.setItem(LAST_PROVIDER_KEY, provider);
+    } catch {
+      // 기기 저장소를 막은 브라우저면 '최근 사용'을 달지 않는다
+    }
+  }, [provider]);
 
   function closeSheet() {
     setConfirming(false);
@@ -88,11 +103,9 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
             </span>
           </>
         ) : (
-          <span className="relative grid size-[32px] place-items-center rounded-full bg-accent-soft text-accent-ink transition-[filter] group-hover:brightness-95 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid">
-            <PersonIcon />
-            <span className="absolute -right-[4px] -bottom-[4px] rounded-full bg-surface p-px">
-              <ProviderDisc provider={provider} size="size-[15px]" />
-            </span>
+          // 로그인 전(회색 원, 선 사람)과 색만이 아니라 모양(채운 사람)으로도 다르다
+          <span className="grid size-[32px] place-items-center rounded-full bg-accent-soft text-accent-ink transition-[filter] group-hover:brightness-95 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent group-focus-visible:outline-solid">
+            <PersonIcon filled />
           </span>
         )}
       </button>
@@ -120,16 +133,26 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
 
 /** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
 function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defaultPrevented: boolean }) => void }) {
+  // 창은 화면이 다 그려진 뒤 열리므로 처음 그릴 때 바로 읽어도 서버 HTML과 어긋나지 않는다
+  const [last] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_PROVIDER_KEY);
+    } catch {
+      return null;
+    }
+  });
   return (
-    <div className="pb-2 pt-2">
+    <div className="pb-4 pt-2">
       <p className="text-reading">
         {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
       </p>
-      <div className="mt-5 space-y-2.5">
+      <div className="mt-5 space-y-3">
+        {last === "KAKAO" && <LastUsed />}
         <LoginStart provider="kakao" className="press relative flex h-[50px] w-full items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85">
           <KakaoSymbol className="absolute left-4 size-[22px]" />
           카카오 로그인
         </LoginStart>
+        {last === "GOOGLE" && <LastUsed />}
         <LoginStart
           provider="google"
           className="press relative flex h-[50px] w-full items-center justify-center rounded-xl border border-[#747775] bg-white text-button text-[#1F1F1F] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]"
@@ -182,7 +205,15 @@ function LoginStart({ provider, className, children }: { provider: "kakao" | "go
   );
 }
 
-/** 계정 창 몸: 어느 공급자로 로그인했는지 + 로그아웃 + 처리방침·탈퇴 */
+/**
+ * 그 로그인 버튼 바로 위 오른쪽의 '최근 사용'(이 기기에서 마지막으로 로그인한 공급자). 아래 버튼에 붙도록 위보다 아래 간격을 좁힌다.
+ * 버튼 안이나 테두리에 걸치면 큰 글씨 2배에서 가운데 버튼 글자와 겹쳐 버튼 밖 줄로 둔다
+ */
+function LastUsed() {
+  return <p className="!mb-1 text-right text-caption text-muted">최근 사용</p>;
+}
+
+/** 계정 창 몸: 사람 원 + 어느 공급자로 로그인했는지 + 로그아웃 + 처리방침·탈퇴 */
 function AccountBody({
   provider,
   count,
@@ -200,23 +231,26 @@ function AccountBody({
   onLeave: (event: { defaultPrevented: boolean }) => void;
 }) {
   return (
-    <div className="pb-1 pt-2">
-      <div className="flex items-center gap-3">
-        <ProviderDisc provider={provider} size="size-10" />
+    <div className="pb-4 pt-3">
+      {/* 머리글 원과 같은 사람 원. 공급자는 로고가 아니라 글자로 쓴다(원 둘레가 노랗게 튀지 않게, 구글 G 단독 사용 금지) */}
+      <div className="flex items-center gap-3.5">
+        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink">
+          <PersonIcon filled className="size-6" />
+        </span>
         <div className="min-w-0">
-          <p className="text-reading font-semibold">{PROVIDER_NAME[provider]}로 로그인됨</p>
-          <p className="text-meta text-muted">내 선수 {count}명 · 다른 기기에서 로그인하면 같아요</p>
+          <p className="text-reading font-semibold">{PROVIDER_NAME[provider]} 계정으로 로그인됨</p>
+          <p className="mt-0.5 text-meta text-muted">내 선수 {count}명 · 다른 기기에서 로그인하면 같아요</p>
         </div>
       </div>
       <button
         type="button"
         disabled={busy}
         onClick={onLogout}
-        className="press mt-5 h-[50px] w-full rounded-xl bg-surface-2 text-button text-foreground hover:bg-line disabled:opacity-60"
+        className="press mt-6 h-[50px] w-full rounded-xl bg-surface-2 text-button text-foreground hover:bg-line disabled:opacity-60"
       >
         로그아웃
       </button>
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between">
         <Link href="/privacy" replace onClick={onLeave} className="press tap-target text-meta text-muted hover:text-foreground">
           개인정보 처리방침 ›
         </Link>
@@ -245,7 +279,7 @@ function WithdrawBody({
   onWithdraw: () => void;
 }) {
   return (
-    <div className="pb-1 pt-2">
+    <div className="pb-3 pt-3">
       <ul className="list-disc space-y-1 pl-5 text-reading">
         <li>{count > 0 ? `계정과 저장한 내 선수 ${count}명을 지워요` : "계정을 지워요"}</li>
         <li>모든 기기에서 로그아웃돼요</li>
@@ -275,11 +309,21 @@ function WithdrawBody({
   );
 }
 
-function PersonIcon() {
+/** 사람 모양. 로그인 전은 선, 로그인 뒤(filled)는 채운 모양 */
+function PersonIcon({ filled = false, className = "size-[18px]" }: { filled?: boolean; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+    <svg
+      aria-hidden
+      viewBox="0 0 20 20"
+      className={className}
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="10" cy="7" r="3.2" />
-      <path d="M3.8 16.6c.9-2.9 3.3-4.4 6.2-4.4s5.3 1.5 6.2 4.4" />
+      <path d={filled ? "M3.8 16.6c.9-2.9 3.3-4.4 6.2-4.4s5.3 1.5 6.2 4.4z" : "M3.8 16.6c.9-2.9 3.3-4.4 6.2-4.4s5.3 1.5 6.2 4.4"} />
     </svg>
   );
 }
