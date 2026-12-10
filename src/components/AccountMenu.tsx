@@ -35,7 +35,12 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
 
   // 로그인한 공급자를 이 기기에 남겨, 다음 로그인 창에서 그 버튼에 '최근 사용'을 단다. 다른 공급자로 들어가 계정이 둘이 되는 일을 줄인다
   useEffect(() => {
-    if (provider !== null) localStorage.setItem(LAST_PROVIDER_KEY, provider);
+    if (provider === null) return;
+    try {
+      localStorage.setItem(LAST_PROVIDER_KEY, provider);
+    } catch {
+      // 기기 저장소를 막은 브라우저면 '최근 사용'을 달지 않는다
+    }
   }, [provider]);
 
   function closeSheet() {
@@ -129,18 +134,25 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
 /** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
 function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defaultPrevented: boolean }) => void }) {
   // 창은 화면이 다 그려진 뒤 열리므로 처음 그릴 때 바로 읽어도 서버 HTML과 어긋나지 않는다
-  const [last] = useState(() => localStorage.getItem(LAST_PROVIDER_KEY));
+  const [last] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_PROVIDER_KEY);
+    } catch {
+      return null;
+    }
+  });
   return (
     <div className="pb-4 pt-2">
       <p className="text-reading">
         {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
       </p>
-      <div className="mt-5 space-y-2.5">
+      <div className="mt-5 space-y-3">
+        {last === "KAKAO" && <LastUsed />}
         <LoginStart provider="kakao" className="press relative flex h-[50px] w-full items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85">
           <KakaoSymbol className="absolute left-4 size-[22px]" />
           카카오 로그인
-          {last === "KAKAO" && <LastUsed />}
         </LoginStart>
+        {last === "GOOGLE" && <LastUsed />}
         <LoginStart
           provider="google"
           className="press relative flex h-[50px] w-full items-center justify-center rounded-xl border border-[#747775] bg-white text-button text-[#1F1F1F] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]"
@@ -149,7 +161,6 @@ function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defau
             <GoogleG className="size-5" />
           </span>
           Google 계정으로 로그인
-          {last === "GOOGLE" && <LastUsed />}
         </LoginStart>
       </div>
       <p className="mt-4 text-center text-caption text-muted">
@@ -194,9 +205,12 @@ function LoginStart({ provider, className, children }: { provider: "kakao" | "go
   );
 }
 
-/** 로그인 버튼 오른쪽 끝 '최근 사용'(이 기기에서 마지막으로 로그인한 공급자). 버튼 글자색을 흐리게 따라 노랑·흰 버튼 모두에서 읽힌다 */
+/**
+ * 그 로그인 버튼 바로 위 오른쪽의 '최근 사용'(이 기기에서 마지막으로 로그인한 공급자). 아래 버튼에 붙도록 위보다 아래 간격을 좁힌다.
+ * 버튼 안이나 테두리에 걸치면 큰 글씨 2배에서 가운데 버튼 글자와 겹쳐 버튼 밖 줄로 둔다
+ */
 function LastUsed() {
-  return <span className="absolute right-4 text-caption font-medium opacity-70">최근 사용</span>;
+  return <p className="!mb-1 text-right text-caption text-muted">최근 사용</p>;
 }
 
 /** 계정 창 몸: 사람 원 + 어느 공급자로 로그인했는지 + 로그아웃 + 처리방침·탈퇴 */
