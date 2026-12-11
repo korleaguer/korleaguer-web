@@ -41,9 +41,12 @@ export function useHistorySheet(stateKey: string, triggerRef: RefObject<HTMLElem
     };
   }, [stateKey]);
 
-  // router.refresh()가 지운 표시를 다시 붙인다. 부품이 다시 그려질 때마다 돈다
+  // router.refresh()가 지운 표시를 다시 붙인다. 부품이 다시 그려질 때마다 돈다.
+  // 닫는 중(history.back()을 불렀고 popstate가 아직 오지 않음)에는 붙이지 않는다. 브라우저는 back()의 기록 이동을 popstate보다
+  // 먼저 끝내서 그 사이 지금 기록은 이미 앞 기록이다. 로그아웃처럼 쿠키를 바꾸는 서버 함수 뒤에 닫으면 Next가 바로 그때 다시 그리며
+  // 앞 기록의 상태를 바꿔 쓰는데, 여기서 표시를 붙이면 앞 기록에 붙어 popstate가 창을 다시 열었다(이슈 #555)
   useEffect(() => {
-    if (!open || !ownsEntryRef.current) return;
+    if (!open || !ownsEntryRef.current || closingRef.current) return;
     const state = window.history.state;
     if (marked(state, stateKey)) return;
     window.history.replaceState({ ...state, [stateKey]: true }, "");
