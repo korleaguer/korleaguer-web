@@ -232,14 +232,19 @@ function AccountBody({
 }) {
   return (
     <div className="pb-4 pt-3">
-      {/* 머리글 원과 같은 사람 원. 공급자는 로고가 아니라 글자로 쓴다(원 둘레가 노랗게 튀지 않게, 구글 G 단독 사용 금지) */}
+      {/* 머리글 원과 같은 사람 원. 공급자는 로고가 아니라 글자로 쓴다(원 둘레가 노랗게 튀지 않게, 구글 G 단독 사용 금지).
+          굵은 줄은 내 선수 수, 공급자는 흐린 줄에 둔다(12-12, 이슈 #557). 공급자마다 다른 계정이라 새 기기에서 어느 쪽으로
+          로그인해야 같은 내 선수가 보이는지 알 곳이 여기뿐이어서 빼지 않는다 */}
       <div className="flex items-center gap-3.5">
         <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink">
           <PersonIcon filled className="size-6" />
         </span>
         <div className="min-w-0">
-          <p className="text-reading font-semibold">{PROVIDER_NAME[provider]} 계정으로 로그인됨</p>
-          <p className="mt-0.5 text-meta text-muted">내 선수 {count}명 · 다른 기기에서 로그인하면 같아요</p>
+          <p className="text-reading font-semibold">내 선수 {count}명</p>
+          {/* 375px에서 한 줄에 들어가는 길이로 둔다. 좁은 화면·큰 글씨에서 줄이 나뉘면 끝 낱말만 떨어지지 않게 고르게 나눈다 */}
+          <p className="mt-0.5 text-balance text-meta text-muted">
+            {PROVIDER_NAME[provider]} 계정 · 다른 기기에서도 {PROVIDER_NAME[provider]}로 로그인
+          </p>
         </div>
       </div>
       <button
