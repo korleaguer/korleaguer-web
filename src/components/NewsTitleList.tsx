@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { NewsHeadline } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/format";
 import { titleLang } from "@/lib/news";
+import { isKnownMoveKind, MOVE_DOT, MOVE_LABEL } from "@/lib/winterMoves";
 import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import NewsThumb from "@/components/NewsThumb";
 import Words from "@/components/Words";
@@ -14,10 +15,15 @@ export interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
   playerPhotoUrl?: string | null;
   /** 지난번에 뉴스 탭을 본 뒤 나온 기사면 true: 출처 줄 앞에 '새'(뉴스 탭, 이슈 #210) */
   isNew?: boolean;
+  /**
+   * 이적 소식 종류(서버 뉴스 목록 기사의 moveKind, korleaguer-server#563). 뉴스 탭은 받은 기사를 펼쳐 넘기므로 따로 옮겨 담지 않아도
+   * 여기로 온다. 없거나(옛 api, 이적 소식이 아닌 기사) 웹이 모르는 종류면 아무것도 보이지 않는다
+   */
+  moveKind?: string | null;
 }
 
 /**
- * 기사 제목 목록. 줄마다 누구 기사 · 언론사(외 N곳) · 날짜와 제목, 오른쪽에 기사 썸네일을 둔다
+ * 기사 제목 목록. 줄마다 (이적 소식 종류 ·) 누구 기사 · 언론사(외 N곳) · 날짜와 제목, 오른쪽에 기사 썸네일을 둔다
  * (사용자 11-11: "기사 제목만 가져오고 클릭하면 새로운 페이지에서 썸네일과 요약", 11-12: "썸네일 다시 넣어").
  * 요약은 목록에 두지 않고, 누르면 우리 기사 페이지(/news/{id})에서 큰 사진과 함께 본다. 기사 번호가 없는 옛 API면 원문을 새 탭으로 연다.
  * twoColumns면 PC(lg)에서 두 칸으로 나눈다(줄은 왼쪽에서 오른쪽으로 찬다).
@@ -117,10 +123,25 @@ function NewsTitleRow({
             <span className="sr-only"> 기사, </span>
           </span>
         )}
-        <span className="min-w-0 truncate @max-[11rem]:whitespace-normal">
-          {n.who ? `${n.who} · ` : ""}
-          {n.publisher}
-        </span>
+        {/* 이적 소식 종류: 홈 이적 소식 카드와 같은 점 + 글자(알약 아님, 이슈 #565). 언론사보다 앞이라 좁으면 언론사가 줄어든다 */}
+        {n.moveKind && isKnownMoveKind(n.moveKind) && (
+          <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
+            <span aria-hidden className={`mr-1.5 inline-block size-[7px] rounded-full align-middle ${MOVE_DOT[n.moveKind]}`} />
+            {MOVE_LABEL[n.moveKind]}
+            <span aria-hidden>{"\u00a0·\u00a0"}</span>
+            <span className="sr-only">, </span>
+          </span>
+        )}
+        {/* 누구와 언론사는 따로 줄인다. 한 칸이면 '새 · ● 트레이드설' 뒤에 긴 '이정후·김혜성·김하성'이 오면 언론사가 통째로 '…'에
+            묻혔다(#565 리뷰). 누구가 세 배 빨리 줄고, 언론사는 2em(한 글자 + '…')을 남긴다. 누구는 1.5em까지 줄어
+            ('새 · ● 트레이드설 · 세 명 · 언론사 외 2곳'도 375px 한 줄에 든다) */}
+        {n.who && (
+          <>
+            <span className="min-w-[1.5em] shrink-[3] truncate @max-[11rem]:whitespace-normal">{n.who}</span>
+            <span className="shrink-0">{" · "}</span>
+          </>
+        )}
+        <span className="min-w-[2em] truncate @max-[11rem]:whitespace-normal">{n.publisher}</span>
         {/* 언론사만 다른 같은 기사는 서버가 한 줄로 묶었다. 같은 글을 실은 다른 언론사 수만 보인다
             (이름은 PC에서 마우스를 올리면 보이고, 마우스를 못 쓰는 화면 낭독기에는 읽어 준다) */}
         {/* 조각 사이 간격: 한 줄(flex)일 때는 왼쪽 여백(공백만 있는 글은 flex에서 사라진다), 흘릴 때(block)는 그 자리의 보통
