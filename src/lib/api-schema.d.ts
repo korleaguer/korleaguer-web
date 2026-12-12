@@ -1386,6 +1386,8 @@ export interface components {
             imageUrl: string | null;
             alsoBy: string[];
             who: string[];
+            /** @enum {string|null} */
+            moveKind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
         };
         NewsListResponseSubject: {
             nameKo: string;
