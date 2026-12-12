@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getCompare, getPlayer, getRecords, getSameGames } from "@/lib/api";
+import { getCompare, getHome, getPlayer, getRecords, getSameGames, getVideos } from "@/lib/api";
 import { isHitterSaber } from "@/lib/saber";
 import { pickDefaultOpponent } from "@/lib/compare";
 import { formatAsOf } from "@/lib/format";
@@ -15,21 +15,34 @@ import NotFoundNotice from "@/components/NotFoundNotice";
 import InfoTip from "@/components/InfoTip";
 import CompareEntry from "@/components/compare/CompareEntry";
 import SameGames from "@/components/compare/SameGames";
-import CareerSeasons from "@/components/player/CareerSeasons";
+import CareerSeasons, { seasonsRange } from "@/components/player/CareerSeasons";
 import GameLog from "@/components/player/GameLog";
 import JumpNav, { type JumpTarget } from "@/components/player/JumpNav";
 import KoreanRecords from "@/components/player/KoreanRecords";
-import LeaguePosition from "@/components/player/LeaguePosition";
+import LeaguePosition, { positionSummary } from "@/components/player/LeaguePosition";
 import PlayerHeader from "@/components/player/PlayerHeader";
+import PlayerMoveCard from "@/components/player/PlayerMoveCard";
 import PlayerNews from "@/components/player/PlayerNews";
+import PlayerVideos from "@/components/player/PlayerVideos";
 import RosterMoves from "@/components/player/RosterMoves";
 import SeasonSummary from "@/components/player/SeasonSummary";
+import SheetRow from "@/components/player/SheetRow";
 import WrcTrend from "@/components/player/WrcTrend";
 import Section from "@/components/Section";
 import { buildWrcTrend } from "@/lib/wrcTrend";
 import PageSuspense from "@/components/PageSuspense";
 
 type Props = PageProps<"/players/[id]">;
+
+/**
+ * 선수 정보가 온 뒤에도 영상 목록·이적 소식(홈 응답)이 아직이면 이만큼만 더 기다리고 그 칸 없이 그린다. 둘 다 선수 정보와 함께
+ * 받기 시작하고 30초 캐시라 보통은 이미 와 있다(홈 층 ▶과 같은 값, SeasonFloors)
+ */
+const EXTRA_WAIT_MS = 300;
+
+function within<T>(promise: Promise<T>): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), EXTRA_WAIT_MS))]);
+}
 
 /** 주소의 ?game=(경기 상세 창을 여는 경기 번호)이 1~10자리 숫자가 아니면 null. 숫자 검사는 GameCalendar와 같다 */
 function parseGame(game: string | string[] | undefined): string | null {
@@ -103,6 +116,9 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
   const id = parseId((await params).id);
   if (id == null) return <NotFoundNotice message="찾는 선수가 없어요" />;
 
+  // 영상·이적 소식은 보조 칸이라 선수 정보와 함께 받기 시작만 하고, 아래에서 잠깐만 기다린다(within)
+  const videosAhead = getVideos();
+  const homeAhead = getHome();
   const [result, myIds] = await Promise.all([getPlayer(id), readMyPlayers()]);
   if (!result.ok) {
     if (result.failure === "notFound") return <NotFoundNotice message="찾는 선수가 없어요" />;
@@ -130,42 +146,32 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
   // 타격 흐름(누적 wRC+)은 타자만. 마지막 점을 MLB 공식 시즌 wRC+에 맞추고 정규시즌 경기만 쌓는다(경기 종류가 없는 옛 api면 정규시즌 경기 수로 어림)
   const trend =
     saber && isHitterSaber(saber) && saber.wrcPlus != null ? buildWrcTrend(games, saber.wrcPlus, hitting?.games ?? null) : null;
-  // 바로 가기 탭(휴대폰·태블릿): 있는 칸만, 휴대폰에서 쌓이는 순서대로. id는 각 칸 제목(h2)
+  const [videosResult, homeResult] = await Promise.all([within(videosAhead), within(homeAhead)]);
+  const videos = videosResult?.ok ? videosResult.data.videos.filter((v) => v.game.playerId === player.id) : [];
+  // 이번 겨울 이적 소식: 홈 카드와 같은 재료라 비시즌에만 있고, 최근 14일 안 소식이 있는 선수만 줄이 있다(서버 규칙)
+  const winter = homeResult?.ok ? homeResult.data.moves : null;
+  const move = winter?.players.find((p) => p.playerId === player.id) ?? null;
+  const position = saber ? positionSummary(saber) : null;
+  // 바로 가기 탭(휴대폰·태블릿): 있는 칸만, 휴대폰에서 쌓이는 순서대로. id는 각 칸 제목(h2).
+  // 매일 바뀌는 흐름·기사·영상을 숫자보다 먼저 둔다(사용자 12-13 시안 '추천대로', 이슈 #564). 'MLB 타자 중에서'·'시즌별 기록'은 한 줄이라 뺀다
   const jumps: JumpTarget[] = [
-    { id: "season-title", label: "성적" },
+    ...(trend ? [{ id: "trend-title", label: "폼" }] : []),
     ...(news.length > 0 ? [{ id: "news-title", label: "기사" }] : []),
+    ...(videos.length > 0 ? [{ id: "videos-title", label: "영상" }] : []),
+    { id: "season-title", label: "성적" },
     { id: "games-title", label: "경기" },
-    ...(seasons.length > 0 ? [{ id: "seasons-title", label: "시즌별" }] : []),
     ...(moves ? [{ id: "moves-title", label: "이동" }] : []),
   ];
   return (
     <div className="space-y-4 sm:space-y-5">
       <DataBanners dataMode={dataMode} statsAvailable={statsAvailable} />
       <PlayerHeader player={player} isMine={myIds.includes(player.id)} />
+      {move && <PlayerMoveCard move={move} stories={winter?.stories.filter((s) => s.playerId === player.id).length ?? 0} />}
       <JumpNav targets={jumps} />
-      {/* 넓은 화면: 왼쪽 시즌 성적·MLB 중 위치(백분위)·한국인 통산 기록·흐름·경기 기록·시즌별 기록 | 오른쪽 기사·이동 기록.
-          선수 정보(투타·키·생년월일·데뷔)는 머리 카드 알약 아래 한 줄이다(이슈 #236) */}
+      {/* 넓은 화면: 왼쪽 흐름·영상·시즌 성적·한국인 통산 기록·비교·경기 기록·한 줄(MLB 중 위치·시즌별) | 오른쪽 기사·이동 기록.
+          선수 정보(투타·키·생년월일·데뷔)와 소속팀 사진은 머리 카드 '프로필 · 소속팀 사진 ›' 창이다(이슈 #564) */}
       <div className="space-y-7 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:items-start lg:gap-x-4 lg:space-y-0">
         <div className="min-w-0 space-y-7">
-          <SeasonSummary
-            season={season}
-            statsAvailable={statsAvailable}
-            hitting={hitting}
-            pitching={pitching}
-            minorHitting={minorHitting}
-            minorPitching={minorPitching}
-            // 데이터 기준 시각은 첫 묶음(시즌 성적) 제목 옆. 서버가 아직 주지 않으면 빼고 그린다(이슈 #277)
-            asOf={generatedAt ? formatAsOf(generatedAt) : undefined}
-          />
-          {saber && <LeaguePosition saber={saber} />}
-          {/* 보조 칸이라 기록(/api/records)이 늦어도 본문이 기다리지 않게 따로 그린다 */}
-          <Suspense fallback={null}>
-            <PlayerKoreanRecords playerId={player.id} />
-          </Suspense>
-          {/* 두 선수 비교 줄(11-22 시안 1B)과 같은 경기에 나온 우리 선수(시안 2B). 위 칸과 같은 까닭으로 따로 그린다 */}
-          <Suspense fallback={null}>
-            <PlayerCompare playerId={player.id} nameKo={player.nameKo} mine={myIds} />
-          </Suspense>
           {trend && (
             <Section
               id="trend-title"
@@ -187,14 +193,51 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
               <WrcTrend points={trend} moves={moves ?? []} />
             </Section>
           )}
-          {/* 기사는 휴대폰에선 경기 기록 위, PC에선 오른쪽 칸(사용자 11-12: PC 오른쪽 칸은 관련 기사) */}
+          {/* 기사는 휴대폰에선 흐름 아래, PC에선 오른쪽 칸(사용자 11-12: PC 오른쪽 칸은 관련 기사) */}
           {news.length > 0 && (
             <div className="lg:hidden">
               <PlayerNews id="news-title" news={news} photoUrl={player.photoUrl} player={player.nameKo} />
             </div>
           )}
+          <PlayerVideos playerId={player.id} videos={videos} />
+          <SeasonSummary
+            season={season}
+            statsAvailable={statsAvailable}
+            hitting={hitting}
+            pitching={pitching}
+            minorHitting={minorHitting}
+            minorPitching={minorPitching}
+            // 데이터 기준 시각은 시즌 성적 제목 옆. 서버가 아직 주지 않으면 빼고 그린다(이슈 #277)
+            asOf={generatedAt ? formatAsOf(generatedAt) : undefined}
+          />
+          {/* 보조 칸이라 기록(/api/records)이 늦어도 본문이 기다리지 않게 따로 그린다 */}
+          <Suspense fallback={null}>
+            <PlayerKoreanRecords playerId={player.id} />
+          </Suspense>
+          {/* 두 선수 비교 줄(11-22 시안 1B)과 같은 경기에 나온 우리 선수(시안 2B). 위 칸과 같은 까닭으로 따로 그린다 */}
+          <Suspense fallback={null}>
+            <PlayerCompare playerId={player.id} nameKo={player.nameKo} mine={myIds} />
+          </Suspense>
           <GameLog playerId={player.id} games={games} minorGames={minorGames} moves={moves ?? []} role={player.role} />
-          <CareerSeasons seasons={seasons} />
+          {/* 숫자를 더 보고 싶은 사람만 여는 두 칸은 한 줄 → 창(이슈 #564) */}
+          {(saber || seasons.length > 0) && (
+            <div className="space-y-3">
+              {saber && position && (
+                <SheetRow
+                  title={`MLB ${isHitterSaber(saber) ? "타자" : "투수"} 중에서`}
+                  value={position.text}
+                  stateKey="player-position"
+                >
+                  {position.ok ? <LeaguePosition saber={saber} bare /> : undefined}
+                </SheetRow>
+              )}
+              {seasons.length > 0 && (
+                <SheetRow title="시즌별 기록" value={seasonsRange(seasons)} stateKey="player-seasons">
+                  <CareerSeasons seasons={seasons} bare />
+                </SheetRow>
+              )}
+            </div>
+          )}
         </div>
         {/* 오른쪽 칸: 기사(PC) + 이동 기록(메이저·마이너 오간 날짜).
             PC 기사는 본문 옆 보조 칸이라 aside(보조 영역 '기사')로 그려 낭독기 영역 목록에서 바로 간다(키보드로는 달력 버튼 30여 개 뒤).

@@ -40,11 +40,27 @@ export const SMALL_PHOTO_WIDTHS = [48, 72, 96, 120, 168, 192, 288] as const;
 const SMALL_MAX = 56;
 
 /**
- * 선수 페이지 머리 사진 무대(PhotoStage)의 원 지름(px). 이 원도 줄인 사진을 쓴다: 원본은 MLB 사진 360px, 과거 소속팀 편집본
- * 288px PNG(장당 약 88KB)라 보이지 않는 소속팀 사진까지 받으면 무거웠다(전수조사 L341).
+ * 선수 페이지 머리 사진 무대(PhotoStage)와 프로필 창 소속팀 사진의 원 지름(px). 이 원도 줄인 사진을 쓴다: 원본은 MLB 사진 360px,
+ * 과거 소속팀 편집본 288px PNG(장당 약 88KB)라 무거웠다(전수조사 L341).
  * 그 밖의 큰 원(홈 MLB 도전 카드 76px, 내 선수 카드 무대 112px)은 원본 그대로다
  */
 export const STAGE_DIAMETER = 96;
+
+/**
+ * 사진 원 안에 사진을 놓는 모양(선수 페이지 머리 사진 무대·프로필 창의 소속팀 사진).
+ * silo: 배경 없는 사진(MLB 사진과 api의 과거 소속팀 편집본 /photos/career-…). 둘은 얼굴 크기·위치가 같은 틀이라
+ *       같은 자리(원 안에 조금 작게 아래쪽, PlayerAvatar와 같게)에 둔다
+ * cover: 배경 있는 KBO 증명사진(옛 api가 주던 /photos/kbo-…). 원을 꽉 채우고 얼굴 쪽에 맞춘다
+ */
+export const PHOTO_FRAME_CLASS = {
+  silo: "object-contain object-bottom pl-[8%] pr-[8%] pt-[12%]",
+  cover: "object-cover object-[50%_22%]",
+} as const;
+
+/** 과거 소속팀 사진 주소의 틀: 옛 api는 KBO 원본(배경 있는 증명사진, /photos/kbo-…)을 줬다 */
+export function careerPhotoFrame(url: string): keyof typeof PHOTO_FRAME_CLASS {
+  return url.startsWith("/photos/kbo-") ? "cover" : "silo";
+}
 
 /** px 이상인 가장 작은 사다리 폭(넘으면 가장 큰 폭) */
 function ladder(px: number): number {
