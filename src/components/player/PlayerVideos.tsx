@@ -37,7 +37,10 @@ export default function PlayerVideos({ playerId, videos }: { playerId: number; v
         </Link>
       }
     >
-      <ul className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+      {/* relative: 카드 안 화면 낭독기용 숨은 글자('길이 0:15', sr-only = absolute)가 이 가로 스크롤 상자를 기준으로 자리를 잡게 한다.
+          없으면 숨은 글자가 상자 밖(문서) 기준으로 자리를 잡아 상자가 잘라 주지 못하고, 휴대폰 문서 폭이 528px로 늘어
+          화면이 옆으로 밀리고 화면 폭에 붙는 창·알림까지 넓어졌다(이슈 #589) */}
+      <ul className="no-scrollbar relative -mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
         {picked.map((v) => (
           <li key={v.game.gameId} className="w-40 shrink-0 sm:w-auto">
             <VideoCard video={v} />
