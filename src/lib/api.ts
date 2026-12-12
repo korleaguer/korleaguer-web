@@ -386,7 +386,7 @@ function normalizeVideos(raw: VideosResponse): VideosResponse {
     ...raw,
     videos: raw.videos.flatMap((v) => {
       const highlight = normalizeHighlight(v.highlight);
-      return highlight ? [{ game: normalizeLine(v.game), highlight }] : [];
+      return highlight ? [{ ...v, game: normalizeLine(v.game), highlight }] : [];
     }),
   };
 }
