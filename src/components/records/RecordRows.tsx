@@ -165,7 +165,7 @@ export function PassedRow({ group, teamAbbr = null }: { group: PassedGroup; team
             <span className="ml-auto shrink-0 text-caption text-muted tabular-nums">{when(items)}</span>
           </span>
           <span className="mt-0.5 block text-meta tabular-nums">
-            <span className="text-muted">통산 {first.label}</span>{" "}
+            <span className="whitespace-nowrap text-muted">통산 {first.label}</span>{" "}
             {names.map((p, i) => (
               <Fragment key={`${p.passedNameKo}-${p.passedValue}`}>
                 {i > 0 && " · "}
