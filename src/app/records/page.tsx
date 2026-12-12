@@ -144,14 +144,16 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
   const shownPassed = passed.length - PASSED_SHOWN >= PASSED_REST_MIN ? PASSED_SHOWN : passed.length;
   const passedSection =
     passed.length > 0 ? (
-      <Section key="passed" title={`${records.season}년에 넘은 기록`} aside={`${meaningful.length}번`}>
+      // 개수는 '개'로 쓴다. 'n번'은 야구 팬에게 등번호로 읽힌다(네이버·다음도 개수는 '건·개', 12-13 관례 전수조사)
+      <Section key="passed" title={`${records.season}년에 넘은 기록`} aside={`${meaningful.length}개`}>
         <ul className="card divide-y divide-line overflow-hidden">
           {passed.slice(0, shownPassed).map((g) => (
             <PassedRow key={g.key} group={g} teamAbbr={teamOf(g.first.playerId)} />
           ))}
         </ul>
         {passed.length > shownPassed && (
-          <MoreSheet label={`전체 ${passed.length}개 보기`} sheetTitle={`${records.season}년에 넘은 기록`} stateKey="korleaguerRecordsPassed">
+          // 버튼도 제목 옆 개수와 같은 것(넘은 기록 수)을 센다. 줄 수(선수·기록 묶음)를 세면 '13개' 옆에 '전체 7개 보기'가 된다
+          <MoreSheet label={`전체 ${meaningful.length}개 보기`} sheetTitle={`${records.season}년에 넘은 기록`} stateKey="korleaguerRecordsPassed">
             {passed.map((g) => (
               <PassedRow key={g.key} group={g} teamAbbr={teamOf(g.first.playerId)} />
             ))}
