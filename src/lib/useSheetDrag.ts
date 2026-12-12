@@ -37,17 +37,24 @@ const scrim = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
 export const SHEET_LET_GO = "sheet-let-go";
 
 /**
+ * 이 창을 모달에서 풀어도 되나. 다른 모달 창 위에 겹쳐 연 창(성적표 창 위 거론 구단 창)은 풀지 않는다. 일반 창이 되면 바깥 모달 창
+ * 아래로 깔려 내려가는 모습이 가려지고, 뒤 화면은 바깥 창이 계속 막고 있어 풀어도 얻는 것이 없다
+ */
+const canLetGo = (dialog: HTMLElement): dialog is HTMLDialogElement =>
+  dialog instanceof HTMLDialogElement &&
+  dialog.open &&
+  dialog.matches(":modal") &&
+  document.querySelectorAll("dialog:modal").length <= 1;
+
+/**
  * 닫기가 시작되면 창을 모달에서 푼다(#521). 내려가는 300ms 동안 창이 모달이면 뒤 화면이 눌리지 않고(inert) 앱도 아래 탭을
  * 막고 있어서, 닫자마자 누른 줄·탭이 먹지 않았다. close() 다음 바로 show()로 다시 열어 top layer에서만 빼고(같은 실행 안이라
  * 사라지는 프레임은 그려지지 않는다), 누름은 뒤 화면으로 흘려보낸다. 머리글(z-40) 위, 알림 띠(z-50) 아래에 그린다.
- * close() 뒤 'close' 이벤트는 늦게 와서 창이 다시 열려 있으므로, 풀렸다는 것은 SHEET_LET_GO로 따로 알린다
+ * close() 뒤 'close' 이벤트는 늦게 와서 창이 다시 열려 있으므로, 풀렸다는 것은 SHEET_LET_GO로 따로 알린다.
+ * 푼 창은 숨긴다(아래 ghostOf)
  */
-const letGo = (panel: HTMLElement, dialog: HTMLElement) => {
-  if (!(dialog instanceof HTMLDialogElement) || !dialog.open || !dialog.matches(":modal")) return;
-  // 다른 모달 창 위에 겹쳐 연 창(성적표 창 위 거론 구단 창)은 풀지 않는다. 일반 창이 되면 바깥 모달 창 아래로 깔려 내려가는 모습이
-  // 가려지고, 뒤 화면은 바깥 창이 계속 막고 있어 풀어도 얻는 것이 없다
-  if (document.querySelectorAll("dialog:modal").length > 1) return;
-  // 다시 열 때 CSS 열기 움직임(.game-sheet sheet-up, 덮개 sheet-scrim-in)이 새로 걸리지 않게 막는다. 닫기 움직임은 Web Animations라 그대로 돈다
+const letGo = (panel: HTMLElement, dialog: HTMLDialogElement) => {
+  // 다시 열 때 CSS 열기 움직임(.game-sheet sheet-up, 덮개 sheet-scrim-in)이 새로 걸리지 않게 막는다
   panel.style.animation = "none";
   dialog.style.animation = "none";
   dialog.style.pointerEvents = "none";
@@ -55,7 +62,41 @@ const letGo = (panel: HTMLElement, dialog: HTMLElement) => {
   dialog.close();
   dialog.show();
   dialog.dispatchEvent(new Event(SHEET_LET_GO));
+  // 내려가는 모습은 사본(ghostOf)이 그린다. 진짜 창은 부르는 쪽이 지울 때까지 숨겨 둔다
+  dialog.style.visibility = "hidden";
 };
+
+/**
+ * 내려가는 모습만 그리는 창의 사본(body 맨 끝, 누를 수 없고 화면 낭독기에도 숨김). 진짜 창은 닫기를 시작하자마자 닫는다(onClose).
+ * 진짜 창이 300ms 동안 내려간 뒤에 닫으면, 그사이 뒤 화면에서 누른 다른 창이 주소 기록을 쌓고, 이 창이 늦게 부른 뒤로 가기가 새 창의
+ * 기록을 지웠다. 새 창은 바로 사라지고 이 창은 보이지 않는 채 남아 스크롤 잠금이 풀리지 않았다(#560). 사본은 지금 모습 그대로라
+ * 창 안 스크롤 위치도 옮겨 둔다
+ */
+const ghostOf = (panel: HTMLElement, dialog: HTMLElement) => {
+  const ghost = dialog.cloneNode(true) as HTMLElement;
+  const ghostPanel = ghost.children[Array.prototype.indexOf.call(dialog.children, panel)] as HTMLElement;
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  ghost.style.animation = "none";
+  ghost.style.pointerEvents = "none";
+  ghost.style.zIndex = "45";
+  ghostPanel.style.animation = "none";
+  document.body.append(ghost);
+  const from = dialog.querySelectorAll("*");
+  const to = ghost.querySelectorAll("*");
+  from.forEach((el, i) => {
+    if (el.scrollTop > 0 && to[i]) to[i].scrollTop = el.scrollTop;
+  });
+  return { panel: ghostPanel, dialog: ghost };
+};
+
+/** 움직임을 시작할 지금 모습: 창 위치·투명도와 덮개 짙기 */
+type Start = { from: Keyframe; shade: string };
+const startOf = (panel: HTMLElement, dialog: HTMLElement): Start => {
+  const style = getComputedStyle(panel);
+  return { from: { transform: style.transform, opacity: style.opacity }, shade: getComputedStyle(dialog).backgroundColor };
+};
+
 /** 덮개 = 패널 부모 <dialog>의 배경색. 훅 밖 함수로 둔 것은 린트가 ref에서 나온 값의 직접 수정을 막기 때문이다 */
 const setScrim = (panel: HTMLElement, color: string) => {
   if (panel.parentElement) panel.parentElement.style.backgroundColor = color;
@@ -97,13 +138,12 @@ export function useSheetDrag(panelRef: RefObject<HTMLElement | null>, onClose: (
     ms: number,
     done: () => void,
     easing: string = EASE_SHEET,
+    start: Start = startOf(panel, dialog),
   ) => {
-    // 지금 보이는 값을 먼저 읽고, 남아 있는 애니메이션(CSS 열기 등)을 취소한 뒤 거기서부터 움직인다. 사파리(WebKit)는 끝난 CSS
+    // 지금 보이는 값(start)에서, 남아 있는 애니메이션(CSS 열기 등)을 취소한 뒤 거기서부터 움직인다. 사파리(WebKit)는 끝난 CSS
     // 열기 애니메이션이 남아 있으면 새 닫기 애니메이션을 그리지 않고, 끝날 때까지 제자리에 있다가 한 번에 사라졌다(이슈 #338 녹화).
     // 끌기는 시작할 때 이미 취소해서 끌어 닫기만 제대로 내려갔다
-    const style = getComputedStyle(panel);
-    const from = { transform: style.transform, opacity: style.opacity };
-    const shade = getComputedStyle(dialog).backgroundColor;
+    const { from, shade } = start;
     panel.getAnimations().forEach((x) => x.cancel());
     dialog.getAnimations().forEach((x) => x.cancel());
     const options = { duration: ms, easing, fill: "forwards" as const };
@@ -141,9 +181,20 @@ export function useSheetDrag(panelRef: RefObject<HTMLElement | null>, onClose: (
         ? { opacity: 0, transform: "scale(0.98)" }
         : { transform: "translateY(100%)" };
     const duration = reduced ? FADE_MS : pop ? POP_CLOSE_MS : ms;
-    closing.current = play(panel, dialog, panelTo, scrim(0), duration, onClose, fromRest ? EASE_SHEET_FROM_REST : EASE_SHEET);
-    // 움직임을 먼저 건 뒤에 푼다. 먼저 풀면 top layer를 오가며 CSS 열기 움직임이 처음부터 다시 걸려, 닫기가 맨 아래에서 시작했다
+    const easing = fromRest ? EASE_SHEET_FROM_REST : EASE_SHEET;
+    if (!canLetGo(dialog)) {
+      // 겹쳐 연 창은 뒤가 바깥 창에 막혀 다른 창이 끼어들 수 없다. 진짜 창이 내려간 뒤에 닫는다
+      closing.current = play(panel, dialog, panelTo, scrim(0), duration, onClose, easing);
+      return;
+    }
+    // 지금 모습(열리는 중이면 그 위치)을 먼저 읽고 사본을 만든 뒤 진짜 창을 풀어 숨긴다(letGo). 사본이 내려가고 끝나면 지워진다.
+    // 진짜 창은 바로 닫는다(부르는 쪽이 부품을 지운다). 지워지기 전까지 다시 닫지 않게 closing만 채워 둔다(사본은 따로 끝난다)
+    const start = startOf(panel, dialog);
+    const ghost = ghostOf(panel, dialog);
     letGo(panel, dialog);
+    play(ghost.panel, ghost.dialog, panelTo, scrim(0), duration, () => ghost.dialog.remove(), easing, start);
+    closing.current = () => {};
+    onClose();
   };
 
   const onDragStart = (e: ReactPointerEvent<HTMLElement>) => {
