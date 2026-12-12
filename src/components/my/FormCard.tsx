@@ -5,7 +5,7 @@ import { formatEra, formatRate } from "@/lib/format";
 import { leagueWords } from "@/lib/leagueWords";
 import { teamColor } from "@/lib/teams";
 import BandPhoto from "./BandPhoto";
-import { Notice, Numbers, SeasonNumbers, StatusBadge, StatusSrText, SummaryLines } from "./FormSummary";
+import { Notice, Numbers, SeasonNumbers, StatusBadge, StatusSrText, SummaryLines, WinterLines, type WinterNews } from "./FormSummary";
 import GameBars from "./GameBars";
 import MyPlayerToggle from "@/components/MyPlayerToggle";
 import { barSlots } from "./columns";
@@ -22,6 +22,8 @@ interface Props {
   isMine?: boolean;
   /** 선수 이름의 제목 단계. 내 선수 화면은 h2, 섹션 제목(h2) 아래에 놓는 비시즌 홈은 h3 */
   nameAs?: "h2" | "h3";
+  /** 비시즌 내 선수 화면만: 시즌 합계 카드의 큰 타율·숫자 칸 대신 이적 소식·새 기사·시즌 숫자 한 줄(WinterLines). 없으면 예전 모양 */
+  winter?: WinterNews;
 }
 
 /**
@@ -35,6 +37,7 @@ export default async function FormCard({
   statsAvailable,
   isMine = true,
   nameAs: Name = "h2",
+  winter,
 }: Props) {
   // 잠깐 재사용: 같은 데이터면 30초 동안 그려 둔 것을 다시 쓴다(쿠키와 상관없는 부품이라 모두에게 같다).
   // 운영 서버(라즈베리파이 4)는 화면 그리기가 느려서 큰 부품을 매번 그리지 않는다.
@@ -102,7 +105,11 @@ export default async function FormCard({
         {!statsAvailable ? (
           <Notice>아직 경기 기록을 받지 못했어요.</Notice>
         ) : basis === "SEASON" && entry.seasonTotals ? (
-          <SeasonNumbers totals={entry.seasonTotals} pitcher={pitcher} />
+          winter ? (
+            <WinterLines totals={entry.seasonTotals} pitcher={pitcher} nameKo={player.nameKo} playerId={player.id} news={winter} />
+          ) : (
+            <SeasonNumbers totals={entry.seasonTotals} pitcher={pitcher} />
+          )
         ) : basis === "NONE" ? (
           // 새 마이너 팀 합류처럼 상태 줄이 이미 까닭을 말하면 더 쓰지 않는다
           entry.status?.kind === "IL" ? (

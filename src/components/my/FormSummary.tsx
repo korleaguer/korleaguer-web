@@ -1,8 +1,12 @@
 // '내 선수' 카드의 최근 폼 요약 조각(이슈 #13): 상태 배지, 출전 줄·상태 줄, 한 줄 소식, 시즌 합계.
 // 판정('좋음'·'주춤')은 없고 사실만 보인다. 색은 DESIGN.md 신호색(위기 빨간 점·복귀 초록·이적 보라·활약 주황).
 import type { ReactNode } from "react";
-import type { CardStatus, FormFact, MyPlayer, PlayCode, SeasonTotals } from "@/lib/api";
-import { formatEra, formatRate } from "@/lib/format";
+import Link from "next/link";
+import type { CardStatus, FormFact, MyPlayer, PlayCode, SeasonTotals, WinterMoveLatest } from "@/lib/api";
+import { formatEra, formatMonthDay, formatRate } from "@/lib/format";
+import { newsHref } from "@/lib/news";
+import { MOVE_DOT, MOVE_LABEL } from "@/lib/winterMoves";
+import LinkArrow from "@/components/LinkArrow";
 import RollingNumber from "@/components/RollingNumber";
 import { type BadgeTone, levelKo, statusBadge } from "@/lib/playerStatus";
 import { otherTotalsLine, pitcherPlayText, playText, statusLine } from "./formLabels";
@@ -161,6 +165,74 @@ export function SeasonNumbers({ totals, pitcher }: { totals: SeasonTotals; pitch
         {other ? otherTotalsLine(other, pitcher) : "\u00a0"}
       </p>
     </>
+  );
+}
+
+/** 비시즌 내 선수 카드의 이적 소식·새 기사(WinterLines). 목록이 선수마다 넘긴다 */
+export interface WinterNews {
+  /** 최근 14일 안 이적 소식(홈 응답 moves, 선수마다 가장 늦은 것). 없으면 null */
+  move: WinterMoveLatest | null;
+  /** 지난 방문 뒤 새 기사 수(0이면 줄 없음) */
+  newCount: number;
+  /** 목록에 그 줄이 있는 카드가 하나라도 있나. PC 여러 칸에서는 없는 카드도 그 자리를 비워 둔다(같은 줄 카드의 줄 위치 맞춤) */
+  slots: { move: boolean; news: boolean };
+}
+
+/**
+ * 비시즌 내 선수 카드 아래 묶음(사용자 12-13, 이슈 #566): 큰 타율과 숫자 칸은 비시즌 내내 같아서 다시 와도 바뀐 것이 없었다.
+ * 그 자리에 '● 트레이드설 · 시애틀 · 12월 10일 ›'(이 선수 이적 소식 페이지), '새 기사 1건 ›'(이 선수 뉴스), 시즌 숫자 한 줄
+ * '2026 메이저 143경기 · 타율 .276'을 둔다. 앞 두 줄은 있을 때만이고 누름 높이 44px. 카드 전체 링크(선수 페이지) 위에 올린다
+ */
+export function WinterLines({
+  totals,
+  pitcher,
+  nameKo,
+  playerId,
+  news,
+}: {
+  totals: SeasonTotals;
+  pitcher: boolean;
+  nameKo: string;
+  playerId: number;
+  news: WinterNews;
+}) {
+  const main = totals.primary === "MINORS" ? totals.minors : totals.mlb;
+  const { move, newCount, slots } = news;
+  const linkClass = "press-soft relative z-10 flex min-h-11 w-fit flex-wrap items-center gap-x-1 text-body hover:underline";
+  // PC 여러 칸에서만 비운 자리를 둔다(휴대폰 한 칸은 높이를 맞출 이웃이 없다)
+  const gap = <div aria-hidden className="hidden min-h-11 sm:block" />;
+  return (
+    <div className="mt-1 flex flex-col">
+      {move ? (
+        <Link href={`/moves/${playerId}`} data-no-press className={linkClass}>
+          <span className="sr-only">{`${nameKo} `}</span>
+          <span aria-hidden className={`mr-0.5 inline-block size-[7px] shrink-0 rounded-full ${MOVE_DOT[move.kind]}`} />
+          <span className="font-semibold">{MOVE_LABEL[move.kind]}</span>
+          <span className="text-muted tabular-nums">
+            {`· ${move.toTeamKo ? `${move.toTeamKo} · ` : ""}${formatMonthDay(move.date)}`}
+          </span>
+          <LinkArrow muted />
+        </Link>
+      ) : (
+        slots.move && gap
+      )}
+      {newCount > 0 ? (
+        <Link href={newsHref(nameKo)} data-no-press className={`${linkClass} font-bold text-accent-ink`}>
+          <span className="sr-only">{`${nameKo} `}</span>
+          {`새 기사 ${newCount}건`}
+          <LinkArrow />
+        </Link>
+      ) : (
+        slots.news && gap
+      )}
+      <p className="mt-0.5 text-meta text-muted tabular-nums">
+        {main
+          ? `${totals.season} ${levelKo(main.level)} ${main.games}${pitcher ? "등판" : "경기"} · ${
+              pitcher ? `평균자책점 ${formatEra(main.era)}` : `타율 ${formatRate(main.avg)}`
+            }`
+          : "이번 시즌 기록이 없어요."}
+      </p>
+    </div>
   );
 }
 
