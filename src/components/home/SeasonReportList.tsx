@@ -219,9 +219,13 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
           ))}
         </p>
       )}
-      {/* 맨 아래: 내 선수 별 · 이 선수 기사(뉴스 탭) · 선수 페이지(예전 카드는 어디를 눌러도 선수 페이지로 갔다) */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 border-t border-line pt-1">
-        <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="icon" className="-ml-2" />
+      {/* 맨 아래: 내 선수 단추 · 이 선수 기사(뉴스 탭) · 선수 페이지(예전 카드는 어디를 눌러도 선수 페이지로 갔다).
+          내 선수는 선수 페이지 머리와 같은 글자 알약('내 선수에 넣기' / 채운 별 '내 선수')이다. 예전 이름표 없는 둥근 별은 구석에 혼자 있어
+          무엇인지 몰랐다(이슈 #591, FotMob·ESPN도 선수 화면의 팔로우를 글자 단추로 둔다). 자리는 같은 창의 다른 단추(기사·선수 페이지)와
+          같은 맨 아래 줄이다: 창 머리는 창 제목(aria-labelledby·aria-live)이자 끌어 닫는 손잡이라 단추를 넣으면 제목에 섞여 읽히고,
+          휴대폰 375px에서 닫기 단추 옆 이름·숫자 칸이 110px 남짓으로 좁아진다 */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2">
+        <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="pill" />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           {((report?.news?.length ?? 0) > 0 || newCount > 0) && (
             <TextLink href={newsHref(player.nameKo)}>{`${player.nameKo} 기사 모두 보기`}</TextLink>
