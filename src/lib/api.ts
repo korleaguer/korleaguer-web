@@ -2,8 +2,10 @@
 import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { apiUrl } from "@/lib/apiUrl";
 import { PHOTO_PATH } from "@/lib/photo";
+import { VISIT_COOKIE, visitSince } from "@/lib/visit";
 import type { components } from "@/lib/api-schema";
 
 /** 서버 응답 모양(서버 저장소 openapi.json에서 만든 타입, npm run api:types). 아래 타입은 모두 이것의 별칭이다 */
@@ -646,6 +648,16 @@ async function videosFromApi() {
   return result;
 }
 
+/** 선수마다 since 뒤 새 기사 수. since는 한 방문 안에서 그대로라 같은 방문의 다음 화면은 재사용한다 */
+async function newCountsFromApi(ids: string, since: string) {
+  "use cache";
+  const result = await requestApi<S["NewArticleCountsResponse"]>(
+    `/api/news/new-counts?ids=${ids}&since=${encodeURIComponent(since)}`,
+  );
+  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
+  return result;
+}
+
 // 경기 상세는 처음 열 때 api가 MLB에서 받아(요청 2번, 1초 간격) 조금 오래 걸린다
 const DETAIL_TIMEOUT_MS = 15_000;
 
@@ -757,6 +769,29 @@ export async function getMyPlayers(ids: readonly number[], days: number): Promis
     ok: true,
     data: { ...newest, isFallback: pages.some((p) => p.isFallback), players: pages.flatMap((p) => p.players) },
   };
+}
+
+/** /api/news/new-counts가 한 번에 받는 선수 수(korleaguer-server#562, 넘으면 400) */
+const NEW_COUNTS_PER_REQUEST = 20;
+
+/**
+ * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표·내 선수 카드의 '새 기사 n건', 이슈 #566).
+ * 기준 시각은 마지막 방문 쿠키에서 읽는다(lib/visit.ts). 처음 온 기기이거나, api가 이 기능보다 오래됐거나(400·404) 실패하면
+ * 빈 표라 화면은 '새 기사' 없이 그대로 그린다. 0건인 선수는 표에 넣지 않는다
+ */
+export async function getNewCounts(ids: readonly number[]): Promise<Record<number, number>> {
+  const since = visitSince((await cookies()).get(VISIT_COOKIE)?.value, Math.floor(Date.now() / 1000));
+  const unique = [...new Set(ids)];
+  if (since === null || unique.length === 0) return {};
+  const chunks: number[][] = [];
+  for (let i = 0; i < unique.length; i += NEW_COUNTS_PER_REQUEST) chunks.push(unique.slice(i, i + NEW_COUNTS_PER_REQUEST));
+  const results = await Promise.all(chunks.map((chunk) => newCountsFromApi(chunk.join(","), since)));
+  const out: Record<number, number> = {};
+  for (const result of results) {
+    if (!result.ok) continue;
+    for (const c of result.data.counts) if (c.count > 0) out[c.playerId] = c.count;
+  }
+  return out;
 }
 
 /** GET /api/records: 한국인 메이저리거 역대 기록(기록 화면) */
