@@ -9,6 +9,7 @@ import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import { ArticleSkeleton } from "@/components/PageSkeleton";
 import NotFoundNotice from "@/components/NotFoundNotice";
 import Section from "@/components/Section";
+import ArticleShare from "@/components/news/ArticleShare";
 import NewsPhoto from "@/components/news/NewsPhoto";
 import AllNewsLink from "@/components/AllNewsLink";
 import NewsTitleList from "@/components/NewsTitleList";
@@ -131,10 +132,14 @@ function Article({ news }: { news: NewsPage }) {
           <span className="font-semibold">원제</span> <span lang={titleLang(news.title)}>{news.title}</span>
         </p>
       )}
-      <p className="mt-2 text-meta text-muted tabular-nums">
-        {news.publisher} · {formatDate(news.publishedAt)} {formatTime(news.publishedAt)}
-        {kind && ` · ${kind}`}
-      </p>
+      {/* 출처 줄 오른쪽에 공유 단추(앱 밖 브라우저에서만. 앱은 머리글 단추) */}
+      <div className="mt-2 flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-meta text-muted tabular-nums">
+          {news.publisher} · {formatDate(news.publishedAt)} {formatTime(news.publishedAt)}
+          {kind && ` · ${kind}`}
+        </p>
+        <ArticleShare />
+      </div>
       {/* 같은 글을 실은 다른 언론사(전재). 목록의 '외 n곳' 이름은 PC 마우스 툴팁(title)과 화면 낭독기에만 있어 휴대폰에서는
           볼 길이 없었다(이슈 #277). 위 '원제' 줄처럼 이름표 + 값. 서버가 주는 기사만(옛 api면 빈 목록이라 줄이 없다) */}
       {news.alsoBy.length > 0 && (
