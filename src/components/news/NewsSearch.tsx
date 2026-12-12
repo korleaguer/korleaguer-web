@@ -52,15 +52,15 @@ function isFingerDevice(): boolean {
  * - 입력하다 잠깐 멈추면 바로 찾고(한글을 치는 도중에는 조금 더 기다린다, typingPause), 검색 키(엔터)를 누르면 곧바로
  *   찾으면서 키보드를 내린다. 친 말은 기록을 쌓지 않는다(replace, 글자마다 '뒤로'가 쌓이지 않게). 알약(줄의 알약과 휴대폰
  *   입력칸 밑 알약 모두)은 브라우저에서만 기록을 쌓아 '뒤로'가 앞에 고른 말로 돌아간다(선수 고르기와 같다, NewsPlayerPicker).
- * - 알약의 말은 api가 지금 범위의 최근 기사에서 고르고, 숫자는 누르면 나오는 줄 수다(기사 전체, korleaguer-server#167).
- * - 거르기·검색 결과가 오면 화면 낭독기에 한 줄로 알린다(늘 있는 상태 줄, WCAG 4.1.3). 눈으로는 알약 숫자와 목록이 같은 말이라
+ * - 알약의 말은 api가 지금 범위의 최근 기사에서 고른다. 알약에는 말만 쓰고 기사 수는 붙이지 않는다(이슈 #585). '계약 143건'처럼
+ *   수가 붙으면 이름표 없는 휴대폰 줄이 기사 분류 탭처럼 보였다. Google 뉴스·네이버 뉴스의 키워드 칩도 말만 둔다.
+ * - 거르기·검색 결과가 오면 화면 낭독기에 한 줄로 알린다(늘 있는 상태 줄, WCAG 4.1.3). 눈으로는 목록이 결과라
  *   목록 위에 건수 줄을 따로 두지 않는다.
  */
 export default function NewsSearch({
   player,
   query,
   topics,
-  queryCount,
   status,
 }: {
   /** 거른 선수(전체면 null). 그 선수 기사 안에서 찾는다 */
@@ -69,8 +69,6 @@ export default function NewsSearch({
   query: string | null;
   /** 지금 범위의 자주 나온 말(첫 쪽이면 검색어가 있어도 온다, korleaguer-server#165) */
   topics: NewsTopic[];
-  /** 지금 검색어로 나오는 줄 수(직접 친 말 알약의 숫자). 모르면 null */
-  queryCount: number | null;
   /** 화면 낭독기에 알릴 지금 결과 한 줄('제목에 ‘FA’ 들어간 기사 18건', '이정후 기사') */
   status: string;
 }) {
@@ -296,11 +294,10 @@ export default function NewsSearch({
                     // 누르는 순간 입력칸이 포커스를 잃어 알약이 사라지기 전에 고르게 한다(키보드로 누르면 detail이 0)
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={(e) => pick(t.word, e.detail === 0)}
-                    aria-label={topicLabel(t.word, t.count, false)}
-                    className="press tap-target inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface px-3 py-1.5 text-button text-foreground shadow-[0_0_0_1px_var(--line)] hover:bg-surface-2"
+                    aria-label={topicLabel(t.word, false)}
+                    className="press tap-target inline-flex cursor-pointer items-center rounded-full bg-surface px-3 py-1.5 text-button text-foreground shadow-[0_0_0_1px_var(--line)] hover:bg-surface-2"
                   >
                     {t.word}
-                    <span className="text-caption text-muted tabular-nums">{t.count}건</span>
                   </button>
                 </li>
               ))}
@@ -340,10 +337,9 @@ export default function NewsSearch({
             </button>
           </li>
           {typed && (
-            // 직접 친 말. PC는 입력칸에 이미 보여 알약은 휴대폰에만. 숫자는 다른 알약과 같은 셈이고, 모르거나 0이면 두지 않는다
-            // (0건은 바로 밑 결과 없음 안내가 같은 말을 한다)
+            // 직접 친 말. PC는 입력칸에 이미 보여 알약은 휴대폰에만
             <li className="shrink-0 lg:hidden">
-              <TopicChip word={typed} count={queryCount || null} href={newsHref(player, null)} on replace={inApp} />
+              <TopicChip word={typed} href={newsHref(player, null)} on replace={inApp} />
             </li>
           )}
           {shownTopics.map((t) => {
@@ -352,7 +348,6 @@ export default function NewsSearch({
               <li key={t.word} className="shrink-0">
                 <TopicChip
                   word={t.word}
-                  count={t.count}
                   href={newsHref(player, on ? null : t.word)}
                   on={on}
                   replace={inApp}
@@ -370,12 +365,11 @@ export default function NewsSearch({
 }
 
 /**
- * 자주 나온 말 알약의 화면 낭독기 이름. 보이는 글자('FA 18건')로 시작해야 음성 명령으로 부를 수 있다(WCAG 2.5.3).
+ * 자주 나온 말 알약의 화면 낭독기 이름. 보이는 글자('FA')로 시작해야 음성 명령으로 부를 수 있다(WCAG 2.5.3).
  * 그 뒤에 누르면 할 일을 붙인다
  */
-function topicLabel(word: string, count: number | null, on: boolean): string {
-  const shown = count === null ? word : `${word} ${count}건`;
-  return `${shown}, ${on ? "검색 끄기" : "이 말이 나온 기사만 보기"}`;
+function topicLabel(word: string, on: boolean): string {
+  return `${word}, ${on ? "검색 끄기" : "이 말이 나온 기사만 보기"}`;
 }
 
 /**
@@ -384,13 +378,11 @@ function topicLabel(word: string, count: number | null, on: boolean): string {
  */
 function TopicChip({
   word,
-  count,
   href,
   on,
   replace,
 }: {
   word: string;
-  count: number | null;
   href: string;
   on: boolean;
   replace: boolean;
@@ -401,7 +393,7 @@ function TopicChip({
       replace={replace}
       scroll={false}
       aria-current={on ? "true" : undefined}
-      aria-label={topicLabel(word, count, on)}
+      aria-label={topicLabel(word, on)}
       onClick={() => haptic("select")}
       className={`press tap-target flex h-9 items-center whitespace-nowrap rounded-full px-3 text-label ${
         on
@@ -412,8 +404,6 @@ function TopicChip({
       <TopicPending>
         <span className="flex items-center gap-1">
           {word}
-          {/* 숫자만 있으면 무엇을 센 것인지 몰라 사이트의 다른 'N건'처럼 단위를 붙인다 */}
-          {count !== null && <span className={`text-caption tabular-nums ${on ? "text-accent-ink" : "text-muted"}`}>{count}건</span>}
           {on && <ClearIcon className="-mr-0.5 size-3.5" />}
         </span>
       </TopicPending>

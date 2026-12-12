@@ -108,7 +108,7 @@ async function NewsContent({ searchParams }: Pick<Props, "searchParams">) {
         />
       </div>
       <div className="lg:col-start-2 lg:row-start-1">
-        <NewsSearch player={unknown ? null : player} query={q} topics={topics} queryCount={queryCount} status={status} />
+        <NewsSearch player={unknown ? null : player} query={q} topics={topics} status={status} />
       </div>
       <div className="min-w-0 space-y-2.5 lg:col-start-2 lg:row-start-2">
         {selected?.playerId != null && (
