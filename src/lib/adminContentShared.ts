@@ -26,12 +26,16 @@ export const MAX_BLOCK_DAYS = 365;
  */
 export type Read<T> = { state: "ok"; data: T } | { state: "denied" } | { state: "error" } | { state: "failed"; status: number; message: string };
 
-/** 이적 소식 종류(api NewsArticle.MoveKind) → 화면 이름 */
-export const MOVE_KIND: Record<NonNullable<AdminArticle["moveKind"]>, string> = {
+/**
+ * 이적 소식 종류(api NewsArticle.MoveKind) → 화면 이름. RELEASE_RUMOR는 서버가 곧 더할 종류다(이슈 #569).
+ * 표에 없는 값은 화면이 값을 그대로 보인다(ArticleDetail)
+ */
+export const MOVE_KIND: Record<NonNullable<AdminArticle["moveKind"]> | "RELEASE_RUMOR", string> = {
   TRADE_RUMOR: "트레이드 소문",
   FA_RUMOR: "FA 소문",
   SIGNED: "계약",
   TEAM_ADDITION: "구단 영입",
+  RELEASE_RUMOR: "방출 소문",
 };
 
 /** 요약 다시 만들기 결과(api NewsEnricher.Outcome) → 화면 이름 */
