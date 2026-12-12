@@ -40,13 +40,15 @@ export default function VideoFeed({
   initialGame?: number | null;
 }) {
   const [player, setPlayer] = useState<number | null>(initialPlayer);
-  // 처음 보일 장. 거른 목록(아래 shown과 같은 거르기) 안에서 그 경기의 첫 영상이다. 없으면 맨 앞
-  const [start] = useState(() => {
+  // 처음 보일 장. 거른 목록(아래 shown과 같은 거르기) 안에서 그 경기의 첫 영상이다. 없으면 맨 앞.
+  // 알약으로 다시 거르면 맨 앞(0)으로 돌린다(그 장의 사진을 먼저 받는다, eager)
+  const [start, setStart] = useState(() => {
     if (initialPlayer == null || initialGame == null) return 0;
     const mine = videos.filter((v) => v.game.playerId === initialPlayer);
     return Math.max(0, mine.findIndex((v) => v.game.gameId === initialGame));
   });
   const [active, setActive] = useState(start);
+  const [initialStart] = useState(start);
   const [muted, setMuted] = useState(true);
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
   // 영어 자막은 기본으로 끈다. 한 번 켜면 다음 영상도 켜진 채로 본다(이슈 #547)
@@ -62,7 +64,7 @@ export default function VideoFeed({
 
   // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
   // 영상 조각은 hls.js가 다른 사이트 요청(CORS)으로 받아서 crossOrigin 연결을 연다. React가 같은 주소는 한 번만 넣는다
-  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : videos)[start]?.highlight;
+  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : videos)[initialStart]?.highlight;
   if (first) {
     const media = first.hlsUrl ?? first.mp4Url;
     if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
@@ -121,9 +123,10 @@ export default function VideoFeed({
   // 주소로 고른 영상이 첫 장이 아니면 그리기 전에 그 장으로 옮긴다(움직임 없이). 아래 '지금 영상' 찾기보다 먼저 돈다
   useLayoutEffect(() => {
     const list = listRef.current;
-    const target = list?.children[start] as HTMLElement | undefined;
-    if (list && target && start > 0) list.scrollTop = target.offsetTop;
-  }, [start]);
+    const target = list?.children[initialStart] as HTMLElement | undefined;
+    if (list && target && initialStart > 0) list.scrollTop = target.offsetTop;
+    // initialStart는 바뀌지 않아 처음 한 번만 돈다. 알약으로 다시 거를 때는 choose가 맨 위로 올린다
+  }, [initialStart]);
 
   // 화면의 60% 넘게 보이는 장이 지금 영상이다
   useEffect(() => {
@@ -144,6 +147,7 @@ export default function VideoFeed({
   function choose(id: number | null) {
     setPlayer(id);
     setActive(0);
+    setStart(0);
     // 거른 목록의 첫 장은 새로 그린 플레이어라 아직 받지 않았다. 같은 영상 주소여도 다시 받은 뒤에 다음 장을 받는다
     setReadyKey(null);
     listRef.current?.scrollTo({ top: 0 });

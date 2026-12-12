@@ -236,7 +236,11 @@ const TITLE: Record<Floor["tone"], string> = {
  */
 export function preloadFloors() {
   void getPlayers();
+  void getVideos();
 }
+
+/** 층을 그릴 차례가 됐는데 영상 목록이 아직이면 이만큼만 더 기다리고 ▶ 없이 그린다 */
+const CLIP_WAIT_MS = 300;
 
 interface Props {
   recent: HomeResponse["recent"];
@@ -244,8 +248,7 @@ interface Props {
 }
 
 export default async function SeasonFloors({ recent, asOf }: Props) {
-  // 영상 목록은 줄마다 그 경기 영상 ▶을 달지 정하는 데만 쓴다(이슈 #563). 못 받으면 ▶ 없이 그린다
-  const [playersResult, mine, videosResult] = await Promise.all([getPlayers(), readMyPlayers(), getVideos()]);
+  const [playersResult, mine] = await Promise.all([getPlayers(), readMyPlayers()]);
   // 명단 전원. api가 한 번에 20명까지라 getMyPlayers가 나눠 부른다(전수조사 L426, 예전에는 20명에서 잘라 21번째부터 말없이 빠졌다)
   const ids = playersResult.ok ? playersResult.data.map((p) => p.id) : [];
   const myResult = ids.length > 0 ? await getMyPlayers(ids, 7) : null;
@@ -265,8 +268,11 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   const week = today ? weekHitters(players, today, mine) : [];
   const weekSames = today && week.length >= 2 ? await findWeekSames(week, today) : [];
   const weekDays = today ? weekRange(today) : null;
-  // 영상이 있는 '선수-경기' 짝. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
-  const clips = new Set(videosResult.ok ? videosResult.data.videos.map((v) => clipKey(v.game.playerId, v.game.gameId)) : []);
+  // 영상이 있는 '선수-경기' 짝(이슈 #563). 같은 경기에 두 선수가 나오면 선수마다 따로 온다.
+  // 영상 목록은 ▶을 달지 정하는 데만 쓰므로 층을 붙잡지 않는다: 미리 받기(preloadFloors)로 이미 받기 시작했고, 여기까지 와서도
+  // 잠깐(CLIP_WAIT_MS) 안에 오지 않으면 ▶ 없이 그린다. 홈 맨 위는 5초 확인 자리라 ▶ 하나 때문에 늦어지면 안 된다
+  const videosResult = await Promise.race([getVideos(), new Promise<null>((resolve) => setTimeout(() => resolve(null), CLIP_WAIT_MS))]);
+  const clips = new Set(videosResult?.ok ? videosResult.data.videos.map((v) => clipKey(v.game.playerId, v.game.gameId)) : []);
   const clipOf = (entry: MyPlayer): number | null => {
     const game = lineOf(entry).game;
     return game && game.played && clips.has(clipKey(entry.player.id, game.gameId)) ? game.gameId : null;
@@ -394,17 +400,21 @@ function FloorRow({
   const side = sideText(entry, game);
   const move = moveText(entry);
   const team = teamText(entry);
+  // 한 선수는 한 층에만 있어 선수 번호로 이름을 지으면 페이지 안에서 겹치지 않는다
+  const sideId = `floor-side-${entry.player.id}`;
   return (
     // 큰 글씨로 줄이 18rem보다 좁아지면 오른쪽 칸(결과 알약·상태 날수)을 기록 아래 줄로 내린다. 이름·기록 칸이
     // 한두 글자 폭으로 찌그러져 이름이 오른쪽 칸 위로 넘치지 않게(rem 조건이라 글자 배율을 따라간다, #269와 같은 방식).
     // 보통 크기는 360px 휴대폰에서도 19.5rem이라 그대로다.
     // PC 두 칸(lg): 셋째 칸부터 위 선, 오른쪽 이웃이 있는 왼쪽 칸에 세로 선. 같은 줄 두 칸은 높이가 같아지고 줄이 칸을 채운다.
     // 링크 안에 ▶ 링크를 넣을 수 없어서, 사진·이름·기록 링크를 줄 전체로 넓히고(after:absolute) ▶만 그 위(relative z-10)에 올린다
-    // (이슈 #563, 선수 목록·내 선수 카드와 같은 방식). 줄 어디를 눌러도 선수 페이지로 가고, 눌림 반응은 ▶을 누를 때 빼고 줄 전체가 한다
-    <li className="press-soft @container relative lg:border-line lg:nth-[n+3]:border-t lg:odd:not-last:border-r">
-      <div className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 @max-[18rem]:flex-wrap @max-[18rem]:gap-y-1.5 lg:h-full">
+    // (이슈 #563, 선수 목록·내 선수 카드와 같은 방식). 줄 어디를 눌러도 선수 페이지로 가고, 눌림 반응은 ▶을 누를 때 빼고 줄 안쪽 전체가 한다(줄 사이 선은 그대로)
+    <li className="@container relative lg:border-line lg:nth-[n+3]:border-t lg:odd:not-last:border-r">
+      <div className="press-soft flex min-h-16 items-center gap-3 px-3.5 py-2.5 @max-[18rem]:flex-wrap @max-[18rem]:gap-y-1.5 lg:h-full">
         <Link
           href={`/players/${entry.player.id}`}
+          // 결과 알약·상태 날수는 링크 밖(▶ 뒤)에 있어, 링크로 옮겨 다니는 화면 낭독기에 설명으로 이어 읽힌다
+          aria-describedby={sideId}
           className="flex min-w-0 flex-1 items-center gap-3 @max-[18rem]:basis-full after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
         >
           <span className={`shrink-0 rounded-full ${starred ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
@@ -481,7 +491,10 @@ function FloorRow({
         )}
         {/* 상태 말이 길면('지명 할당(DFA) 12일째') 6.5rem 안에서 낱말 단위로 줄을 바꾼다. 아래 줄로 내려가면 기록 칸과
             왼쪽을 맞추고(사진 44px + 간격), 비었으면 그 줄을 만들지 않는다 */}
-        <span className="flex max-w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right @max-[18rem]:max-w-none @max-[18rem]:basis-full @max-[18rem]:flex-row @max-[18rem]:items-center @max-[18rem]:gap-2 @max-[18rem]:pl-[calc(44px+0.75rem)] @max-[18rem]:text-left @max-[18rem]:empty:hidden">
+        <span
+          id={sideId}
+          className="flex max-w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right @max-[18rem]:max-w-none @max-[18rem]:basis-full @max-[18rem]:flex-row @max-[18rem]:items-center @max-[18rem]:gap-2 @max-[18rem]:pl-[calc(44px+0.75rem)] @max-[18rem]:text-left @max-[18rem]:empty:hidden"
+        >
           {/* 결장한 경기의 팀 승패는 그 선수 이야기가 아니라 뺀다 */}
           {game && game.played && <ResultPill result={game.result} />}
           {side && (
