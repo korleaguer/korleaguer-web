@@ -14,7 +14,8 @@ const RESULT_WORD = { W: "승", L: "패", T: "무" } as const;
 
 /** 미리 받을 양 → 다음 영상의 preload 값 */
 const PRELOAD_ATTR = { full: "auto", first: "metadata", none: "none" } as const satisfies Record<PreloadAmount, string>;
-/** HTMLMediaElement.readyState: 지금 장면이 있다 / 조금 더 앞까지 있다 */
+/** HTMLMediaElement.readyState: 길이를 안다 / 지금 장면이 있다 / 조금 더 앞까지 있다 */
+const HAVE_METADATA = 1;
 const HAVE_CURRENT_DATA = 2;
 const HAVE_FUTURE_DATA = 3;
 
@@ -111,6 +112,8 @@ export default memo(function VideoSlide({
 }: Props) {
   const { game, highlight } = item;
   const [fit, setFit] = useState<"cover" | "contain">("cover");
+  // 진행 막대를 끄는 동안 true. 그동안 겹친 정보를 숨겨 영상과 시간만 보이게 한다(유튜브 쇼츠·틱톡과 같다, 이슈 #581)
+  const [seeking, setSeeking] = useState(false);
   const title = highlight.titleKo || highlight.title || "";
   const result = game.result ? RESULT_WORD[game.result] : null;
   const date = formatDate(game.startTimeKst);
@@ -131,6 +134,7 @@ export default memo(function VideoSlide({
           captions={captions}
           fit={fit}
           reducedMotion={reducedMotion}
+          onSeekingChange={setSeeking}
         />
       ) : (
         <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
@@ -138,8 +142,11 @@ export default memo(function VideoSlide({
       {/* 정보는 영상 아래쪽 위에 겹친다. 글자 뒤(위로 흐려지는 4rem을 뺀 곳)는 늘 80% 넘게 어둡게 깔아
           흰 장면 위에서도 흐린 글자(neutral-300)까지 대비 4.5:1을 지킨다.
           누르면 뒤 영상이 멈추고 틀리도록 겹친 칸은 누름을 흘려보내고, 링크와 버튼만 받는다.
-          아이폰 앱은 영상이 아래 탭 막대 밑까지 깔리므로 그만큼(--app-tab-bar) 띄운다 */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),rgb(0_0_0/0.8)_calc(100%-4rem),transparent)] pt-16 pb-5 in-ios-app:pb-[calc(var(--app-tab-bar)+0.75rem)]">
+          아이폰 앱은 영상이 아래 탭 막대 밑까지 깔리므로 그만큼(--app-tab-bar) 띄운다.
+          맨 아래 44px(pb-11)은 진행 막대를 누르는 자리라 비운다. 정보 칸 링크·버튼이 막대 누름 영역과 겹치지 않게 한다(이슈 #581) */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),rgb(0_0_0/0.8)_calc(100%-4rem),transparent)] pt-16 pb-11 transition-[opacity,visibility] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] in-ios-app:pb-[calc(var(--app-tab-bar)+2.75rem)] motion-reduce:transition-none ${seeking ? "invisible opacity-0" : ""}`}
+      >
         <div className="flex items-end gap-2 pl-4 pr-2 sm:pl-5">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center gap-3">
@@ -204,6 +211,11 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** 슬라이더 값 읽기: "전체 30초 중 12초" */
+function positionText(now: number, total: number): string {
+  return `전체 ${total}초 중 ${now}초`;
+}
+
 /** 30 → "0:30" */
 function formatDuration(sec: number): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
@@ -243,6 +255,7 @@ function Player({
   captions,
   fit,
   reducedMotion,
+  onSeekingChange,
 }: {
   item: SlideVideo;
   active: boolean;
@@ -252,6 +265,8 @@ function Player({
   captions: boolean;
   fit: "cover" | "contain";
   reducedMotion: boolean;
+  /** 진행 막대를 끄기 시작하면 true, 놓으면 false로 부른다 */
+  onSeekingChange: (seeking: boolean) => void;
 }) {
   const { highlight } = item;
   const key = mediaKey(item);
@@ -266,8 +281,18 @@ function Player({
     activeRef.current = active;
     mutedRef.current = muted;
   });
-  // 진행 막대는 그리지 않고 바로 고친다. 재생 중 초당 4번쯤 오는 timeupdate마다 다시 그리지 않게(이슈 #518)
+  // 진행 막대는 그리지 않고 바로 고친다. 재생 중 초당 4번쯤 오는 timeupdate마다 다시 그리지 않게(이슈 #518).
+  // 막대(bar)·동그라미(thumb)·슬라이더 값(aria-valuenow)·끄는 동안 보이는 시간(time)을 paint 하나로 함께 고친다
   const barRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<HTMLParagraphElement>(null);
+  // 막대를 끄는 중이면 그 비율(0~1). 끄는 동안은 재생 위치가 막대를 덮어쓰지 않고, 놓을 때 이 위치로 옮긴다(이슈 #581)
+  const seekRatio = useRef<number | null>(null);
+  // 막대를 누른 손가락(또는 마우스). 손가락은 좌우로 움직인 뒤에야 끌기를 시작한다: 위아래로 밀어 넘길 때 정보가 숨었다 돌아오며 깜박이지 않게
+  const press = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [seeking, setSeeking] = useState(false);
   // 멈춰 두었으면 true(사람이 멈췄거나, 동작 줄이기 설정이거나, 브라우저가 자동 재생을 막았다). 보이는 영상이 바뀌면 처음 값으로 돌아간다
   const [held, setHeld] = useState(() => reducedMotion || prefersReducedMotion());
   const [playing, setPlaying] = useState(false);
@@ -291,6 +316,82 @@ function Player({
     setSlow(false);
     // 부품을 받지 못한 채 앞뒤 장으로 남아 있던 장이 지금 장이 되면 다시 받는다
     if (active && failed && !mediaReady) retryLoad();
+  }
+
+  /** 영상 길이(초). 영상이 길이를 받기 전에는 서버가 준 길이를 쓴다(보이는 값만. 옮기기는 canSeek로 막는다) */
+  function totalSec(): number {
+    const d = ref.current?.duration;
+    return d != null && Number.isFinite(d) && d > 0 ? d : (highlight.durationSec ?? 0);
+  }
+
+  /** 영상이 길이를 받았으면 true. 그 전에 currentTime을 바꾸면 무시되고 막대만 튀었다 돌아온다 */
+  function canSeek(): boolean {
+    const v = ref.current;
+    return v != null && v.readyState >= HAVE_METADATA && Number.isFinite(v.duration) && v.duration > 0;
+  }
+
+  /**
+   * 막대·동그라미·끄는 동안 시간을 고친다. aria가 true면 슬라이더 값도 고친다.
+   * 재생 중에는 슬라이더에 초점이 없을 때만 값을 고친다. 초점이 있으면 화면 낭독기가 값을 매초 읽어서다
+   */
+  function paint(ratio: number, aria = true) {
+    const r = Math.min(1, Math.max(0, ratio));
+    if (barRef.current) barRef.current.style.transform = `scaleX(${r})`;
+    // 동그라미(14px)가 0%·100%에서 화면 밖으로 반쯤 잘리지 않게 양 끝 7px 안쪽에서 움직인다
+    if (thumbRef.current) thumbRef.current.style.left = `calc(7px + ${r} * (100% - 14px))`;
+    const total = totalSec();
+    if (total <= 0) return;
+    const now = Math.floor(r * total);
+    const max = Math.round(total);
+    const time = `${formatDuration(now)} / ${formatDuration(max)}`;
+    if (timeRef.current && timeRef.current.textContent !== time) timeRef.current.textContent = time;
+    const slider = sliderRef.current;
+    if (!aria || !slider) return;
+    // 값이 바뀔 때(초마다)만 고친다
+    if (slider.getAttribute("aria-valuenow") !== String(now) || slider.getAttribute("aria-valuemax") !== String(max)) {
+      slider.setAttribute("aria-valuenow", String(now));
+      slider.setAttribute("aria-valuemax", String(max));
+      slider.setAttribute("aria-valuetext", positionText(now, max));
+    }
+  }
+
+  function paintFromVideo(v: HTMLVideoElement) {
+    if (seekRatio.current != null) return;
+    const total = totalSec();
+    paint(total > 0 ? v.currentTime / total : 0, document.activeElement !== sliderRef.current);
+  }
+
+  /** 그 초로 옮긴다. 끝(duration)까지 가면 되풀이(loop)로 곧장 처음이 되므로 마지막 1초 앞까지만 간다 */
+  function seekTo(sec: number) {
+    const v = ref.current;
+    if (!v || !canSeek()) return;
+    const total = v.duration;
+    const t = Math.min(Math.max(0, total - 1), Math.max(0, sec));
+    v.currentTime = t;
+    paint(t / total);
+  }
+
+  function ratioAt(clientX: number): number {
+    const rect = trackRef.current?.getBoundingClientRect();
+    return rect && rect.width > 0 ? Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) : 0;
+  }
+
+  function startSeek(ratio: number) {
+    seekRatio.current = ratio;
+    paint(ratio);
+    setSeeking(true);
+    onSeekingChange(true);
+  }
+
+  function endSeek(commit: boolean) {
+    press.current = null;
+    const ratio = seekRatio.current;
+    if (ratio == null) return;
+    seekRatio.current = null;
+    setSeeking(false);
+    onSeekingChange(false);
+    if (commit && ref.current) seekTo(ratio * ref.current.duration);
+    else if (ref.current) paintFromVideo(ref.current);
   }
 
   function retryLoad() {
@@ -372,6 +473,9 @@ function Player({
       });
   }, [ahead, active, amount, mediaReady]);
 
+  // 끄는 도중 플레이어가 사라지면(대표 사진으로 바뀜) 숨겨 둔 정보 칸을 되살린다
+  useEffect(() => () => onSeekingChange(false), [onSeekingChange]);
+
   useEffect(() => {
     if (!wantPlay || !waiting) return;
     const timer = setTimeout(() => setSlow(true), 400);
@@ -408,12 +512,13 @@ function Player({
     if (!playing) return;
     let frame = 0;
     const tick = () => {
-      const v = ref.current;
-      if (v && barRef.current) barRef.current.style.transform = `scaleX(${v.duration > 0 ? v.currentTime / v.duration : 0})`;
+      if (ref.current) paintFromVideo(ref.current);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
+    // paintFromVideo는 ref만 읽어 매번 새 함수여도 같은 일을 한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
 
   // 휴대폰 세로 화면에서 가운데만 보이므로 540p까지만 올린다(경기 상세 창과 같다). Apple 기기는 기기 내장 HLS로 틀어 이 상한을 따르지 않는다(hlsPlayback).
@@ -431,9 +536,9 @@ function Player({
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
   const common = {
     ref,
-    // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528).
+    // 자막(MLB 영어 자막)은 영상 맨 아래에 그려져 겹친 정보 글자를 덮는다. 자막 칸을 정보 칸 높이쯤 위로 올린다(이슈 #528). 정보 칸이 막대 누름 자리만큼 올라가 함께 올렸다(이슈 #581).
     // 아이폰 앱은 정보가 아래 탭 막대만큼 더 떠 있어 그만큼 더 올린다. hls.js 길은 자막을 기본으로 끄고(HLS_ENGINE), Apple 기기는 기기 내장 HLS가 정한다
-    className: `relative size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-56 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(14rem+var(--app-tab-bar))]`,
+    className: `relative size-full ${fitClass} [&::-webkit-media-text-track-container]:-translate-y-62 in-ios-app:[&::-webkit-media-text-track-container]:-translate-y-[calc(16rem+var(--app-tab-bar))]`,
     poster: highlight.imageUrl ?? undefined,
     muted,
     playsInline: true,
@@ -453,10 +558,7 @@ function Player({
       if (active) onReady(key);
       if (wantPlay) tryPlay(e.currentTarget);
     },
-    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
-      const v = e.currentTarget;
-      if (barRef.current) barRef.current.style.transform = `scaleX(${v.duration > 0 ? v.currentTime / v.duration : 0})`;
-    },
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => paintFromVideo(e.currentTarget),
   } as const;
 
   return (
@@ -504,8 +606,91 @@ function Player({
           영상을 불러오지 못했어요
         </p>
       )}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 z-10 h-0.5 bg-white/25 in-ios-app:bottom-[var(--app-tab-bar)]">
-        <div ref={barRef} className="h-full origin-left bg-white" style={{ transform: "scaleX(0)" }} />
+      {/* 끄는 동안 지금 가리키는 시간을 크게 보인다(유튜브 쇼츠·틱톡과 같다). 낭독기는 슬라이더 값으로 듣는다 */}
+      <p
+        ref={timeRef}
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 bottom-20 z-10 text-center text-stat-hero [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] in-ios-app:bottom-[calc(var(--app-tab-bar)+5rem)] ${seeking ? "" : "hidden"}`}
+      />
+      {/* 진행 막대(이슈 #581). 보이는 막대는 2px로 얇고, 누르는 자리는 아래 44px 전체다. 누르거나 좌우로 끌면 막대가 굵어지고
+          동그라미가 생기며 놓은 곳으로 옮긴다(유튜브 쇼츠·틱톡과 같다). PC는 마우스를 올려도 굵어진다.
+          굵어질 때는 동그라미가 화면 아래로 잘리지 않게 막대를 4px 올린다.
+          touch-action: pan-y라 이 자리에서 위아래로 밀면 브라우저가 목록 넘기기로 가져가고(pointercancel → 옮기지 않음),
+          좌우로 끌 때만 막대를 옮긴다. 톡 누르면 그 자리로 옮긴다. 키보드는 좌우 화살표 5초, Home·End. 위아래 화살표는 목록 넘기기에 남긴다 */}
+      <div
+        ref={sliderRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="재생 위치"
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={highlight.durationSec ?? 0}
+        aria-valuenow={0}
+        aria-valuetext={positionText(0, highlight.durationSec ?? 0)}
+        data-seeking={seeking || undefined}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || press.current || !canSeek()) return;
+          press.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          // 마우스는 위아래 밀기가 없어 누르자마자 끈다
+          if (e.pointerType === "mouse") {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            startSeek(ratioAt(e.clientX));
+          }
+        }}
+        onPointerMove={(e) => {
+          const p = press.current;
+          if (!p || p.id !== e.pointerId) return;
+          if (seekRatio.current == null) {
+            // 손가락은 좌우로 6px 넘게, 위아래보다 더 움직였을 때 끌기를 시작한다
+            const dx = Math.abs(e.clientX - p.x);
+            if (dx < 6 || dx < Math.abs(e.clientY - p.y)) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            startSeek(ratioAt(e.clientX));
+            return;
+          }
+          seekRatio.current = ratioAt(e.clientX);
+          paint(seekRatio.current);
+        }}
+        onPointerUp={(e) => {
+          const p = press.current;
+          if (!p || p.id !== e.pointerId) return;
+          // 끌지 않고 톡 누르고 뗐으면 그 자리로 바로 옮긴다
+          if (seekRatio.current == null) {
+            press.current = null;
+            if (ref.current) seekTo(ratioAt(e.clientX) * ref.current.duration);
+            return;
+          }
+          endSeek(true);
+        }}
+        onPointerCancel={(e) => {
+          if (press.current?.id === e.pointerId) endSeek(false);
+        }}
+        onLostPointerCapture={(e) => {
+          if (press.current?.id === e.pointerId) endSeek(false);
+        }}
+        onKeyDown={(e) => {
+          const v = ref.current;
+          if (!v || !canSeek()) return;
+          const step = { ArrowLeft: -5, ArrowRight: 5 }[e.key as "ArrowLeft" | "ArrowRight"];
+          if (step != null) seekTo(v.currentTime + step);
+          else if (e.key === "Home") seekTo(0);
+          else if (e.key === "End") seekTo(v.duration);
+          else return;
+          e.preventDefault();
+        }}
+        className="group absolute inset-x-0 bottom-0 z-10 flex h-11 cursor-pointer touch-pan-y items-end hover:pb-1 focus-visible:pb-1 data-seeking:pb-1 in-ios-app:bottom-[var(--app-tab-bar)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+      >
+        <div
+          ref={trackRef}
+          className="relative h-0.5 w-full bg-white/25 transition-[height] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:h-1.5 group-focus-visible:h-1.5 group-data-seeking:h-1.5 motion-reduce:transition-none"
+        >
+          <div ref={barRef} className="h-full origin-left bg-white" style={{ transform: "scaleX(0)" }} />
+          <div
+            ref={thumbRef}
+            className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full bg-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-seeking:opacity-100"
+            style={{ left: "7px" }}
+          />
+        </div>
       </div>
     </>
   );

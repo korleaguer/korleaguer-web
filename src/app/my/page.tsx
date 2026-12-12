@@ -58,7 +58,7 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
   // 제목 '내 선수'(MyHeader의 h1)를 그리기 전에 실패하면 안내 제목이 이 화면의 h1이다
   if (!playersResult.ok) return <ApiErrorNotice failure={playersResult.failure} level={1} />;
 
-  // 카드 기록(/api/my)만 못 받았으면 화면 전체를 오류로 덮지 않는다. 제목과 '선수 고르기'(넣기·빼기·순서)는 쓸 수 있게 그리고
+  // 카드 기록(/api/my)만 못 받았으면 화면 전체를 오류로 덮지 않는다. 제목과 '편집'(넣기·빼기·순서)은 쓸 수 있게 그리고
   // 카드 자리에 안내 한 줄(전수조사 L324, 선수 목록의 '시즌 기록을 불러오지 못했어요'와 같은 단계적 저하).
   // 그때 고른 선수는 쿠키 번호 중 명단에 있는 선수다(받았으면 api가 같은 기준으로 거른 카드 순서를 쓴다).
   // 명단에 있는 선수가 없으면(쿠키에 남은 번호가 모두 명단에서 빠짐) 받을 기록이 애초에 없어서 아무도 안 고른 화면과 같게 그린다:
@@ -105,7 +105,7 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
           별로 빼고 되돌린 뒤 포커스를 옮길 때 앞 선수 목록을 이어 본다: useFocusAfterRemove) */}
       <MyHeader subtitle={subtitle} players={playersResult.data} selectedIds={selectedIds} />
 
-      {/* 아무도 안 골랐으면 위 '선수 고르기' 목록이 열려 있고 부제가 안내한다: 아래에 빈 카드를 또 두지 않는다(사용자 11-19, 전수조사 L399) */}
+      {/* 아무도 안 골랐으면 위 '편집' 목록이 열려 있고 부제가 안내한다: 아래에 빈 카드를 또 두지 않는다(사용자 11-19, 전수조사 L399) */}
       {myFailed ? (
         <StatsFailedBanner title="내 선수 기록을 불러오지 못했어요" detail={null} />
       ) : my && picked.length > 0 ? (

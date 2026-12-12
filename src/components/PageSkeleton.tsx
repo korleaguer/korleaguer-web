@@ -376,7 +376,7 @@ export function ArticleSkeleton() {
 }
 
 /**
- * 내 선수: 제목 줄('내 선수' + 아래 한 줄 + 오른쪽 '선수 고르기')과 카드 격자. 제목은 데이터 머리 줄(MyHeader) 안에 있어서,
+ * 내 선수: 제목 줄('내 선수' + 아래 한 줄 + 오른쪽 '편집')과 카드 격자. 제목은 데이터 머리 줄(MyHeader) 안에 있어서,
  * 뼈대도 같은 자리에 진짜 제목을 그린다(회색 막대로 두면 첫 화면에 제목이 없었다). 오면 MyHeader의 같은 제목으로 바뀐다
  */
 export function MySkeleton() {
@@ -387,7 +387,7 @@ export function MySkeleton() {
           <h1 className="text-display">내 선수</h1>
           <Bone onPage className="mt-1.5 h-3.5 w-48 animate-pulse motion-reduce:animate-none" />
         </div>
-        <Bone white className="h-8 w-[6.5rem] animate-pulse motion-reduce:animate-none" />
+        <Bone white className="h-8 w-[4.25rem] animate-pulse motion-reduce:animate-none" />
       </div>
       <Frame className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StageCard />
