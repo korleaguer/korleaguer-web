@@ -13,7 +13,7 @@ export interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
   who?: string | null;
   /** 그 기사 선수의 사진(우리가 호스팅). 기사 사진이 없거나 안 뜨면 썸네일 자리에 대신 보인다 */
   playerPhotoUrl?: string | null;
-  /** 지난번에 뉴스 탭을 본 뒤 나온 기사면 true: 출처 줄 앞에 '새'(뉴스 탭, 이슈 #210) */
+  /** 지난번에 뉴스 탭을 본 뒤 나온 기사면 true: 줄 왼쪽에 파란 점(뉴스 탭, 이슈 #210·#578) */
   isNew?: boolean;
   /**
    * 이적 소식 종류(서버 뉴스 목록 기사의 moveKind, korleaguer-server#563). 뉴스 탭은 받은 기사를 펼쳐 넘기므로 따로 옮겨 담지 않아도
@@ -101,7 +101,16 @@ function NewsTitleRow({
 }) {
   const content = (
     // 화면 낭독기는 제목부터 읽고(글 순서), 눈에는 출처 줄이 위에 보인다(flex-col-reverse)
-    <span className="@container flex min-w-0 flex-1 flex-col-reverse">
+    <span className="@container relative flex min-w-0 flex-1 flex-col-reverse">
+      {/* 새 기사: 줄 왼쪽 여백(카드 안쪽 16px)에 파란 점 하나. 메일·RSS 앱(애플 메일, NetNewsWire)의 안 읽음 점과 같은 자리이고,
+          위 선수 알약의 새 기사 점과 같은 색이다. 글자 '새'는 출처 줄을 붐비게 하고 다른 앱에 없는 표시였다(사용자 12-13, 이슈 #578).
+          출처 줄 옆이 아니라 글 칸 가운데에 둔다: 출처 줄 맨 앞 이적 소식 점(● 계약)과 나란히 '●●'로 붙어 보였다 */}
+      {n.isNew && (
+        <span
+          aria-hidden
+          className="absolute -left-[13px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent forced-colors:bg-[Highlight]"
+        />
+      )}
       {/* 제목은 두 줄까지. 글자 칸이 11rem보다 좁으면(큰 글씨, 아주 좁은 칸) 두 줄에 몇 낱말밖에 안 들어가 네 줄까지(이슈 #264).
           보통 크기에서 걸리는 칸은 320px 휴대폰(약 10.25rem)과 640~675px 창의 두 칸 홈 카드(약 9.9rem)뿐이다. 운영에서 그 폭은
           제목이 모두 두 줄에서 잘렸고(640px 홈 8건 중 8건, 320px 뉴스 20건 중 20건), 네 줄이면 2건·9건만 잘린다(11-17 측정).
@@ -117,12 +126,8 @@ function NewsTitleRow({
           글자 칸이 11rem보다 좁으면(큰 글씨, 아주 좁은 휴대폰) 날짜도 한 줄에 못 들어가 줄 밖으로 나갔다. 그때만 보통 글처럼
           흘려 넘치는 곳에서 다음 줄로 내린다(이슈 #264) */}
       <span className="flex min-w-0 whitespace-nowrap text-caption text-muted tabular-nums @max-[11rem]:block @max-[11rem]:whitespace-normal">
-        {n.isNew && (
-          <span className="shrink-0 whitespace-nowrap font-bold text-accent-ink">
-            새<span aria-hidden>{"\u00a0·\u00a0"}</span>
-            <span className="sr-only"> 기사, </span>
-          </span>
-        )}
+        {/* 새 기사는 화면 낭독기에 글로(눈에는 줄 왼쪽 파란 점, 위 content 맨 앞) */}
+        {n.isNew && <span className="sr-only">새 기사, </span>}
         {/* 이적 소식 종류: 홈 이적 소식 카드와 같은 점 + 글자(알약 아님, 이슈 #565). 언론사보다 앞이라 좁으면 언론사가 줄어든다 */}
         {n.moveKind && isKnownMoveKind(n.moveKind) && (
           <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
@@ -132,9 +137,9 @@ function NewsTitleRow({
             <span className="sr-only">, </span>
           </span>
         )}
-        {/* 누구와 언론사는 따로 줄인다. 한 칸이면 '새 · ● 트레이드설' 뒤에 긴 '이정후·김혜성·김하성'이 오면 언론사가 통째로 '…'에
+        {/* 누구와 언론사는 따로 줄인다. 한 칸이면 '● 트레이드설' 뒤에 긴 '이정후·김혜성·김하성'이 오면 언론사가 통째로 '…'에
             묻혔다(#565 리뷰). 누구가 세 배 빨리 줄고, 언론사는 2em(한 글자 + '…')을 남긴다. 누구는 1.5em까지 줄어
-            ('새 · ● 트레이드설 · 세 명 · 언론사 외 2곳'도 375px 한 줄에 든다) */}
+            ('● 트레이드설 · 세 명 · 언론사 외 2곳'도 375px 한 줄에 든다) */}
         {n.who && (
           <>
             <span className="min-w-[1.5em] shrink-[3] truncate @max-[11rem]:whitespace-normal">{n.who}</span>

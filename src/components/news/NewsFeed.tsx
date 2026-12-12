@@ -18,7 +18,7 @@ import NewsTitleList from "@/components/NewsTitleList";
  *
  * @param player 거른 선수(전체면 null). 다음 쪽도 같은 선수로 받는다
  * @param photos 선수 이름 → 사진. 기사 사진이 없거나 안 뜨면 그 선수 사진을 대신 보인다
- * @param seen   이 화면을 열 때의 '본 때'(선수별). 그 뒤 나온 기사 줄에 '새'를 붙인다. 이어 받은 쪽도 같은 값으로 본다
+ * @param seen   이 화면을 열 때의 '본 때'(선수별). 그 뒤 나온 기사 줄 왼쪽에 파란 점을 찍는다. 이어 받은 쪽도 같은 값으로 본다
  *               (화면을 연 뒤 본 때가 바뀌어도 이 화면에서는 처음 값을 쓴다)
  * @param query  검색어(없으면 null). 다음 쪽도 같은 말로 받고, 제목에서 굵게 보인다
  */
@@ -46,7 +46,7 @@ export default function NewsFeed({
     setRows((shown) => merge(first, shown));
   }
   // 본 때는 이 목록을 처음 그릴 때 값으로 고정한다. 보고 있는 동안 NewsSeenMarker가 쿠키를 바꾸고, 앱에 돌아와 화면을
-  // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 '새'가 한꺼번에 꺼진다
+  // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 새 기사 점이 한꺼번에 꺼진다
   const [seenAtOpen] = useState(seen);
   const [next, setNext] = useState(firstNext);
   // 마지막으로 받지 못한 까닭. stale(이 화면이 옛 배포)이면 다시 해도 같아서 같은 버튼이 '다시 불러오기'(페이지를 새로 받기)가 된다
