@@ -1,7 +1,7 @@
 "use client"; // 보이는 영상을 찾고(IntersectionObserver) 선수로 거르는 상태를 브라우저에서 다뤄서 클라이언트 컴포넌트다.
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
 import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
@@ -28,10 +28,25 @@ const getWideOnServer = () => false;
  *   아래 탭 막대 밑까지 영상을 깔고, 정보·진행 막대만 그 위로 띄운다. 앱 밖 휴대폰 브라우저는 머리글 메뉴가 가려지므로 왼쪽 위 '‹'로 나간다.
  * - PC(1024px 이상): 머리글은 두고 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
+ * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 첫 영상부터 보인다(이슈 #563, 주소 ?player=&game=).
  */
-export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
-  const [player, setPlayer] = useState<number | null>(null);
-  const [active, setActive] = useState(0);
+export default function VideoFeed({
+  videos,
+  initialPlayer = null,
+  initialGame = null,
+}: {
+  videos: SlideVideo[];
+  initialPlayer?: number | null;
+  initialGame?: number | null;
+}) {
+  const [player, setPlayer] = useState<number | null>(initialPlayer);
+  // 처음 보일 장. 거른 목록(아래 shown과 같은 거르기) 안에서 그 경기의 첫 영상이다. 없으면 맨 앞
+  const [start] = useState(() => {
+    if (initialPlayer == null || initialGame == null) return 0;
+    const mine = videos.filter((v) => v.game.playerId === initialPlayer);
+    return Math.max(0, mine.findIndex((v) => v.game.gameId === initialGame));
+  });
+  const [active, setActive] = useState(start);
   const [muted, setMuted] = useState(true);
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
   // 영어 자막은 기본으로 끈다. 한 번 켜면 다음 영상도 켜진 채로 본다(이슈 #547)
@@ -47,7 +62,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
 
   // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
   // 영상 조각은 hls.js가 다른 사이트 요청(CORS)으로 받아서 crossOrigin 연결을 연다. React가 같은 주소는 한 번만 넣는다
-  const first = videos[0]?.highlight;
+  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : videos)[start]?.highlight;
   if (first) {
     const media = first.hlsUrl ?? first.mp4Url;
     if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
@@ -102,6 +117,13 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
       header.inert = false;
     };
   }, [wide]);
+
+  // 주소로 고른 영상이 첫 장이 아니면 그리기 전에 그 장으로 옮긴다(움직임 없이). 아래 '지금 영상' 찾기보다 먼저 돈다
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const target = list?.children[start] as HTMLElement | undefined;
+    if (list && target && start > 0) list.scrollTop = target.offsetTop;
+  }, [start]);
 
   // 화면의 60% 넘게 보이는 장이 지금 영상이다
   useEffect(() => {
@@ -187,7 +209,7 @@ export default function VideoFeed({ videos }: { videos: SlideVideo[] }) {
                   captions={captions}
                   onToggleCaptions={toggleCaptions}
                   reducedMotion={reducedMotion}
-                  eager={i === 0}
+                  eager={i === start}
                 />
               ) : (
                 // 빈 칸에도 제목만 남긴다. 화면 낭독기가 모든 영상을 훑고, 이 제목으로 옮기면 그 장으로 스크롤돼 내용이 그려진다
