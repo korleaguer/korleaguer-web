@@ -132,10 +132,16 @@ function NewsTitleRow({
             <span className="sr-only">, </span>
           </span>
         )}
-        <span className="min-w-0 truncate @max-[11rem]:whitespace-normal">
-          {n.who ? `${n.who} · ` : ""}
-          {n.publisher}
-        </span>
+        {/* 누구와 언론사는 따로 줄인다. 한 칸이면 '새 · ● 트레이드설' 뒤에 긴 '이정후·김혜성·김하성'이 오면 언론사가 통째로 '…'에
+            묻혔다(#565 리뷰). 누구가 세 배 빨리 줄고, 언론사는 2em(한 글자 + '…')을 남긴다. 누구는 1.5em까지 줄어
+            ('새 · ● 트레이드설 · 세 명 · 언론사 외 2곳'도 375px 한 줄에 든다) */}
+        {n.who && (
+          <>
+            <span className="min-w-[1.5em] shrink-[3] truncate @max-[11rem]:whitespace-normal">{n.who}</span>
+            <span className="shrink-0">{" · "}</span>
+          </>
+        )}
+        <span className="min-w-[2em] truncate @max-[11rem]:whitespace-normal">{n.publisher}</span>
         {/* 언론사만 다른 같은 기사는 서버가 한 줄로 묶었다. 같은 글을 실은 다른 언론사 수만 보인다
             (이름은 PC에서 마우스를 올리면 보이고, 마우스를 못 쓰는 화면 낭독기에는 읽어 준다) */}
         {/* 조각 사이 간격: 한 줄(flex)일 때는 왼쪽 여백(공백만 있는 글은 flex에서 사라진다), 흘릴 때(block)는 그 자리의 보통
