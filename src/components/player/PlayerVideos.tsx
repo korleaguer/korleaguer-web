@@ -56,7 +56,9 @@ function VideoCard({ video: { game, highlight } }: { video: VideoItem }) {
   const title = highlight.titleKo || highlight.title || "경기 영상";
   const duration = highlight.durationSec != null ? `${Math.floor(highlight.durationSec / 60)}:${String(highlight.durationSec % 60).padStart(2, "0")}` : null;
   return (
-    <Link href={`/videos?player=${game.playerId}&game=${game.gameId}`} className="press-soft block">
+    // relative: 카드 안 화면 낭독기용 숨은 글자(sr-only, absolute)가 카드를 기준으로 자리를 잡게 한다.
+    // 바깥 줄의 relative만 믿으면 카드를 다른 가로 스크롤 줄로 옮겼을 때 넘침이 다시 생긴다(PR #603 리뷰)
+    <Link href={`/videos?player=${game.playerId}&game=${game.gameId}`} className="press-soft relative block">
       <span className="relative block aspect-video overflow-hidden rounded-xl bg-black">
         {highlight.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- MLB 영상 정지 화면(영상 메뉴와 같은 주소)
