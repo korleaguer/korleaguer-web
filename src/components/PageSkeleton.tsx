@@ -286,7 +286,7 @@ export function PlayersSkeleton() {
   );
 }
 
-/** 선수 화면: 팀 색 띠·96px 사진이 있는 머리 카드, 바로 가기 탭 줄, 첫 칸 '타격 흐름'(그래프 카드) */
+/** 선수 화면: 팀 색 띠·96px 사진이 있는 머리 카드, 바로 가기 탭 줄, 첫 칸(제목 + 흰 카드) */
 export function PlayerSkeleton() {
   return (
     <Frame className="space-y-4 sm:space-y-5">
@@ -310,14 +310,10 @@ export function PlayerSkeleton() {
           <Bone key={i} onPage className="h-8 w-[3.125rem]" />
         ))}
       </div>
-      {/* 첫 칸: 타격 흐름(제목 + 그래프 카드) */}
+      {/* 첫 칸: 제목 + 흰 카드. 타자는 타격 흐름 그래프, 투수·적은 표본 타자는 기사나 시즌 성적이라 칸 안은 그리지 않는다 */}
       <div className="pt-2 lg:max-w-[calc(100%-22.25rem)]">
         <SectionTitle className="w-28" />
-        <div className="card space-y-2.5 px-4 py-3.5">
-          <Bone className="h-3 w-16" />
-          <Bone className="h-5 w-24 rounded-lg" />
-          <Bone className="h-44 w-full rounded-lg" />
-        </div>
+        <div className="card h-64" />
       </div>
     </Frame>
   );

@@ -164,6 +164,7 @@ function playerFacts(player: PlayerDetail): Fact[] {
  * 사진은 한 번에 모두 보여 줘서 넘겨 볼 조작(예전 라디오 알약)이 필요 없다
  */
 function PlayerProfile({ player, facts, shots }: { player: PlayerDetail; facts: Fact[]; shots: Shot[] }) {
+  const above = facts.length > 0 || Boolean(player.mlbUrl);
   return (
     <div className="pb-3">
       {facts.length > 0 && (
@@ -191,14 +192,17 @@ function PlayerProfile({ player, facts, shots }: { player: PlayerDetail; facts: 
         </a>
       )}
       {shots.length > 0 && (
-        <section aria-labelledby="profile-photos-title" className={facts.length > 0 || player.mlbUrl ? "mt-4 border-t border-line pt-4" : ""}>
-          <h3 id="profile-photos-title" className="text-heading">
-            소속팀 사진
-          </h3>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-4">
+        // 정보가 없으면 창 제목이 '소속팀 사진'이라 같은 제목을 또 달지 않는다
+        <section aria-labelledby={above ? "profile-photos-title" : undefined} className={above ? "mt-4 border-t border-line pt-4" : "pt-1"}>
+          {above && (
+            <h3 id="profile-photos-title" className="mb-3 text-heading">
+              소속팀 사진
+            </h3>
+          )}
+          <ul className="flex flex-wrap gap-x-5 gap-y-4">
             {shots.map((s) => (
               <li key={s.key} className="w-24">
-                <ShotCircle nameKo={player.nameKo} shot={s} />
+                <ShotCircle nameKo={player.nameKo} shot={s} decorative />
                 <p className="mt-2 flex items-start gap-1.5 text-label font-semibold">
                   <span aria-hidden className="mt-[0.4em] size-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
                   <Words text={s.label} />

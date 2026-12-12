@@ -57,11 +57,14 @@ export function ShotCircle({
   nameKo,
   shot,
   eager = false,
+  decorative = false,
   className = "",
 }: {
   nameKo: string;
   shot: Shot;
   eager?: boolean;
+  /** 옆에 팀 이름·연도 글자가 있으면(프로필 창) 낭독기가 두 번 읽지 않게 대체 글을 비운다 */
+  decorative?: boolean;
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -82,7 +85,7 @@ export function ShotCircle({
         <img
           src={small?.src ?? shot.photoUrl}
           srcSet={small?.srcSet}
-          alt={`${nameKo} ${shot.label}${shot.years ? ` ${shot.years}` : ""} 사진`}
+          alt={decorative ? "" : `${nameKo} ${shot.label}${shot.years ? ` ${shot.years}` : ""} 사진`}
           width={STAGE_DIAMETER}
           height={STAGE_DIAMETER}
           loading={eager ? "eager" : "lazy"}
