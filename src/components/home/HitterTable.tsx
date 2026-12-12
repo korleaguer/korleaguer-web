@@ -28,7 +28,7 @@ export default function HitterTable({
   ranking: RankingMinimums | null;
 }) {
   const ranked = rankedHitter(ranking);
-  // 1위(굵은 숫자)는 시즌 1위 카드(SeasonLeaders)와 같은 규칙: 주로 마이너에서 뛴 선수(아래 띠 묶음)는 빼고, 남은 메이저 선수가
+  // 1위(굵은 숫자) 규칙: 주로 마이너에서 뛴 선수(아래 띠 묶음)는 빼고, 남은 메이저 선수가
   // 2명 이상일 때만, 타율·OPS는 순위 기준 타석도 채운 선수 중에서. 예전에는 타석만 봐서, 주로 마이너에서 뛰었지만 메이저 타석은
   // 기준을 넘긴 선수(11-18 김혜성 131타석)가 1위면 '타석이 적거나 주로 마이너에서 뛴 선수' 띠 아래 줄에 굵은 숫자가 붙을 수 있었다
   const { majors } = splitByMinors(hitters);

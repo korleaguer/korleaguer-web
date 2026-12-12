@@ -21,17 +21,25 @@ export const metadata: Metadata = {
 /**
  * 영상 메뉴(이슈 #479, 사용자 12-08 메뉴 4칸 'A'). 이번 시즌 한국인 선수가 나온 메이저 경기의 하이라이트를 최신 경기부터 한 장씩 넘긴다.
  * 영상은 MLB 서버에서 브라우저가 바로 받는다(우리 서버를 거치지 않고 저장하지도 않는다).
+ * 주소로 처음 모습을 고를 수 있다(이슈 #563): ?player=선수 번호면 그 선수로 거른 채로 열고, &game=경기 번호를 더하면 그 경기 영상부터 보인다.
+ * 홈 '지금 어디서 뛰나' 선수 줄의 ▶이 이 주소로 온다
  */
-export default function VideosPage() {
+export default function VideosPage({ searchParams }: PageProps<"/videos">) {
   return (
     <PageSuspense fallback={<FeedSkeleton />}>
-      <VideosContent />
+      <VideosContent searchParams={searchParams} />
     </PageSuspense>
   );
 }
 
-async function VideosContent() {
-  const result = await getVideos();
+/** 주소 값 하나를 양의 정수로. 없거나 숫자가 아니면 null */
+function positiveInt(value: string | string[] | undefined): number | null {
+  const n = typeof value === "string" ? Number(value) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searchParams">) {
+  const [result, query] = await Promise.all([getVideos(), searchParams]);
   if (!result.ok) return <ApiErrorNotice level={1} failure={result.failure} />;
   if (result.data.videos.length === 0) {
     return (
@@ -50,9 +58,16 @@ async function VideosContent() {
   }
   // 떠오르는 움직임(PageSuspense .content-in)을 걸지 않는다. 어두운 영상 화면이 투명에서 시작하면 어두운 뼈대가 빠진 자리에
   // 밝은 페이지 바탕이 잠깐 비친다. display: contents 상자는 그려지지 않아 움직임이 걸리지 않는다
+  // 목록에 없는 선수(지난 시즌 선수, 잘못된 번호)면 거르지 않고 전체를 보인다. 경기는 그 선수 영상 안에서 찾는다(VideoFeed)
+  const player = positiveInt(query.player);
+  const initialPlayer = player != null && result.data.videos.some((v) => v.game.playerId === player) ? player : null;
   return (
     <div className="contents">
-      <VideoFeed videos={result.data.videos.map(toSlideVideo)} />
+      <VideoFeed
+        videos={result.data.videos.map(toSlideVideo)}
+        initialPlayer={initialPlayer}
+        initialGame={initialPlayer != null ? positiveInt(query.game) : null}
+      />
     </div>
   );
 }

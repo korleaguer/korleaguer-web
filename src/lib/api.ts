@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { apiUrl } from "@/lib/apiUrl";
 import { PHOTO_PATH } from "@/lib/photo";
 import { VISIT_COOKIE, visitSince } from "@/lib/visit";
+import { knownMovesOnly } from "@/lib/winterMoves";
 import type { components } from "@/lib/api-schema";
 
 /** 서버 응답 모양(서버 저장소 openapi.json에서 만든 타입, npm run api:types). 아래 타입은 모두 이것의 별칭이다 */
@@ -277,8 +278,8 @@ function normalizeHome(raw: HomeResponse): HomeResponse {
       })),
       history: raw.posting.history.map((h) => ({ ...h, photoUrl: photoUrl(h.photoUrl) })),
     },
-    // 옛 서버는 이 칸을 주지 않는다(undefined). 카드는 없을 때와 같이 그리지 않는다
-    moves: raw.moves && { ...raw.moves, players: raw.moves.players.map((p) => ({ ...p, photo: photoUrl(p.photo) })) },
+    // 옛 서버는 이 칸을 주지 않는다(undefined). 카드는 없을 때와 같이 그리지 않는다. 웹이 모르는 새 종류의 소식은 뺀다(이슈 #569)
+    moves: raw.moves && knownMovesOnly({ ...raw.moves, players: raw.moves.players.map((p) => ({ ...p, photo: photoUrl(p.photo) })) }),
   };
 }
 
