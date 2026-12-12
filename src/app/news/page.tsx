@@ -75,7 +75,8 @@ async function NewsContent({ searchParams }: Pick<Props, "searchParams">) {
   const unknownTitle = tooLong ? "찾는 선수 기사가 없어요" : `${wanted} 선수 기사가 없어요`;
   // 검색어 결과를 말할 때 앞부분: 무엇을 어디서 찾았는지. 검색은 제목만 보고, 고른 선수가 있으면 그 선수 기사 안에서다
   const searched = q === null ? null : `제목에 ‘${q}’ 들어간 ${player ? `${player} ` : ""}기사`;
-  // 검색어로 나오는 줄 수(같은 기사는 한 줄): api가 세어 준 값 → 그 말의 알약 숫자 → 첫 쪽에 다 들어왔으면 받은 줄 수. 모르면 null
+  // 검색어로 나오는 줄 수(같은 기사는 한 줄, 화면 낭독기 상태 줄에만 쓴다): api가 세어 준 값 → 자주 나온 말의 기사 수(topics.count) →
+  // 첫 쪽에 다 들어왔으면 받은 줄 수. 모르면 null
   const queryCount =
     q === null || unknown
       ? null
