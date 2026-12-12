@@ -15,7 +15,7 @@ const SWIPE_STEP = 60;
 /**
  * 휴대폰에서 줄을 누르면 아래에서 올라오는 창(이슈 #325). 틀은 거론 구단 창(LinkedTeamSheet)·경기 상세 창(GameDetailSheet)과 같다:
  * <dialog>를 body로 띄우고(createPortal), 모달·스크롤 잠금·앱 알림은 useModalDialog, 아래로 끌어 닫기는 useSheetDrag.
- * 머리: 사진 + head + 닫기. 몸: panel(한 번에 이 창에만 그린다). 바닥: '‹ 이전 선수 · n / 6 · 다음 선수 ›'.
+ * 머리: 사진 + panelHead(없으면 head) + 닫기. 몸: panel(한 번에 이 창에만 그린다). 바닥: '‹ 이전 선수 · n / 6 · 다음 선수 ›'.
  * 몸을 옆으로 밀어도(가로가 세로보다 크고 SWIPE_STEP 이상) 이전·다음으로 넘긴다. 640px 이상(sm~lg)은 가운데 창이 된다.
  * 뒤로 가기·포커스 돌려주기는 여는 쪽(RowList)이 한다(이 부품은 닫힐 때 통째로 지워진다)
  */
@@ -95,7 +95,7 @@ export default function ReportSheet({
             <PlayerAvatar size={44} nameKo={row.photo.nameKo} photoUrl={row.photo.photoUrl} teamAbbr={row.photo.teamAbbr} photoTeamAbbr={row.photo.photoTeamAbbr} eager />
             {/* 창 안에서 다른 선수로 넘기면 화면 낭독기가 새 선수를 읽게 한다(제목만 바뀌고 알림이 없었다) */}
             <div id={titleId} aria-live="polite" className="min-w-0 flex-1">
-              {row.head}
+              {row.panelHead ?? row.head}
             </div>
             <SheetCloseButton onClick={close} />
           </div>
