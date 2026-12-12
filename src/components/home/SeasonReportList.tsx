@@ -224,11 +224,16 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
           무엇인지 몰랐다(이슈 #591, FotMob·ESPN도 선수 화면의 팔로우를 글자 단추로 둔다). 자리는 같은 창의 다른 단추(기사·선수 페이지)와
           같은 맨 아래 줄이다: 창 머리는 창 제목(aria-labelledby·aria-live)이자 끌어 닫는 손잡이라 단추를 넣으면 제목에 섞여 읽히고,
           휴대폰 375px에서 닫기 단추 옆 이름·숫자 칸이 110px 남짓으로 좁아진다 */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-2">
         <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="pill" />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           {((report?.news?.length ?? 0) > 0 || newCount > 0) && (
-            <TextLink href={newsHref(player.nameKo)}>{`${player.nameKo} 기사 모두 보기`}</TextLink>
+            // 이름은 창 머리가 이미 말해서 화면에는 '기사 모두 보기'만 쓰고 낭독기에만 붙인다('선수 페이지'와 같다). 이름까지 보이면
+            // 375px에서 '내 선수에 넣기' 알약과 한 줄에 들어가지 않아 넣고 뺄 때마다 줄이 둘로 갈렸다 접혔다 했다(이슈 #591)
+            <TextLink href={newsHref(player.nameKo)}>
+              <span className="sr-only">{`${player.nameKo} `}</span>
+              기사 모두 보기
+            </TextLink>
           )}
           <TextLink href={`/players/${player.id}`}>
             <span className="sr-only">{`${player.nameKo} `}</span>
