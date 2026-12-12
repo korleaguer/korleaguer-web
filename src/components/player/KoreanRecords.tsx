@@ -45,9 +45,9 @@ export default function KoreanRecords({ rows }: { rows: RecordNext[] }) {
                     통산 {formatCount(n.value)} · 한국인 {n.rank}위
                   </span>
                 </p>
-                <p className="ml-auto shrink-0 whitespace-nowrap">
+                <p className="ml-auto text-right">
                   <span className="text-meta text-muted">넘기까지</span>{" "}
-                  <span className="text-stat text-accent-ink tabular-nums">
+                  <span className="whitespace-nowrap text-stat text-accent-ink tabular-nums">
                     {formatCount(n.toPass)}
                     {n.unit}
                   </span>

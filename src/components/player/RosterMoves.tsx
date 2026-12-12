@@ -71,10 +71,10 @@ function MoveRow({ move }: { move: RosterMove }) {
   // 날짜 옆에 붙여 두면 알약·경로가 한두 글자 폭으로 찌그러지고 알약이 화면 밖으로 나갔다(앱 2배, 이슈 #264)
   return (
     <li className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3">
-      <time dateTime={move.date} className="w-[5.25rem] shrink-0 pt-0.5 text-meta tabular-nums text-muted">
-        {day}
-        {year && " "}
-        {year && <span className="block text-micro">{year}</span>}
+      {/* 연도를 먼저 적고 flex-col-reverse로 날짜 아래에 보인다: 화면 낭독기가 '2026년 8월 30일' 순서로 읽는다 */}
+      <time dateTime={move.date} className="flex w-[5.25rem] shrink-0 flex-col-reverse pt-0.5 text-meta tabular-nums text-muted">
+        {year && <span className="text-micro">{year} </span>}
+        <span>{day}</span>
       </time>
       <div className="min-w-[min(10rem,100%)] flex-1">
         <MovePill move={move} className="px-2.5" />
