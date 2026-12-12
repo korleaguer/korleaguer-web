@@ -126,7 +126,7 @@ function NewsTitleRow({
           글자 칸이 11rem보다 좁으면(큰 글씨, 아주 좁은 휴대폰) 날짜도 한 줄에 못 들어가 줄 밖으로 나갔다. 그때만 보통 글처럼
           흘려 넘치는 곳에서 다음 줄로 내린다(이슈 #264) */}
       <span className="flex min-w-0 whitespace-nowrap text-caption text-muted tabular-nums @max-[11rem]:block @max-[11rem]:whitespace-normal">
-        {/* 새 기사는 화면 낭독기에 글로(눈에는 줄 왼쪽 파란 점, 아래 content 끝) */}
+        {/* 새 기사는 화면 낭독기에 글로(눈에는 줄 왼쪽 파란 점, 위 content 맨 앞) */}
         {n.isNew && <span className="sr-only">새 기사, </span>}
         {/* 이적 소식 종류: 홈 이적 소식 카드와 같은 점 + 글자(알약 아님, 이슈 #565). 언론사보다 앞이라 좁으면 언론사가 줄어든다 */}
         {n.moveKind && isKnownMoveKind(n.moveKind) && (
