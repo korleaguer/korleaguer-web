@@ -30,29 +30,6 @@ export function isBest(value: number | null, best: number | null): boolean {
   return best != null && value === best;
 }
 
-export interface Ranked<T> {
-  rank: number;
-  row: T;
-  value: number;
-}
-
-/** 값이 0보다 큰 선수만, 큰 순으로 상위 limit개. 같은 값은 같은 순위(1, 2, 2, 4) */
-export function topBy<T>(
-  rows: T[],
-  pick: (row: T) => number | null,
-  limit: number,
-): Ranked<T>[] {
-  const withValue = rows
-    .map((row) => ({ row, value: pick(row) }))
-    .filter((r): r is { row: T; value: number } => r.value != null && r.value > 0)
-    .sort((a, b) => b.value - a.value);
-
-  return withValue.slice(0, limit).map((r) => ({
-    ...r,
-    rank: 1 + withValue.filter((o) => o.value > r.value).length,
-  }));
-}
-
 /** 메이저 선수들끼리 비교하는 묶음(올해 주로 메이저)과 따로 보여 줄 묶음(올해 주로 마이너)으로 나눈다. 순서는 그대로 */
 export function splitByMinors<T extends { mainlyMinors: boolean }>(rows: T[]): { majors: T[]; minors: T[] } {
   return {
