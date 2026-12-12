@@ -21,9 +21,13 @@ export async function setMyPlayer(playerId: number, on: boolean, slot?: Slot): P
 
   const ids = await currentMyPlayers();
   const index = ids.indexOf(playerId);
-  if (on && index >= 0) return slotAt(ids, index);
-  // 이미 없으면 뺄 것이 없다. 되돌리면 맨 뒤에 넣는다
-  if (!on && index < 0) return slotAt(ids, ids.length);
+  // 이미 그 상태면(다른 탭·기기에서 먼저 바꿈) 바꿀 것은 없지만 쿠키를 지금 목록으로 다시 쓴다. 쿠키를 쓰지 않으면 Next가 화면을
+  // 다시 그리지 않아, 누른 별이 옛 모양으로 돌아가고 알림만 떴다(#559). 로그인했으면 쿠키도 계정 목록에 맞춰진다
+  if ((on && index >= 0) || (!on && index < 0)) {
+    await writeCookieMyPlayers(ids);
+    // 이미 없으면 뺄 것이 없다. 되돌리면 맨 뒤에 넣는다
+    return slotAt(ids, on ? index : ids.length);
+  }
   if (on && ids.length >= MY_PLAYERS_MAX) return null;
 
   if (!on) {
