@@ -161,7 +161,8 @@ export default function VideoFeed({
   return (
     <div className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
       <h1 className="sr-only">영상</h1>
-      <div className="relative h-full w-full max-w-[30rem]">
+      {/* PC는 영상 칸과 오른쪽 목록 사이에 이전·다음 단추 자리(lg:mr-24)를 비운다 */}
+      <div className="relative h-full w-full max-w-[30rem] lg:mr-24">
         <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 py-2">
           <button
             type="button"
@@ -222,6 +223,16 @@ export default function VideoFeed({
             </div>
           ))}
         </div>
+        {/* PC는 영상 칸 오른쪽에 이전·다음 단추를 둔다(유튜브 쇼츠 PC·틱톡 웹과 같은 자리, 이슈 #582). 휠·키보드·오른쪽 목록을
+            모르는 사람도 넘길 수 있게. 휴대폰은 위아래로 밀어 넘기므로 두지 않는다. 첫 장이면 '이전', 마지막 장이면 '다음'을 끈다 */}
+        <div className="absolute top-1/2 left-full ml-6 hidden -translate-y-1/2 flex-col gap-4 lg:flex">
+          <StepButton label="이전 영상" disabled={active <= 0} onClick={() => jump(active - 1)}>
+            <ArrowIcon up />
+          </StepButton>
+          <StepButton label="다음 영상" disabled={active >= shown.length - 1} onClick={() => jump(active + 1)}>
+            <ArrowIcon />
+          </StepButton>
+        </div>
       </div>
       <nav aria-label="영상 목록" className="hidden w-80 shrink-0 overflow-y-auto border-l border-white/10 py-3 lg:block">
         {wide && (
@@ -269,6 +280,39 @@ function FilterPill({ pressed, onClick, children }: { pressed: boolean; onClick:
     >
       {children}
     </button>
+  );
+}
+
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      // disabled 대신 aria-disabled: 마지막 장으로 넘긴 키보드 사용자의 초점이 단추에서 튕겨 나가지 않게 한다
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      className="grid size-12 place-items-center rounded-full bg-white/15 text-white transition-transform duration-150 hover:bg-white/25 active:scale-95 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-white/15 aria-disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ArrowIcon({ up = false }: { up?: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={up ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+    </svg>
   );
 }
 
