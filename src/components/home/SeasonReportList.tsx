@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import type { CardStatus, CardStatusKind, MyPlayer, NewsHeadline, SeasonReport, SeasonTier } from "@/lib/api";
-import { formatEra, formatMonthDay, formatRate, kstDayKey } from "@/lib/format";
+import type { CardStatus, CardStatusKind, MyPlayer, SeasonReport, SeasonTier } from "@/lib/api";
+import { formatEra, formatMonthDay, formatRate } from "@/lib/format";
 import { leagueFlow, leagueWords, type LeagueWords } from "@/lib/leagueWords";
 import { newsHref } from "@/lib/news";
-import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import MyPlayerToggle from "@/components/MyPlayerToggle";
 import StarIcon from "@/components/StarIcon";
 import { type BadgeTone, levelKo, statusBadge } from "@/lib/playerStatus";
 import LinkedTeams from "@/components/home/LinkedTeams";
-import MonthLine, { MonthSpark } from "@/components/home/MonthLine";
+import MonthLine from "@/components/home/MonthLine";
 import StatLine from "@/components/StatLine";
 import SeasonReportRows, { type ReportRow } from "@/components/SeasonReportRows";
 import LeaguePositionCompact from "@/components/home/LeaguePositionCompact";
@@ -34,17 +33,6 @@ const SAID_BY_STATUS: Partial<Record<CardStatusKind, readonly string[]>> = {
   IL: ["부상자 명단 등재", "부상자 명단 이동"],
   SUSPENDED: ["출장 정지"],
 };
-
-/** 거론 구단 둘째 줄에 이름을 쓰는 구단 수(나머지는 '외 n곳'). 휴대폰 한 줄에 들어가는 만큼 */
-const LINKED_IN_LINE = 2;
-
-/**
- * 둘째 줄 글자 칸(거론 구단·이번 겨울 기사): 보통은 한 줄 말줄임에 위아래 4px(글자 칸 높이 24px, 기사 줄의 누름 높이는 NewsLine이 44px로 넓힌다).
- * 줄 폭이 19.5rem보다 좁으면(큰 글씨) 자르지 않고 세 줄까지 흘린다. 이때 줄 수를 자르는 칸 안에 위아래 여백이 있으면
- * 그 여백 안으로 넷째 줄 윗부분이 비쳐 보여서(앱 2배에서 확인) 여백을 칸 바깥(margin)으로 옮긴다
- */
-const SECOND_LINE =
-  "truncate py-1 text-caption @max-[19.5rem]:my-1 @max-[19.5rem]:line-clamp-3 @max-[19.5rem]:whitespace-normal @max-[19.5rem]:py-0";
 
 /**
  * 목록 줄 숫자 하나: '143경기'(games), '평균보다 12% 잘 침'(plus, 리그 대비 말), '타율 .276'(rate).
@@ -87,15 +75,17 @@ function statNode(s: Stat | undefined): ReactNode {
 
 /**
  * 홈 '2026 시즌 성적표'(사용자 11-17 '목록 + 누르면 펼치기', 이슈 #276). 카드 6장(휴대폰 3,705px)을 흰 카드 한 장 안 한 줄 목록으로
- * 바꿔 선수끼리 판정·같은 숫자·한 해 모양(작은 달별 꺾은선)을 한눈에 견주고, 줄을 누르면 줄에 없는 것만 아래 창(PC는 오른쪽 칸)으로 보인다(이슈 #325)
- * (한 줄 흐름·달별 꺾은선·MLB 안 위치·거론 구단·별·기사 모두 보기·선수 페이지).
- * entries는 보일 순서(내 선수 먼저 → 시즌 판정 순)이고, 성적표가 없는 선수도 이름·상태·숫자로 한 줄을 둔다.
+ * 바꾸고, 줄을 누르면 자세히를 아래 창(PC는 오른쪽 칸)으로 보인다(이슈 #325).
+ * 줄은 누구인지·판정 한 줄·'새 기사 n건'만 둔다(사용자 12-13 B안 '줄이기', 이슈 #566): 시즌 숫자와 달별 꺾은선은 비시즌 내내
+ * 같아서 매일 와도 바뀐 것이 보이지 않았다. 숫자·이름표는 창 머리(panelHead), 꺾은선·MLB 안 위치·거론 구단·별·기사 모두 보기·
+ * 선수 페이지는 창 몸에 그대로 있다. entries는 보일 순서(내 선수 먼저 → 시즌 판정 순)이고, 성적표가 없는 선수도 이름·상태로 한 줄을 둔다.
  */
 export default function SeasonReportList({
   entries,
   reports,
   myIds,
   eagerPhotos = 0,
+  newCounts,
 }: {
   entries: MyPlayer[];
   reports: SeasonReport[];
@@ -105,10 +95,12 @@ export default function SeasonReportList({
    * 기본 0: 모두 화면에 다가올 때 받는다(lazy)
    */
   eagerPhotos?: number;
+  /** 선수 번호 → 지난 방문 뒤 새 기사 수(0건·처음 온 기기·못 받음이면 없다, getNewCounts) */
+  newCounts: Record<number, number>;
 }) {
   const byId = new Map(reports.map((r) => [r.playerId, r]));
   const rows = entries.map((entry, i) =>
-    buildRow(entry, byId.get(entry.player.id) ?? null, myIds.includes(entry.player.id), i < eagerPhotos),
+    buildRow(entry, byId.get(entry.player.id) ?? null, myIds.includes(entry.player.id), i < eagerPhotos, newCounts[entry.player.id] ?? 0),
   );
   return (
     <div className="card px-4 pb-1">
@@ -117,17 +109,16 @@ export default function SeasonReportList({
   );
 }
 
-function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean, eagerPhoto: boolean): ReportRow {
+function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean, eagerPhoto: boolean, newCount: number): ReportRow {
   const { player } = entry;
   const pitcher = player.role === "PITCHER";
   // 성적표는 모두 끝난 시즌이라 '시즌 끝'은 쓰지 않는다(사용자 11-13 시안 C). FA·국내 복귀 등은 그대로
   const status = entry.status?.kind === "SEASON_OVER" ? null : entry.status;
   const stats = statsOf(entry, report, pitcher);
   const months = report?.months ?? [];
-  // 거론 구단: 기사로 거론된 구단만(한 번 거른 것을 둘째 줄과 알약이 함께 쓴다)
+  // 거론 구단: 기사로 거론된 구단만(창 안 알약)
   const linkedTeams = report?.linkedTeams?.teams.filter((t) => t.linked > 0) ?? [];
   const linked = linkedTeams.length > 0 ? report?.linkedTeams ?? null : null;
-  const news = latest(report?.news ?? []);
   const flow = flowOf(report, stats);
   const moves = (report?.winterMoves ?? []).filter((m) => !(status && SAID_BY_STATUS[status.kind]?.includes(m.label)));
   // MLB 안 위치: 칸이 아예 없으면(옛 api) 그리지 않는다. 서버는 위치를 못 읽으면 모두 null로 주므로(korleaguer-server#179)
@@ -146,20 +137,37 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
       />
     );
 
+  // 이름·별·상태: 줄과 창 머리가 같이 쓴다
+  const who = (
+    <span className="whitespace-nowrap text-heading">
+      {player.nameKo}
+      {isMine && (
+        <>
+          <StarIcon filled className="ml-1 inline-block size-3.5 align-[-1px] text-accent-ink" />
+          <span className="sr-only">(내 선수)</span>
+        </>
+      )}
+    </span>
+  );
+
+  const verdict = verdictNode(report, stats, pitcher);
+  // 줄: 이름·별·상태 / 판정 한 줄(사용자 12-13 B안). 판정 이름표('아쉬운 시즌')는 판정 말과 같은 뜻이라 줄에서는 뺀다
   const head = (
     <>
-      {/* 이름·판정·상태는 한 줄에, 모자라면 덩어리째 다음 줄로. 사이 6px: 375px 휴대폰에서 '김혜성 트리플A에서 보낸 시즌'이
-          고른 그림처럼 한 줄에 든다(8px이면 글자 칸 167px을 0.4px 넘어 판정이 다음 줄로 갔다) */}
       <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-        <span className="whitespace-nowrap text-heading">
-          {player.nameKo}
-          {isMine && (
-            <>
-              <StarIcon filled className="ml-1 inline-block size-3.5 align-[-1px] text-accent-ink" />
-              <span className="sr-only">(내 선수)</span>
-            </>
-          )}
-        </span>
+        {who}
+        {status && <StatusText status={status} />}
+      </span>
+      {verdict != null && <span className="mt-0.5 block text-caption text-muted tabular-nums">{verdict}</span>}
+    </>
+  );
+
+  // 창·PC 오른쪽 칸 머리: 예전 줄 그대로(이름·판정 이름표·상태 / 경기 · 판정 · 타율)
+  const panelHead = (
+    <>
+      {/* 이름·판정·상태는 한 줄에, 모자라면 덩어리째 다음 줄로 */}
+      <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        {who}
         {/* 판정은 알약 대신 글자+색(누를 수 없는 이름표, 사용자 11-17 '텍스트가 나아'). 잘한 시즌만 주황, 나머지는 진회색 */}
         {report && (
           <span className={`text-label ${HOT_TIERS.has(report.tier) ? "text-hot-ink" : "text-neutral-pill-fg"}`}>
@@ -169,7 +177,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
         {status && <StatusText status={status} />}
       </span>
       {stats.length > 0 && (
-        // 고른 그림처럼 12px(Caption)에 숫자만 굵게. 칸이 좁으면 모든 줄이 '경기 · 타율 / 판정' 두 줄 꼴, 넓으면 한 줄(StatLine)
+        // 12px(Caption)에 숫자만 굵게. 칸이 좁으면 '경기 · 타율 / 판정' 두 줄 꼴, 넓으면 한 줄(StatLine)
         <StatLine
           className="mt-0.5 text-caption text-muted"
           games={statNode(stats.find((s) => s.kind === "games"))}
@@ -179,21 +187,6 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
       )}
     </>
   );
-
-  const second = linked ? (
-    <p className={`${SECOND_LINE} tabular-nums`}>
-      <span className="font-semibold text-muted">거론 구단</span>{" "}
-      {linkedTeams.slice(0, LINKED_IN_LINE).map((t, i) => (
-        <Fragment key={t.abbreviation}>
-          {i > 0 && " · "}
-          {t.nameKo} <span className="font-semibold">{t.linked}건</span>
-        </Fragment>
-      ))}
-      {linkedTeams.length > LINKED_IN_LINE && ` · 외 ${linkedTeams.length - LINKED_IN_LINE}곳`}
-    </p>
-  ) : news ? (
-    <NewsLine news={news} />
-  ) : null;
 
   const panel = (
     <>
@@ -230,7 +223,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
       <div className="mt-4 flex flex-wrap items-center gap-x-4 border-t border-line pt-1">
         <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="icon" className="-ml-2" />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
-          {(report?.news?.length ?? 0) > 0 && (
+          {((report?.news?.length ?? 0) > 0 || newCount > 0) && (
             <TextLink href={newsHref(player.nameKo)}>{`${player.nameKo} 기사 모두 보기`}</TextLink>
           )}
           <TextLink href={`/players/${player.id}`}>
@@ -246,9 +239,11 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
     id: player.id,
     photo: { nameKo: player.nameKo, photoUrl: player.photoUrl, teamAbbr: player.teamAbbr, photoTeamAbbr: player.photoTeamAbbr, eager: eagerPhoto },
     head,
-    spark: months.length > 0 ? <MonthSpark months={months} pitcher={pitcher} /> : null,
-    second,
-    secondInPanel: linked != null,
+    panelHead,
+    // 줄 오른쪽 끝 '새 기사 n건'(파란 글자, 0건이면 없음). 줄 버튼 안이라 따로 누르는 링크가 아니다: 줄을 누르면 창이 열리고,
+    // 창 맨 아래 '기사 모두 보기'로 간다
+    spark:
+      newCount > 0 ? <span className="whitespace-nowrap text-caption font-bold text-accent-ink">{`새 기사 ${newCount}건`}</span> : null,
     panel,
     sheetKey: linked ? `player-${player.id}` : null,
   };
@@ -301,46 +296,25 @@ function flowOf(report: SeasonReport | null, stats: Stat[]): string | null {
   return said.some((text) => report.headline.includes(text)) ? null : report.headline;
 }
 
-/** 가장 최근 기사(서버는 늦은 순이되 같은 언론사가 연달아 오지 않게 조금 섞어 보낸다) */
-function latest(news: NewsHeadline[]): NewsHeadline | null {
-  return news.reduce<NewsHeadline | null>((a, b) => (!a || b.publishedAt > a.publishedAt ? b : a), null);
-}
-
-/** 둘째 줄 '이번 겨울 11월 17일 기사 제목'. 줄 전체가 우리 기사 페이지 링크다(번호가 없는 옛 api면 원문을 새 탭으로) */
-function NewsLine({ news }: { news: NewsHeadline }) {
-  const day = kstDayKey(news.publishedAt);
-  const body = (
-    <>
-      <span className="font-semibold text-muted">이번 겨울</span>{" "}
-      {day && <span className="text-muted tabular-nums">{formatMonthDay(day)}</span>}{" "}
-      <span className="group-hover:underline">{news.titleKo ?? news.title}</span>
-    </>
-  );
-  // 누름 높이(이슈 #471): 글자 칸은 24px이고, 아래 감싸개 여백 8px까지 투명한 판(::before)을 깔아 32px. 다른 누름 칸은 덮지 않는다.
-  // 터치 화면(손가락)에서만 44px로 넓힌다: 위로 줄 버튼의 빈 아래 여백 4px, 아래로 구분선 너머 다음 줄 버튼의 빈 윗여백(12px) 가운데 7px.
-  // 두 버튼의 글자·사진은 덮지 않지만 그 빈 여백을 누르면 이 기사가 열린다. 마우스에서는 올렸을 때 밑줄이 엉뚱한 줄에 뜨고
-  // PC에서 고른 줄의 회색 바탕 윗부분까지 덮게 되어(리뷰) 넓히지 않는다.
-  // 말줄임 칸은 넘친 것을 잘라 판도 잘리므로, 판은 링크에 두고 말줄임은 안쪽 칸이 맡는다. 판이 이웃 버튼보다 위에 오도록 링크는 relative
-  const className =
-    "press-soft group relative block text-foreground before:absolute before:inset-x-0 before:top-0 before:-bottom-2 before:content-[''] pointer-coarse:before:-top-1 pointer-coarse:before:-bottom-4";
-  if (news.id == null) {
+/**
+ * 줄 판정 한 줄: 리그 평균과 견준 말('평균보다 22% 아래'). 마이너 성적표는 어느 단계 평균인지 붙인다('트리플A 평균보다 22% 아래',
+ * 사용자 11-22 잣대 하나로). 견줄 값이 없으면 판정 이름표('아쉬운 시즌'), 성적표도 없으면 경기 수. 숫자만 굵게
+ */
+function verdictNode(report: SeasonReport | null, stats: Stat[], pitcher: boolean): ReactNode {
+  const plus = pitcher ? report?.eraPlus : report?.wrcPlus;
+  if (report && plus != null) {
+    const scope = report.level === "MINORS" ? (report.statLevelKo ?? "마이너") : undefined;
+    const w = leagueWords(plus, pitcher, scope);
     return (
-      <a href={news.url} target="_blank" rel="noopener noreferrer" className={className}>
-        <span className={`block ${SECOND_LINE}`}>
-          {body}
-          <span className="ml-1 text-muted">
-            <ExternalLinkIcon />
-            <span className="sr-only">(원문, 새 탭에서 열림)</span>
-          </span>
-        </span>
-      </a>
+      <>
+        {w.lead}
+        {w.num && <span className="font-bold text-foreground">{w.num}</span>}
+        {w.tail}
+      </>
     );
   }
-  return (
-    <Link href={`/news/${news.id}`} className={className}>
-      <span className={`block ${SECOND_LINE}`}>{body}</span>
-    </Link>
-  );
+  if (report) return report.label;
+  return statNode(stats.find((s) => s.kind === "games"));
 }
 
 /**

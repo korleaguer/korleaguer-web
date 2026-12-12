@@ -9,7 +9,6 @@ import { HomeSkeleton } from "@/components/PageSkeleton";
 import MlbChallengeCompact from "@/components/home/MlbChallengeCompact";
 import OffseasonPlayers from "@/components/home/OffseasonPlayers";
 import SeasonFloors, { preloadFloors } from "@/components/home/SeasonFloors";
-import SeasonLeaders from "@/components/home/SeasonLeaders";
 import SeasonStats from "@/components/home/SeasonStats";
 import WinterMovesCard from "@/components/home/WinterMovesCard";
 import { isOpen } from "@/lib/posting";
@@ -52,7 +51,7 @@ async function HomeContent() {
       {/* 앱 로딩 뼈대가 다음 실행 때 이 모양으로 그려지게 앱에 알린다(앱 밖에서는 아무 일도 없다, korleaguer-app#54) */}
       <AppShape home={home.offseason ? (reportOnTop ? "report" : "posting") : "season"} />
       <DataBanners dataMode={home.dataMode} statsAvailable={home.statsAvailable} />
-      {/* 비시즌: 층과 '한국 선수 중 1위' 카드 대신 선수 전원의 시즌 카드 */}
+      {/* 비시즌: 층 대신 선수 전원의 시즌 카드 */}
       {home.offseason ? (
         <>
           {/* 포스팅 시즌: 이번 겨울 MLB에 도전하는 KBO 선수와 선배들의 계약 시기 */}
@@ -62,29 +61,27 @@ async function HomeContent() {
         </>
       ) : (
         <>
-          {/* 시즌 중: 선수들이 지금 어디서 뛰나(메이저·트리플A·부상 재활)를 층으로(이슈 #245).
-              층은 따로 Suspense로 나누지 않는다(전수조사 L309 검토): 나누면 /api/my가 늦을 때 1위 카드·기록 표가 층 뼈대 아래 먼저
-              그려졌다가 층이 들어오며 375px에서 415px 밀렸다. 층 높이는 층·선수 수·맞대결·화면 폭마다 달라 뼈대로 맞출 수 없고,
+          {/* 시즌 중: 선수들이 지금 어디서 뛰나(메이저·트리플A·부상 재활)를 층으로(이슈 #245). 층 아래에 있던 '한국 선수 중 1위'
+              카드와 '선수별 기록' 표는 뺐다(이슈 #563, 12-13 시안): 같은 무게 카드가 늘어서 있었고, 1위는 며칠씩 바뀌지 않으며,
+              같은 표가 선수 페이지와 기록 페이지(/records)에 있다.
+              층은 따로 Suspense로 나누지 않는다(전수조사 L309 검토): 층 높이는 층·선수 수·맞대결·화면 폭마다 달라 뼈대로 맞출 수 없고,
               api가 빠르면 React가 0.3초 안에 끝난 경계를 함께 보여 나눈 이득도 없다. 기다림은 선수 목록 미리 받기(위)로 줄인다 */}
           <SeasonFloors recent={home.recent} asOf={asOf} />
-          <SeasonLeaders
-            season={home.season}
-            statsAvailable={home.statsAvailable}
-            ranking={home.ranking}
-            hitters={home.hitters}
-          />
         </>
       )}
-      <SeasonStats
-        season={home.season}
-        statsAvailable={home.statsAvailable}
-        ranking={home.ranking}
-        hitters={home.hitters}
-        pitchers={home.pitchers}
-        minorHitters={home.minorHitters}
-        minorPitchers={home.minorPitchers}
-        folded={home.offseason != null}
-      />
+      {/* 비시즌에만 성적표 아래에 접힌 기록 표를 둔다 */}
+      {home.offseason && (
+        <SeasonStats
+          season={home.season}
+          statsAvailable={home.statsAvailable}
+          ranking={home.ranking}
+          hitters={home.hitters}
+          pitchers={home.pitchers}
+          minorHitters={home.minorHitters}
+          minorPitchers={home.minorPitchers}
+          folded
+        />
+      )}
     </div>
   );
 }

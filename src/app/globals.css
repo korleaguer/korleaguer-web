@@ -665,7 +665,8 @@
     scale: 0.96;
   }
 
-  .press-soft:active {
+  /* 줄 전체가 눌리는 칸 안의 작은 링크(data-no-press, 홈 층 줄의 ▶)를 누를 때는 줄이 따라 줄지 않는다 */
+  .press-soft:active:not(:has([data-no-press]:active)) {
     scale: 0.98;
   }
 
@@ -859,7 +860,7 @@
     /* 크기를 바꾸는 대신 잠깐 흐려져서 눌렸다는 것만 알린다 */
     .card-link:active:not(:has(button:active, [data-no-press]:active)),
     .press:active,
-    .press-soft:active {
+    .press-soft:active:not(:has([data-no-press]:active)) {
       scale: none;
       opacity: 0.7;
     }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getHome, getMyPlayers, getPlayers } from "@/lib/api";
+import { getHome, getMyPlayers, getNewCounts, getPlayers } from "@/lib/api";
 import { formatAsOf, formatDateRange } from "@/lib/format";
 import { readMyPlayers } from "@/lib/myPlayers";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
@@ -47,11 +47,13 @@ export default function MyPage({ searchParams }: PageProps<"/my">) {
 async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
   const days = parseDays((await searchParams).days);
   const ids = await readMyPlayers();
-  // 아무도 안 골랐으면 /api/my를 부를 수 없어서, 샘플 띠에 쓸 데이터 상태는 /api/home에서 받는다.
-  const [playersResult, myResult, homeResult] = await Promise.all([
+  // 홈 응답: 아무도 안 골랐을 때 샘플 띠에 쓸 데이터 상태, 비시즌 카드의 이적 소식(최근 14일)과 비시즌인지.
+  // 30초 동안 재사용하는 응답이라(홈과 같다) 늘 받는다. 새 기사 수도 왕복을 늘리지 않게 함께 받고 비시즌일 때만 쓴다
+  const [playersResult, myResult, homeResult, allNewCounts] = await Promise.all([
     getPlayers(),
     ids.length > 0 ? getMyPlayers(ids, days) : Promise.resolve(null),
-    ids.length > 0 ? Promise.resolve(null) : getHome(),
+    getHome(),
+    ids.length > 0 ? getNewCounts(ids) : Promise.resolve({} as Record<number, number>),
   ]);
   // 제목 '내 선수'(MyHeader의 h1)를 그리기 전에 실패하면 안내 제목이 이 화면의 h1이다
   if (!playersResult.ok) return <ApiErrorNotice failure={playersResult.failure} level={1} />;
@@ -66,11 +68,19 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
   const my = myResult?.ok ? myResult.data : null;
   const picked = my?.players ?? [];
   const selectedIds = myFailed ? known : picked.map((e) => e.player.id);
-  const home = homeResult ?? (myResult != null && !myResult.ok && !myFailed ? await getHome() : null);
-  const status = my ?? (home?.ok ? home.data : null);
+  const home = homeResult.ok ? homeResult.data : null;
+  const status = my ?? home;
   // 고른 선수가 모두 시즌 합계 카드(시즌 끝·FA)면 기간이 뜻이 없다: 기간 알약·안내를 빼고 머리말을 시즌 합계로.
   // 머리말에 '비시즌이라' 같은 이유는 붙이지 않는다(문구 점검 11-13: 머리 줄에 이유 구절이 끼어 어색했다)
   const seasonView = picked.length > 0 && picked.every((e) => e.basis === "SEASON");
+  // 비시즌 카드(사용자 12-13, 이슈 #566): 큰 타율 대신 이적 소식 · 새 기사 n건 · 시즌 숫자 한 줄. 시즌 중 카드는 그대로
+  const offseason = home?.offseason != null;
+  const newCounts = offseason ? allNewCounts : {};
+  const moveOf = new Map((offseason ? (home?.moves?.players ?? []) : []).map((m) => [m.playerId, m]));
+  const slots = {
+    move: picked.some((e) => moveOf.has(e.player.id)),
+    news: picked.some((e) => (newCounts[e.player.id] ?? 0) > 0),
+  };
   // 기록을 받았으면 머리말 끝에 데이터 기준 시각(선수 목록 머리 줄과 같은 꼴, 이슈 #277). 기준 글은 한 덩어리로 줄을 넘기고
   // '·'는 '기준'에 붙여 줄 끝에 홀로 남지 않게 한다(375px에서는 기간·시즌 다음 줄로 통째로 내려간다)
   const subtitle = myFailed ? (
@@ -113,7 +123,16 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
           <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {picked.map((entry, index) => (
               <PhotoPriority key={entry.player.id} eager={index < 3}>
-                <FormCard entry={entry} days={my.days} statsAvailable={my.statsAvailable} />
+                <FormCard
+                  entry={entry}
+                  days={my.days}
+                  statsAvailable={my.statsAvailable}
+                  winter={
+                    offseason
+                      ? { move: moveOf.get(entry.player.id) ?? null, newCount: newCounts[entry.player.id] ?? 0, slots }
+                      : undefined
+                  }
+                />
               </PhotoPriority>
             ))}
           </ul>

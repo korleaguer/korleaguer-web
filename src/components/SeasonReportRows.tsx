@@ -10,7 +10,7 @@ import ReportSheet from "@/components/ReportSheet";
 /**
  * 성적표 목록 한 줄. 내용은 서버가 그리고(SeasonReportList), 여기서는 줄을 눌러 고른 선수를 보이는 일만 맡는다.
  *
- * 칸 규칙: 서버가 만든 요소 칸(head·spark·second·panel)은 Row에서 늘 감싸개(span·div) 안에 혼자 둔다. 다른 자식과
+ * 칸 규칙: 서버가 만든 요소 칸(head·panelHead·spark·panel)은 Row에서 늘 감싸개(span·div) 안에 혼자 둔다. 다른 자식과
  * 나란히 두지 않는다. 클라이언트 JSX는 자식이 여럿이면 만들 때 자식마다 'key 검사 끝' 표시를 하는데, 다른 화면에서 올 때
  * 클라이언트 코드가 아직 안 받아진 서버 요소는 나중에 풀리는 자리(lazy)로 와서 표시를 못 한다. 풀린 뒤 React가 그 요소를
  * key 없는 목록 자식으로 검사해 'Each child in a list should have a unique "key" prop … It was passed a child from
@@ -23,20 +23,18 @@ export interface ReportRow {
   /** 버튼 왼쪽 44px 사진에 쓸 값(요소가 아닌 까닭은 위 칸 규칙) */
   /** eager: 첫 화면 안 줄이면 사진을 바로 받는다(성적표가 홈 맨 위일 때 앞 줄들, SeasonReportList) */
   photo: { nameKo: string; photoUrl: string | null; teamAbbr: string | null; photoTeamAbbr?: string | null; eager: boolean };
-  /** 버튼 가운데: 이름·판정·상태와 숫자 한 줄(버튼 안이라 span만) */
+  /** 버튼 가운데: 이름·별·상태와 판정 한 줄(버튼 안이라 span만) */
   head: ReactNode;
-  /** 버튼 오른쪽 작은 달별 꺾은선(늘 보인다). 달별 기록이 없으면 null */
+  /** 창·PC 오른쪽 칸 머리(사진 옆). 줄보다 자세히 쓸 때만(홈 성적표: 판정 이름표·숫자 한 줄까지). 없으면 head */
+  panelHead?: ReactNode;
+  /** 버튼 오른쪽 칸(늘 보인다, 홈 성적표는 '새 기사 n건'). 없으면 null */
   spark: ReactNode;
-  /** 버튼 밖 둘째 줄(거론 구단 또는 이번 겨울 기사). 없으면 null */
-  second: ReactNode;
-  /** 자세히 보이는 곳이 둘째 줄과 같은 말을 하면(거론 구단 알약) PC에서 고른 줄의 둘째 줄을 숨긴다(오른쪽 칸과 한 화면에 같이 보여 같은 말 두 번 금지). 휴대폰은 창이 목록을 덮어 겹치지 않는다 */
-  secondInPanel: boolean;
   /** 자세히 보이는 곳(휴대폰은 아래 창 몸, PC는 오른쪽 칸). 거론 구단 알약(LinkedTeams)이 들어 있어 한 번에 한 곳에만 그린다 */
   panel: ReactNode;
   /** 자세히 보이는 곳에 든 거론 구단 기사 창의 이름(LinkedTeams sheetKey). 없으면 null */
   sheetKey: string | null;
   /**
-   * 줄 모양을 통째로 정할 때(선수 탭 연표, 이슈 #334): 있으면 위 사진·head·spark·둘째 줄 대신 이 내용이 줄 버튼 안을 채운다
+   * 줄 모양을 통째로 정할 때(선수 탭 연표, 이슈 #334): 있으면 위 사진·head·spark 대신 이 내용이 줄 버튼 안을 채운다
    * (버튼 안이라 span만). 눌러서 아래 창·오른쪽 칸이 열리는 일은 그대로다. 없으면 성적표 줄 모양
    */
   line?: ReactNode;
@@ -217,8 +215,8 @@ const RowList = memo(function RowList({ rows, listHeader }: { rows: ReportRow[];
     } else setSheetId(null);
   };
 
-  // 11-21: 판정 말('평균보다 22% 아래', 약 115px)이 글자 칸에 들어가려고 16rem에서 19.5rem으로 올렸다(320·360px 휴대폰은 막대가 글자 아래로 가고, 375px부터 옆에 둔다).
-  // @container: 줄 폭이 19.5rem보다 좁으면(앱 큰 글씨) 막대를 글자 아래로 내린다(Row). rem 조건이라 글자 배율을 따라간다
+  // 11-21: 판정 말('평균보다 22% 아래', 약 115px)이 글자 칸에 들어가려고 16rem에서 19.5rem으로 올렸다(320·360px 휴대폰은 오른쪽 칸이 글자 아래로 가고, 375px부터 옆에 둔다).
+  // @container: 줄 폭이 19.5rem보다 좁으면(앱 큰 글씨) 오른쪽 칸을 글자 아래로 내린다(Row). rem 조건이라 글자 배율을 따라간다
   const list = (
     <ul ref={listRef} className="@container divide-y divide-line">
       {shown.map((row) => (
@@ -257,7 +255,7 @@ const RowList = memo(function RowList({ rows, listHeader }: { rows: ReportRow[];
         >
           <div className="flex items-start gap-3">
             <PlayerAvatar size={44} nameKo={selected.photo.nameKo} photoUrl={selected.photo.photoUrl} teamAbbr={selected.photo.teamAbbr} photoTeamAbbr={selected.photo.photoTeamAbbr} eager={false} />
-            <div className="min-w-0 flex-1">{selected.head}</div>
+            <div className="min-w-0 flex-1">{selected.panelHead ?? selected.head}</div>
           </div>
           <div key={selected.id} className="mt-3">
             {selected.panel}
@@ -289,8 +287,6 @@ function Row({
   asideId: string;
   onPress: () => void;
 }) {
-  // PC에서 고른 줄은 오른쪽 칸이 같은 말을 하면 둘째 줄을 숨긴다(같은 화면에 같이 보인다)
-  const second = row.second != null && !(current && row.secondInPanel) ? row.second : null;
   if (row.line) {
     // 줄 모양을 통째로 정한 줄(선수 탭 연표): 버튼 안은 line, 별은 버튼 밖 오른쪽 위(눌러도 창이 열리지 않는다)
     return (
@@ -317,8 +313,8 @@ function Row({
   return (
     <li className={current ? "-mx-2 rounded-xl bg-surface-2 px-2" : undefined}>
       <h3>
-        {/* 사진 44px | 글자 | 작은 막대 84px. 줄 폭이 19.5rem보다 좁으면(375px 휴대폰은 앱 큰 글씨 1.25배부터) 막대를 글자 아래로 내린다.
-            한 줄에 두면 사진·막대가 px로 자리를 잡아 글자 칸이 한두 글자 폭으로 찌그러졌다. 보통 크기는 320px 휴대폰도 19.5rem을 넘는다.
+        {/* 사진 44px | 글자 | 오른쪽 칸 84px('새 기사 n건'). 줄 폭이 19.5rem보다 좁으면(375px 휴대폰은 앱 큰 글씨 1.25배부터) 오른쪽 칸을 글자 아래로 내린다.
+            한 줄에 두면 사진·오른쪽 칸이 px로 자리를 잡아 글자 칸이 한두 글자 폭으로 찌그러졌다. 보통 크기는 320px 휴대폰도 19.5rem을 넘는다.
             그때는 글자 덩어리가 여러 줄로 길어져서, 가운데 맞춤이면 사진이 이름에서 떨어져 내려가므로 위(이름 줄)에 붙인다.
             -mx-2 px-2: 마우스를 올렸을 때 옅은 바탕이 글자에 붙지 않게 바탕만 카드 여백 쪽으로 넓힌다(내용 자리는 그대로).
             휴대폰은 누르면 아래 창이 열리고(aria-haspopup), PC는 오른쪽 칸(aria-controls)이 바뀐다(aria-current) */}
@@ -329,7 +325,7 @@ function Row({
             ? { "aria-controls": asideId, "aria-current": current ? ("true" as const) : undefined }
             : { "aria-haspopup": "dialog" as const })}
           onClick={onPress}
-          className={`press-soft -mx-2 grid w-[calc(100%+1rem)] cursor-pointer grid-cols-[44px_minmax(0,1fr)_84px_0.75rem] items-center gap-x-3 rounded-xl px-2 pt-3 text-left hover:bg-surface-2 @max-[19.5rem]:grid-cols-[44px_minmax(0,1fr)] @max-[19.5rem]:items-start ${second ? "pb-1" : "pb-3 lg:pb-1"}`}
+          className="press-soft -mx-2 grid w-[calc(100%+1rem)] cursor-pointer grid-cols-[44px_minmax(0,1fr)_84px_0.75rem] items-center gap-x-3 rounded-xl px-2 py-3 text-left hover:bg-surface-2 @max-[19.5rem]:grid-cols-[44px_minmax(0,1fr)] @max-[19.5rem]:items-start"
         >
           {/* 서버 요소 칸(head·spark)은 감싸개 안에 혼자 둔다(ReportRow 칸 규칙: 다른 자식과 나란히 두면 key 경고) */}
           <PlayerAvatar size={44} nameKo={row.photo.nameKo} photoUrl={row.photo.photoUrl} teamAbbr={row.photo.teamAbbr} photoTeamAbbr={row.photo.photoTeamAbbr} eager={row.photo.eager} />
@@ -342,21 +338,12 @@ function Row({
             <span className="@max-[19.5rem]:hidden" />
           )}
           {/* 누르면 자세히(아래 창·PC는 오른쪽 칸)가 열린다는 표시. 예전 목록 맨 위 글 '줄을 누르면 자세히 보여요' 대신(이슈 #329).
-              줄 폭이 19.5rem보다 좁으면(큰 글씨) 막대를 글자 아래로 내리는 모양이라 표시는 뺀다 */}
+              줄 폭이 19.5rem보다 좁으면(큰 글씨) 오른쪽 칸을 글자 아래로 내리는 모양이라 표시는 뺀다 */}
           <span className="@max-[19.5rem]:hidden">
             <Chevron />
           </span>
         </button>
       </h3>
-      {second ? (
-        // 사진만큼 들여 글자 칸과 줄을 맞춘다. 줄 폭이 19.5rem보다 좁으면(큰 글씨) 들이지 않고 세 줄까지 흘린다(한 줄이면 '이번 겨울 11…'만 남는다)
-        <div className="pb-2 pl-[calc(44px+0.75rem)] @max-[19.5rem]:pl-0">{second}</div>
-      ) : (
-        // PC는 줄 높이를 선수마다 맞춘다: 둘째 줄이 없어도 한 줄 자리를 둔다(전수조사 P3 'PC 높이 들쭉날쭉')
-        <div aria-hidden className="hidden pb-2 lg:block">
-          <p className="py-1 text-caption">{" "}</p>
-        </div>
-      )}
     </li>
   );
 }
