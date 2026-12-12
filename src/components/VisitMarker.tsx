@@ -1,18 +1,19 @@
-"use client"; // 마지막 방문 시각은 이 기기 쿠키에 브라우저가 쓴다(화면이 보인 뒤).
+"use client"; // 화면이 보인 뒤 마지막 방문 시각을 남기려고 /visit을 부른다.
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { nextVisit, parseVisit, serializeVisit, VISIT_COOKIE, VISIT_MAX_AGE } from "@/lib/visit";
+
+/** 이보다 자주는 부르지 않는다: 1분. 방문 규칙은 30분 단위라 마지막 시각이 1분 늦어도 같다 */
+const MIN_INTERVAL_MS = 60 * 1000;
+/** 마지막으로 부른 때(이 탭의 시계, 간격만 잰다) */
+let lastSent = -Infinity;
 
 function mark(): void {
-  const raw = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${VISIT_COOKIE}=`))
-    ?.slice(VISIT_COOKIE.length + 1);
-  const next = serializeVisit(nextVisit(parseVisit(raw), Math.floor(Date.now() / 1000)));
-  if (next === raw) return;
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${VISIT_COOKIE}=${next}; Path=/; Max-Age=${VISIT_MAX_AGE}; SameSite=Lax${secure}`;
+  const now = performance.now();
+  if (now - lastSent < MIN_INTERVAL_MS) return;
+  lastSent = now;
+  // 실패해도 다음 화면에서 다시 부른다. 쿠키는 서버가 서버 시계로 쓴다(app/visit/route.ts)
+  fetch("/visit", { method: "POST", keepalive: true }).catch(() => {});
 }
 
 /**
