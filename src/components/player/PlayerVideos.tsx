@@ -1,0 +1,82 @@
+import Link from "next/link";
+import type { VideoItem } from "@/lib/api";
+import { formatMonthDay, kstDayKey } from "@/lib/format";
+import Section from "@/components/Section";
+
+/** 보이는 영상 수 */
+const SHOWN = 4;
+
+/**
+ * 선수 페이지 '최근 경기 영상'(사용자 12-13 시안 '추천대로', 이슈 #564). 영상 메뉴(GET /api/videos)에서 이 선수 영상을
+ * 최근 경기부터 경기마다 하나씩 네 개. 경기마다 하나라서 누르면 영상 메뉴의 그 경기 첫 영상(/videos?player=&game=)부터 열린다.
+ * 휴대폰은 옆으로 밀고(카드 폭 10rem), 640px 이상은 네 칸에 나란히. 영상이 없는 선수(투수 대부분·마이너)는 칸이 없다
+ */
+export default function PlayerVideos({ playerId, videos }: { playerId: number; videos: VideoItem[] }) {
+  const games = new Set<number>();
+  const picked: VideoItem[] = [];
+  for (const v of videos) {
+    if (v.game.playerId !== playerId || games.has(v.game.gameId)) continue;
+    games.add(v.game.gameId);
+    picked.push(v);
+    if (picked.length === SHOWN) break;
+  }
+  if (picked.length === 0) return null;
+  return (
+    <Section
+      id="videos-title"
+      title="최근 경기 영상"
+      aside={
+        <Link
+          href={`/videos?player=${playerId}`}
+          className="press tap-target inline-flex items-center gap-0.5 whitespace-nowrap text-label text-accent-ink hover:underline"
+        >
+          영상 모두
+          <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 3 5 5-5 5" />
+          </svg>
+        </Link>
+      }
+    >
+      <ul className="no-scrollbar -mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+        {picked.map((v) => (
+          <li key={v.game.gameId} className="w-40 shrink-0 sm:w-auto">
+            <VideoCard video={v} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function VideoCard({ video: { game, highlight } }: { video: VideoItem }) {
+  const day = kstDayKey(game.startTimeKst);
+  const title = highlight.titleKo || highlight.title || "경기 영상";
+  const duration = highlight.durationSec != null ? `${Math.floor(highlight.durationSec / 60)}:${String(highlight.durationSec % 60).padStart(2, "0")}` : null;
+  return (
+    <Link href={`/videos?player=${game.playerId}&game=${game.gameId}`} className="press-soft block">
+      <span className="relative block aspect-video overflow-hidden rounded-xl bg-black">
+        {highlight.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- MLB 영상 정지 화면(영상 메뉴와 같은 주소)
+          <img src={highlight.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
+        )}
+        <span aria-hidden className="absolute bottom-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
+            <path d="M5 3.5v9l7.5-4.5z" />
+          </svg>
+        </span>
+        {duration && (
+          <span aria-hidden className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1 text-caption text-white tabular-nums">
+            {duration}
+          </span>
+        )}
+      </span>
+      <span className="mt-1.5 line-clamp-2 block text-label">{title}</span>
+      <span className="block text-caption text-muted">
+        {day ? formatMonthDay(day) : ""}
+        {game.opponentKo && ` · ${game.opponentKo}전`}
+      </span>
+      {/* 낭독기는 제목·날짜를 먼저 읽고 길이를 맨 뒤에 듣는다(정지 화면 위 길이는 보이기만) */}
+      {duration && <span className="sr-only">{`, 길이 ${duration}`}</span>}
+    </Link>
+  );
+}

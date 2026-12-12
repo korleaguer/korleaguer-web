@@ -286,7 +286,7 @@ export function PlayersSkeleton() {
   );
 }
 
-/** 선수 화면: 팀 색 띠·96px 사진이 있는 머리 카드, 바로 가기 탭 줄, '시즌 성적'(큰 숫자 칸 넷 + 세부 기록 카드) */
+/** 선수 화면: 팀 색 띠·96px 사진이 있는 머리 카드, 바로 가기 탭 줄, 첫 칸(제목 + 흰 카드) */
 export function PlayerSkeleton() {
   return (
     <Frame className="space-y-4 sm:space-y-5">
@@ -299,46 +299,21 @@ export function PlayerSkeleton() {
           </div>
           <Bone className="mt-2 h-[1.875rem] w-24 rounded-lg" />
           <Bone className="mt-1.5 h-3 w-32" />
-          <div className="mt-3 flex gap-1.5">
-            {/* 칩 폭이 같은 것(w-16)이 둘이라 폭이 아니라 자리 번호를 key로 쓴다 */}
-            {["w-16", "w-28", "w-14", "w-16"].map((w, i) => (
-              <Bone key={i} className={`h-7 ${w}`} />
-            ))}
-          </div>
-          <Bone className="mt-3 h-3.5 w-full" />
-          <Bone className="mt-2 h-3.5 w-1/2" />
-          <Bone className="mt-4 h-3 w-16" />
-          <div className="mt-2 flex gap-1.5">
-            <Bone className="h-7 w-36" />
-            <Bone className="h-7 w-24" />
-          </div>
+          {/* 기본 정보 한 줄 · '프로필 · 소속팀 사진 ›' 한 줄(이슈 #564) */}
+          <Bone className="mt-3 h-3.5 w-3/4 max-w-72" />
+          <Bone className="mt-4 h-3.5 w-36" />
         </div>
       </div>
-      {/* 바로 가기 탭(PC에는 없다) */}
+      {/* 바로 가기 탭(PC에는 없다): 폼·기사·영상·성적·경기·이동 */}
       <div className="flex gap-1.5 py-2 lg:hidden">
-        {["w-[3.125rem]", "w-[3.125rem]", "w-[3.125rem]", "w-[3.875rem]", "w-[3.125rem]"].map((w, i) => (
-          <Bone key={i} onPage className={`h-8 ${w}`} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Bone key={i} onPage className="h-8 w-[3.125rem]" />
         ))}
       </div>
+      {/* 첫 칸: 제목 + 흰 카드. 타자는 타격 흐름 그래프, 투수·적은 표본 타자는 기사나 시즌 성적이라 칸 안은 그리지 않는다 */}
       <div className="pt-2 lg:max-w-[calc(100%-22.25rem)]">
-        <SectionTitle className="w-36" />
-        <Bone onPage className="mb-2.5 ml-1 h-4 w-24" />
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="card space-y-2.5 px-4 py-3.5">
-              <Bone className="h-3 w-10" />
-              <Bone className="h-7 w-16 rounded-lg" />
-            </div>
-          ))}
-        </div>
-        <div className="card mt-2.5 grid grid-cols-4 gap-2 px-3 pb-3 pt-3.5">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex flex-col items-center space-y-2">
-              <Bone className="h-3 w-8" />
-              <Bone className="h-6 w-10 rounded-lg" />
-            </div>
-          ))}
-        </div>
+        <SectionTitle className="w-28" />
+        <div className="card h-64" />
       </div>
     </Frame>
   );
