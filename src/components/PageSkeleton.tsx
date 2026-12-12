@@ -387,7 +387,7 @@ export function MySkeleton() {
           <h1 className="text-display">내 선수</h1>
           <Bone onPage className="mt-1.5 h-3.5 w-48 animate-pulse motion-reduce:animate-none" />
         </div>
-        <Bone white className="h-8 w-[6.5rem] animate-pulse motion-reduce:animate-none" />
+        <Bone white className="h-8 w-[4.25rem] animate-pulse motion-reduce:animate-none" />
       </div>
       <Frame className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StageCard />
