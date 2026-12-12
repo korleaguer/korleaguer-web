@@ -5,7 +5,7 @@ import { formatEra, formatRate } from "@/lib/format";
 import { leagueWords } from "@/lib/leagueWords";
 import { teamColor } from "@/lib/teams";
 import BandPhoto from "./BandPhoto";
-import { Notice, Numbers, SeasonNumbers, StatusBadge, StatusSrText, SummaryLines } from "./FormSummary";
+import { Notice, Numbers, SeasonNumbers, StatusBadge, StatusSrText, SummaryLines, WinterLines, type WinterNews } from "./FormSummary";
 import GameBars from "./GameBars";
 import MyPlayerToggle from "@/components/MyPlayerToggle";
 import { barSlots } from "./columns";
@@ -22,6 +22,8 @@ interface Props {
   isMine?: boolean;
   /** 선수 이름의 제목 단계. 내 선수 화면은 h2, 섹션 제목(h2) 아래에 놓는 비시즌 홈은 h3 */
   nameAs?: "h2" | "h3";
+  /** 비시즌 내 선수 화면만: 시즌 합계 카드의 큰 타율·숫자 칸 대신 이적 소식·새 기사·시즌 숫자 한 줄(WinterLines). 없으면 예전 모양 */
+  winter?: WinterNews;
 }
 
 /**
@@ -35,8 +37,10 @@ export default async function FormCard({
   statsAvailable,
   isMine = true,
   nameAs: Name = "h2",
+  winter,
 }: Props) {
-  // 잠깐 재사용: 같은 데이터면 30초 동안 그려 둔 것을 다시 쓴다(쿠키와 상관없는 부품이라 모두에게 같다).
+  // 잠깐 재사용: 같은 데이터면 30초 동안 그려 둔 것을 다시 쓴다(쿠키를 읽지 않아 같은 값이면 모두에게 같다. 비시즌 winter의
+  // 새 기사 수는 기기마다 다를 수 있어 그 값마다 따로 둔다).
   // 운영 서버(라즈베리파이 4)는 화면 그리기가 느려서 큰 부품을 매번 그리지 않는다.
   "use cache";
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
@@ -99,10 +103,18 @@ export default async function FormCard({
         {/* 아래 묶음(큰 숫자·막대·기록 링크)은 카드 바닥에 붙인다: 같은 줄 카드는 높이가 같고(목록이 stretch), 위 줄이 선수마다
             있다 없다 해도 큰 숫자와 바닥선이 같은 자리에 선다(사용자 11-16·11-21 '들쭉날쭉', 한 줄 카드 244·273·297px) */}
         <div className="mt-auto flex flex-col">
+        {/* 비시즌 이적 소식·새 기사: 시즌 합계가 없는 카드(기록 못 받음·아직 경기 없음)에도 위에 둔다. 시즌 합계 카드는 아래 WinterLines가 시즌 숫자와 함께 그린다 */}
+        {winter && !(statsAvailable && basis === "SEASON" && entry.seasonTotals) && (
+          <WinterLines totals={null} pitcher={pitcher} nameKo={player.nameKo} playerId={player.id} news={winter} />
+        )}
         {!statsAvailable ? (
           <Notice>아직 경기 기록을 받지 못했어요.</Notice>
         ) : basis === "SEASON" && entry.seasonTotals ? (
-          <SeasonNumbers totals={entry.seasonTotals} pitcher={pitcher} />
+          winter ? (
+            <WinterLines totals={entry.seasonTotals} pitcher={pitcher} nameKo={player.nameKo} playerId={player.id} news={winter} />
+          ) : (
+            <SeasonNumbers totals={entry.seasonTotals} pitcher={pitcher} />
+          )
         ) : basis === "NONE" ? (
           // 새 마이너 팀 합류처럼 상태 줄이 이미 까닭을 말하면 더 쓰지 않는다
           entry.status?.kind === "IL" ? (
