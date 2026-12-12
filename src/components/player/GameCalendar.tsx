@@ -112,9 +112,14 @@ function arrowTarget(keys: string[], current: string, key: string): string | nul
   }
 }
 
-/** 이동 기록 날짜(미국 날짜) "2026-09-21" → "9.21" */
+/**
+ * 이동 기록 날짜(미국 날짜) "2026-09-21" → "9월 21일". 표 칸이 아니라 알약과 이어 읽는 줄이라 문장 날짜 꼴로 쓴다
+ * (DESIGN.md 문구 원칙, 이동 기록 칸과 같은 꼴. 예전 '9.21'은 이동 기록 칸 '2026.09.21'과도 꼴이 달랐다, 이슈 #587)
+ */
 function moveDay(date: string): string {
-  return `${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}`;
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date);
+  // 꼴이 다르면 'NaN월 NaN일' 대신 받은 글자 그대로(이동 기록 칸 RosterMoves와 같다)
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일` : date;
 }
 
 /**

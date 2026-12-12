@@ -17,7 +17,7 @@ type Slot = NonNullable<Awaited<ReturnType<typeof setMyPlayer>>>;
  * 사라졌을 수 있어서(카드째 빠짐, 고르기를 닫음, 다른 화면으로 옮김), 사라졌는지만 보고 카드 별로 여기면 고르기를 닫았다 다시 열어
  * 그 줄이 있어도 카드 별로 갔다(PR #301 리뷰).
  * - card: 내 선수 화면 카드의 별(FormCard의 data-player-id 안). 빼면 카드째 사라진다
- * - row: '선수 고르기' 줄(data-my-row). 고르기를 닫았다 다시 열면 같은 선수의 새 줄이 생긴다
+ * - row: 내 선수 '편집' 줄(data-my-row). 고르기를 닫았다 다시 열면 같은 선수의 새 줄이 생긴다
  * - other: 선수 화면 알약, 선수 목록·홈 카드의 별
  */
 type Origin = "card" | "row" | "other";
