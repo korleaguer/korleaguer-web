@@ -81,7 +81,7 @@ export default function ArticleDetail({ article, onChange }: { article: AdminArt
           </span>
         </Row>
         <Row label="주제 판정">{article.offTopic === null ? "아직 안 봄" : article.offTopic ? "선수와 관계없음" : "관계있음"}</Row>
-        <Row label="이적 종류">{article.moveKind ? MOVE_KIND[article.moveKind] : "없음"}</Row>
+        <Row label="이적 종류">{article.moveKind ? (MOVE_KIND[article.moveKind] ?? article.moveKind) : "없음"}</Row>
         {article.hiddenAt && (
           <Row label="숨김">
             <span className="text-danger-fg">{moment(article.hiddenAt)}</span>
