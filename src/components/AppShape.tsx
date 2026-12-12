@@ -14,7 +14,7 @@ export type RecordsOrder = ("passed" | "next")[];
 type Props = {
   home?: HomeTop;
   records?: RecordsOrder;
-  /** 내 선수 수. 0이면 /my가 선수 고르기 목록으로 열린다 */
+  /** 내 선수 수. 0이면 /my가 편집 목록을 펼친 채 열린다 */
   my?: number;
 };
 

@@ -1,4 +1,4 @@
-"use client"; // '선수 고르기' 창을 열고 닫는 상태가 있어서 클라이언트 컴포넌트다.
+"use client"; // '편집' 창을 열고 닫는 상태가 있어서 클라이언트 컴포넌트다.
 
 import { useEffect, useRef, useState } from "react";
 import type { PlayerSummary } from "@/lib/api";
@@ -23,11 +23,11 @@ interface Props {
   selectedIds: number[];
 }
 
-/** '선수 고르기' 창을 열며 쌓은 주소 기록 표시(history.state의 키). 다른 창들의 표시와 다르다 */
+/** '편집' 창을 열며 쌓은 주소 기록 표시(history.state의 키). 다른 창들의 표시와 다르다 */
 const PICKER_STATE = "korleaguerMyPicker";
 
 /**
- * 제목 '내 선수' + 오른쪽 '선수 고르기' 버튼. 누르면 아래에서 올라오는 창(640px 이상은 가운데 창)에 선수 전원 목록이 열리고,
+ * 제목 '내 선수' + 오른쪽 '편집' 버튼. 누르면 아래에서 올라오는 창(640px 이상은 가운데 창)에 선수 전원 목록이 열리고,
  * 줄을 누르면 넣거나 뺀다(이슈 #326: 예전에는 바로 아래 739px이 열려 카드를 모두 밀어 내렸다).
  * 아무도 안 골랐으면 창 없이 화면에 바로 목록을 둔다(inline): 부제가 "좋아하는 선수를 넣으면"이라고 하는데 버튼 뒤에 숨기면
  * 넣을 곳이 안 보인다(이슈 #185). 마지막 선수를 빼서 0명이 돼도 다시 화면에 둔다.
@@ -59,12 +59,14 @@ export default function MyHeader({ subtitle, players, selectedIds }: Props) {
   const ordered = selectedIds
     .map((id) => players.find((p) => p.id === id))
     .filter((p): p is PlayerSummary => p != null);
-  // 2명 이상이면 화면 순서도 이 안에서 바꾼다고 적는다(순서 목록은 2명부터 생기는데 열어 봐야 알 수 있었다, 11-17 점검)
-  const label = ordered.length >= 2 ? "선수 고르기 · 순서" : "선수 고르기";
+  // 넣기·빼기·화면 순서를 한 곳에서 하는 단추라 '편집' 한 낱말로 부른다(애플 주식 '목록 편집'·네이버 증권 관심 종목 '편집', 이슈 #592).
+  // 예전 '선수 고르기 · 순서'(11-17 점검)는 순서 목록이 안에 있다고 알리려 붙인 말인데, '편집'이 넣기·빼기·순서를 함께 뜻한다.
+  // 화면 낭독기는 제목 없이 단추만 훑어도 무엇을 고치는지 알게 '내 선수 편집'으로 읽는다(보이는 글자 '편집'을 담아 WCAG 2.5.3)
+  const label = "내 선수 편집";
 
   return (
     <div>
-      {/* 제목 칸 기본 폭 5rem: 큰 글씨에서 이만큼도 안 남으면 '선수 고르기' 버튼을 다음 줄로 내린다
+      {/* 제목 칸 기본 폭 5rem: 큰 글씨에서 이만큼도 안 남으면 '편집' 버튼을 다음 줄로 내린다
           (버튼 옆에서 '내 선수'가 한 글자씩 세 줄로 갈렸다, 이슈 #264) */}
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 px-1">
         <div className="min-w-0 flex-1 basis-[5rem]">
@@ -93,14 +95,15 @@ export default function MyHeader({ subtitle, players, selectedIds }: Props) {
             onClick={openSheet}
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface px-3.5 py-1.5 text-label shadow-[var(--shadow-card)] transition duration-150 hover:shadow-[var(--shadow-card-hover)] press tap-target"
           >
-            {label}
+            <span className="sr-only">내 선수 </span>
+            편집
             <LinkArrow muted />
           </button>
         )}
       </div>
 
       {inline && (
-        <section aria-label="선수 고르기" className="card mt-3 p-2">
+        <section aria-label={label} className="card mt-3 p-2">
           <PickerBody ordered={ordered} players={players} selected={selected} columns="sm:grid-cols-2 lg:grid-cols-3" Heading="h2" />
         </section>
       )}
