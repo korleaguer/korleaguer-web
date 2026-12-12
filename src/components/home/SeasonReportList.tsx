@@ -240,7 +240,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
     photo: { nameKo: player.nameKo, photoUrl: player.photoUrl, teamAbbr: player.teamAbbr, photoTeamAbbr: player.photoTeamAbbr, eager: eagerPhoto },
     head,
     panelHead,
-    // 줄 오른쪽 작은 달별 꺾은선(11-16 '선수를 종목처럼'): 선수마다 한 해 폼 모양을 나란히 견준다. '새 기사 n건'은 판정 줄 끝(이슈 #577)
+    // 줄 오른쪽 작은 달별 꺾은선(11-16 '선수를 종목처럼'): 선수마다 한 해 폼 모양을 나란히 견준다(이슈 #577)
     // 그 아래 '새 기사 n건'(파란 글자, 0건이면 없음): 주식 앱의 '그래프 + 오늘 바뀐 것' 꼴이다. 줄 버튼 안이라 따로 누르는 링크가 아니고,
     // 창 맨 아래 '기사 모두 보기'로 간다
     // 칸 높이(3rem)는 '새 기사'가 없는 줄도 같게 둔다: 같은 목록의 줄 높이를 맞춘다(카드 통일). 글자 아래로 내려간 큰 글씨 모양에서는 비운다
