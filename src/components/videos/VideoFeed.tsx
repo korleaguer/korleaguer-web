@@ -60,6 +60,8 @@ export default function VideoFeed({
   const reducedMotion = useReducedMotion();
   const wide = useSyncExternalStore(subscribeWide, getWide, getWideOnServer);
   const listRef = useRef<HTMLDivElement>(null);
+  // 이전·다음 단추가 마지막으로 보낸 장. 미끄러지는 동안(지금 장이 아직 안 바뀜) 한 번 더 누르면 그 다음 장으로 간다
+  const target = useRef(active);
   const router = useRouter();
 
   // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
@@ -135,7 +137,10 @@ export default function VideoFeed({
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index));
+          if (!entry.isIntersecting) continue;
+          const index = Number((entry.target as HTMLElement).dataset.index);
+          setActive(index);
+          target.current = index;
         }
       },
       { root: list, threshold: 0.6 },
@@ -148,9 +153,17 @@ export default function VideoFeed({
     setPlayer(id);
     setActive(0);
     setStart(0);
+    target.current = 0;
     // 거른 목록의 첫 장은 새로 그린 플레이어라 아직 받지 않았다. 같은 영상 주소여도 다시 받은 뒤에 다음 장을 받는다
     setReadyKey(null);
     listRef.current?.scrollTo({ top: 0 });
+  }
+
+  function step(delta: number) {
+    const next = Math.min(shown.length - 1, Math.max(0, target.current + delta));
+    if (next === target.current) return;
+    target.current = next;
+    jump(next);
   }
 
   function jump(index: number) {
@@ -161,7 +174,8 @@ export default function VideoFeed({
   return (
     <div className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
       <h1 className="sr-only">영상</h1>
-      <div className="relative h-full w-full max-w-[30rem]">
+      {/* PC는 영상 칸과 오른쪽 목록 사이에 이전·다음 단추 자리(lg:mr-24)를 비운다 */}
+      <div className="relative h-full w-full max-w-[30rem] lg:mr-24">
         <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 py-2">
           <button
             type="button"
@@ -222,6 +236,32 @@ export default function VideoFeed({
             </div>
           ))}
         </div>
+        {/* PC는 영상 칸 오른쪽에 이전·다음 단추를 둔다(유튜브 쇼츠 PC·틱톡 웹과 같은 자리, 이슈 #582). 휠·키보드·오른쪽 목록을
+            모르는 사람도 넘길 수 있게. 휴대폰은 위아래로 밀어 넘기므로 두지 않는다. 첫 장이면 '이전', 마지막 장이면 '다음'을 끈다 */}
+        {/* 단추에 초점이 있어도 위아래 화살표로 넘긴다(목록 칸과 같다) */}
+        <div
+          role="group"
+          aria-label="영상 넘기기"
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            step(e.key === "ArrowUp" ? -1 : 1);
+          }}
+          className="absolute top-1/2 left-full ml-6 hidden -translate-y-1/2 flex-col gap-4 lg:flex"
+        >
+          <StepButton label="이전 영상" disabled={active <= 0} onClick={() => step(-1)}>
+            <ArrowIcon up />
+          </StepButton>
+          <StepButton label="다음 영상" disabled={active >= shown.length - 1} onClick={() => step(1)}>
+            <ArrowIcon />
+          </StepButton>
+        </div>
+        {/* PC에서 단추·휠·목록으로 넘긴 영상을 화면 낭독기가 알 수 있게 지금 영상 제목을 알린다 */}
+        {wide && shown[active] && (
+          <p aria-live="polite" className="sr-only">
+            {`${shown[active].game.nameKo} ${shown[active].highlight.titleKo || shown[active].highlight.title || ""}`.trim()}
+          </p>
+        )}
       </div>
       <nav aria-label="영상 목록" className="hidden w-80 shrink-0 overflow-y-auto border-l border-white/10 py-3 lg:block">
         {wide && (
@@ -269,6 +309,39 @@ function FilterPill({ pressed, onClick, children }: { pressed: boolean; onClick:
     >
       {children}
     </button>
+  );
+}
+
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      // disabled 대신 aria-disabled: 마지막 장으로 넘긴 키보드 사용자의 초점이 단추에서 튕겨 나가지 않게 한다
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      className="grid size-12 place-items-center rounded-full bg-white/15 text-white transition-transform duration-150 hover:bg-white/25 active:scale-95 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-white/15 aria-disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ArrowIcon({ up = false }: { up?: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={up ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+    </svg>
   );
 }
 

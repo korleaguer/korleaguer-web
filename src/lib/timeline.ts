@@ -31,8 +31,9 @@ export interface Marker {
   day: number;
 }
 
-// 트레이드·방출·DFA(지명 할당)·FA 선언·계약만 띠 위에 표시한다
-const MARKED: Record<string, string> = { TR: "트레이드", REL: "방출", DES: "DFA", SFA: "계약" };
+// 트레이드·방출·지명 할당(DES)·FA 선언·계약만 띠 위에 표시한다. 지명 할당은 홈 층·내 선수 상태·이동 기록 알약과 같은 이름으로 쓴다
+// ('DFA'만 쓰면 보통 팬이 못 읽는다, 이슈 #590)
+const MARKED: Record<string, string> = { TR: "트레이드", REL: "방출", DES: "지명 할당(DFA)", SFA: "계약" };
 
 /** 띠 위 표시. 가까이(휴대폰에서 약 6px) 붙은 것은 하나로 묶는다 */
 export function buildMarkers(moves: RosterMove[], from: string, to: string): Marker[] {
@@ -54,7 +55,7 @@ export function buildMarkers(moves: RosterMove[], from: string, to: string): Mar
 
 /**
  * 사실 한 줄 재료(이동 기록에서 센다). 가장 말할 만한 것부터:
- * 트레이드가 있으면 '트레이드 · 메이저 n일', 없고 방출·DFA가 있으면 그것, 없고 강등이 있으면 '강등 n번 · 콜업 n번',
+ * 트레이드가 있으면 '트레이드 · 메이저 n일', 없고 방출·지명 할당이 있으면 그것('방출 1번 · 지명 할당(DFA) 1번'), 없고 강등이 있으면 '강등 n번 · 콜업 n번',
  * 그 밖에는 '부상자 명단 n번'. FA 선언이 있으면 끝에 붙인다(국내 복귀(plainFa)면 날짜 없이 'FA').
  */
 export function buildFacts(moves: RosterMove[], segments: TimelineSegment[], plainFa: boolean): string[] {
@@ -77,7 +78,7 @@ export function buildFacts(moves: RosterMove[], segments: TimelineSegment[], pla
     if (major > 0) out.push(`메이저 ${major}일`);
   } else if (released > 0 || designated > 0) {
     if (released > 0) out.push(`방출 ${released}번`);
-    if (designated > 0) out.push(`DFA ${designated}번`);
+    if (designated > 0) out.push(`지명 할당(DFA) ${designated}번`);
   } else if (demoted > 0) {
     out.push(`강등 ${demoted}번`, `콜업 ${called}번`);
   } else if (injured > 0) {
