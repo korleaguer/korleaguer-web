@@ -1442,7 +1442,7 @@
             }
           },
           "400" : {
-            "description" : "provider·role·page가 목록에 없는 값이다"
+            "description" : "provider·role·page가 목록에 없는 값이거나 page가 10000보다 크다"
           },
           "401" : {
             "description" : "로그인하지 않았다"
@@ -1938,6 +1938,16 @@
               }
             }
           },
+          "409" : {
+            "description" : "마지막 관리자다(last-admin). 다른 사람을 먼저 관리자로 지정한다",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberError"
+                }
+              }
+            }
+          },
           "503" : {
             "description" : "Service Unavailable",
             "content" : {
@@ -2174,6 +2184,74 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/NewsListResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/news/new-counts" : {
+      "get" : {
+        "tags" : [
+          "news-controller"
+        ],
+        "operationId" : "newCounts",
+        "parameters" : [
+          {
+            "name" : "ids",
+            "in" : "query",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "since",
+            "in" : "query",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NewArticleCountsResponse"
                 }
               }
             }
@@ -5659,6 +5737,42 @@
           "minors"
         ]
       },
+      "NewArticleCountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "counts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NewArticleCountsResponseCount"
+            }
+          }
+        },
+        "required" : [
+          "since",
+          "counts"
+        ]
+      },
+      "NewArticleCountsResponseCount" : {
+        "type" : "object",
+        "properties" : {
+          "playerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [
+          "playerId",
+          "count"
+        ]
+      },
       "NewsListResponse" : {
         "type" : "object",
         "properties" : {
@@ -5762,6 +5876,19 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "moveKind" : {
+            "type" : [
+              "string",
+              "null"
+            ],
+            "enum" : [
+              "TRADE_RUMOR",
+              "FA_RUMOR",
+              "SIGNED",
+              "TEAM_ADDITION",
+              null
+            ]
           }
         },
         "required" : [
@@ -5773,7 +5900,8 @@
           "titleKo",
           "imageUrl",
           "alsoBy",
-          "who"
+          "who",
+          "moveKind"
         ]
       },
       "NewsListResponseSubject" : {

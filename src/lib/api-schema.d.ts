@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/news/new-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["newCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/news/{id}": {
         parameters: {
             query?: never;
@@ -1337,6 +1353,17 @@ export interface components {
             mlb: components["schemas"]["LevelTotals"] | null;
             minors: components["schemas"]["LevelTotals"] | null;
         };
+        NewArticleCountsResponse: {
+            /** Format: date-time */
+            since: string;
+            counts: components["schemas"]["NewArticleCountsResponseCount"][];
+        };
+        NewArticleCountsResponseCount: {
+            /** Format: int64 */
+            playerId: number;
+            /** Format: int32 */
+            count: number;
+        };
         NewsListResponse: {
             players: components["schemas"]["NewsListResponseSubject"][];
             player: string | null;
@@ -1359,6 +1386,8 @@ export interface components {
             imageUrl: string | null;
             alsoBy: string[];
             who: string[];
+            /** @enum {string|null} */
+            moveKind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
         };
         NewsListResponseSubject: {
             nameKo: string;
@@ -3344,7 +3373,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminMembers"];
                 };
             };
-            /** @description provider·role·page가 목록에 없는 값이다 */
+            /** @description provider·role·page가 목록에 없는 값이거나 page가 10000보다 크다 */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3851,6 +3880,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description 마지막 관리자다(last-admin). 다른 사람을 먼저 관리자로 지정한다 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberError"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -4044,6 +4082,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewsListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    newCounts: {
+        parameters: {
+            query: {
+                ids: string;
+                since: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewArticleCountsResponse"];
                 };
             };
             /** @description Bad Request */
