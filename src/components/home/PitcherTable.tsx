@@ -27,7 +27,7 @@ export default function PitcherTable({
   ranking: RankingMinimums | null;
 }) {
   const ranked = rankedPitcher(ranking);
-  // 1위(굵은 숫자)는 시즌 1위 카드와 같은 규칙: 주로 마이너에서 던진 투수(아래 띠 묶음)는 빼고, 남은 메이저 투수가 2명 이상일 때만,
+  // 1위(굵은 숫자) 규칙: 주로 마이너에서 던진 투수(아래 띠 묶음)는 빼고, 남은 메이저 투수가 2명 이상일 때만,
   // 평균자책점은 순위 기준 이닝도 채운 투수 중에서(타자 표와 같다)
   const { majors } = splitByMinors(pitchers);
   const best = {
