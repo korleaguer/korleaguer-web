@@ -58,8 +58,8 @@ export function hasNewSince(seen: SeenMap | null, name: string, latestAt: string
 }
 
 /**
- * 이 기사가 지난번에 본 뒤 나왔나(목록의 '새' 표시). 처음 온 기기이거나 본 적 없는 선수면 표시하지 않는다
- * (새로 생긴 선수의 기사가 모두 '새'로 덮이지 않게. 그 선수는 알약의 점으로 알린다)
+ * 이 기사가 지난번에 본 뒤 나왔나(목록 기사 줄의 파란 점). 처음 온 기기이거나 본 적 없는 선수면 표시하지 않는다
+ * (새로 생긴 선수의 기사가 모두 점으로 덮이지 않게. 그 선수는 알약의 점으로 알린다)
  */
 export function isNewArticle(seen: SeenMap | null, who: readonly string[], publishedAt: string): boolean {
   if (seen === null) return false;

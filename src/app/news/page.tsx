@@ -61,7 +61,7 @@ async function NewsContent({ searchParams }: Pick<Props, "searchParams">) {
   if (!result.ok) return <ApiErrorNotice failure={result.failure} />;
 
   const { player, items, next, topics } = result.data;
-  // 본 때(이 기기 쿠키). 열 때의 값으로 순서·점·'새'를 그리고, 본 것은 NewsSeenMarker가 남긴다
+  // 본 때(이 기기 쿠키). 열 때의 값으로 순서·알약 점·기사 줄 점을 그리고, 본 것은 NewsSeenMarker가 남긴다
   const seen = parseSeen(cookieStore.get(NEWS_SEEN_COOKIE)?.value);
   const mine = result.data.players.filter((p) => p.playerId !== null && myIds.includes(p.playerId)).map((p) => p.nameKo);
   const fresh = result.data.players.filter((p) => hasNewSince(seen, p.nameKo, p.latestAt)).map((p) => p.nameKo);
