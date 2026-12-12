@@ -150,6 +150,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
     </span>
   );
 
+  const verdict = verdictNode(report, stats, pitcher);
   // 줄: 이름·별·상태 / 판정 한 줄(사용자 12-13 B안). 판정 이름표('아쉬운 시즌')는 판정 말과 같은 뜻이라 줄에서는 뺀다
   const head = (
     <>
@@ -157,7 +158,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
         {who}
         {status && <StatusText status={status} />}
       </span>
-      <span className="mt-0.5 block text-caption text-muted tabular-nums">{verdictNode(report, stats, pitcher)}</span>
+      {verdict != null && <span className="mt-0.5 block text-caption text-muted tabular-nums">{verdict}</span>}
     </>
   );
 

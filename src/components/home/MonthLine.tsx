@@ -75,7 +75,6 @@ interface Frame {
 }
 
 const BIG: Frame = { w: 340, h: 164, padT: 28, padB: 56, padL: 6, padR: 6 };
-const SMALL: Frame = { w: 84, h: 30, padT: 3, padB: 3, padL: 2, padR: 2 };
 
 /** 선·점 색: 파랑(accent) 한 색 */
 const LINE = "var(--accent)";
@@ -279,23 +278,4 @@ function spoken(m: SeasonMonth, pitcher: boolean): string {
   return pitcher
     ? `${m.month}월 ${where} ${m.games}등판 ${leagueWords(v, true).text}, 평균자책점 ${formatEra(m.era)}${m.few ? ", 등판 적은 달" : ""}`
     : `${m.month}월 ${where} ${m.games}경기 ${leagueWords(v, false).text}${m.few ? ", 경기 적은 달" : ""}`;
-}
-
-/**
- * 성적표 목록 한 줄 오른쪽의 작은 달별 꺾은선(이슈 #276 → #347 → 단순형 #359). 펼치지 않아도 선수마다 한 해 모양(언제 잘했고 언제 빠졌나)을
- * 나란히 견주게 한다. 큰 그래프(MonthLine)와 같은 곡선·같은 세로 범위 규칙이고 점·글자 없이 평균 점선 + 선만 둔다(한 달뿐이면 점 하나).
- * 펼치기 버튼 안에 놓이고 버튼 이름에 섞이지 않게 화면 읽기 프로그램에는 숨긴다(같은 값은 펼친 곳이 달마다 읽어 준다).
- * 크기는 px로 고정해 큰 글씨에서도 찌그러지지 않는다.
- */
-export function MonthSpark({ months, pitcher }: { months: SeasonMonth[]; pitcher: boolean }) {
-  if (months.length === 0) return null;
-  const f = SMALL;
-  const { pts, y100 } = layout(months, pitcher, f);
-  return (
-    <svg aria-hidden viewBox={`0 0 ${f.w} ${f.h}`} width={f.w} height={f.h} className="block h-[30px] w-[84px] overflow-visible">
-      <AverageLine f={f} y100={y100} opacity={0.6} scaled={false} />
-      <Curve pts={pts} lineWidth={1.75} scaled={false} />
-      {pts.length === 1 && <circle data-dot cx={pts[0].x} cy={pts[0].y} r={2} fill={LINE} />}
-    </svg>
-  );
 }

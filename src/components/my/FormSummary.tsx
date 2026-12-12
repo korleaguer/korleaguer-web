@@ -190,13 +190,14 @@ export function WinterLines({
   playerId,
   news,
 }: {
-  totals: SeasonTotals;
+  /** 시즌 합계. null이면(시즌 합계가 없는 카드) 시즌 숫자 줄 없이 앞 두 줄만 */
+  totals: SeasonTotals | null;
   pitcher: boolean;
   nameKo: string;
   playerId: number;
   news: WinterNews;
 }) {
-  const main = totals.primary === "MINORS" ? totals.minors : totals.mlb;
+  const main = totals && (totals.primary === "MINORS" ? totals.minors : totals.mlb);
   const { move, newCount, slots } = news;
   const linkClass = "press-soft relative z-10 flex min-h-11 w-fit flex-wrap items-center gap-x-1 text-body hover:underline";
   // PC 여러 칸에서만 비운 자리를 둔다(휴대폰 한 칸은 높이를 맞출 이웃이 없다)
@@ -225,13 +226,15 @@ export function WinterLines({
       ) : (
         slots.news && gap
       )}
-      <p className="mt-0.5 text-meta text-muted tabular-nums">
-        {main
-          ? `${totals.season} ${levelKo(main.level)} ${main.games}${pitcher ? "등판" : "경기"} · ${
-              pitcher ? `평균자책점 ${formatEra(main.era)}` : `타율 ${formatRate(main.avg)}`
-            }`
-          : "이번 시즌 기록이 없어요."}
-      </p>
+      {totals && (
+        <p className="mt-0.5 text-meta text-muted tabular-nums">
+          {main
+            ? `${totals.season} ${levelKo(main.level)} ${main.games}${pitcher ? "등판" : "경기"} · ${
+                pitcher ? `평균자책점 ${formatEra(main.era)}` : `타율 ${formatRate(main.avg)}`
+              }`
+            : "이번 시즌 기록이 없어요."}
+        </p>
+      )}
     </div>
   );
 }
