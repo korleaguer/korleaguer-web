@@ -14,7 +14,7 @@ import { toastSaveFailed } from "@/lib/toastSaveFailed";
 /** 줄을 옮기는 버튼: 위로·아래로·손잡이(끌기·화살표) */
 type Control = "up" | "down" | "handle";
 
-/** 이 목록이 띄우는 저장 실패 알림의 표시(알림 owner). 목록은 내 선수 화면 '선수 고르기' 안에 하나뿐이다 */
+/** 이 목록이 띄우는 저장 실패 알림의 표시(알림 owner). 목록은 내 선수 화면 '편집' 안에 하나뿐이다 */
 const SAVE_FAILED_OWNER = "my-order";
 
 interface Drag {
@@ -58,7 +58,7 @@ export default function OrderList({ players }: { players: PlayerSummary[] }) {
   const savedRef = useRef(saved);
   // 마지막으로 시작한 저장의 번호. 저장이 겹치면 결과는 뒤 저장이 정한다(save)
   const saveSeqRef = useRef(0);
-  // 이 목록이 화면에 있나. 저장하는 사이 '선수 고르기'를 닫았으면 실패 알림에 '다시 시도'를 달지 않는다
+  // 이 목록이 화면에 있나. 저장하는 사이 '편집'을 닫았으면 실패 알림에 '다시 시도'를 달지 않는다
   const mountedRef = useRef(false);
   const order = live ?? saved;
 
@@ -120,7 +120,7 @@ export default function OrderList({ players }: { players: PlayerSummary[] }) {
         refocusRef.current = { key: active.dataset.move, scroll: true };
       }
       setMessage(`${byId.get(movedId)?.nameKo ?? ""}, 저장하지 못해 원래 자리로 돌아갔어요`);
-      // 그사이 목록이 사라졌으면('선수 고르기'를 닫음) 알리기만 한다
+      // 그사이 목록이 사라졌으면('편집'을 닫음) 알리기만 한다
       const retryNow = mountedRef.current ? (press: ToastPress) => retry(next, movedId, control, press) : null;
       toastSaveFailed(result.failure, retryNow, SAVE_FAILED_OWNER);
     });
