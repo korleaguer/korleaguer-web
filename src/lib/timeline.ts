@@ -33,7 +33,7 @@ export interface Marker {
 
 // 트레이드·방출·지명 할당(DES)·FA 선언·계약만 띠 위에 표시한다. 지명 할당은 홈 층·내 선수 상태·이동 기록 알약과 같은 이름으로 쓴다
 // ('DFA'만 쓰면 보통 팬이 못 읽는다, 이슈 #590)
-const MARKED: Record<string, string> = { TR: "트레이드", REL: "방출", DES: "지명 할당", SFA: "계약" };
+const MARKED: Record<string, string> = { TR: "트레이드", REL: "방출", DES: "지명 할당(DFA)", SFA: "계약" };
 
 /** 띠 위 표시. 가까이(휴대폰에서 약 6px) 붙은 것은 하나로 묶는다 */
 export function buildMarkers(moves: RosterMove[], from: string, to: string): Marker[] {
