@@ -48,11 +48,12 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
   const days = parseDays((await searchParams).days);
   const ids = await readMyPlayers();
   // 홈 응답: 아무도 안 골랐을 때 샘플 띠에 쓸 데이터 상태, 비시즌 카드의 이적 소식(최근 14일)과 비시즌인지.
-  // 30초 동안 재사용하는 응답이라(홈과 같다) 늘 받는다
-  const [playersResult, myResult, homeResult] = await Promise.all([
+  // 30초 동안 재사용하는 응답이라(홈과 같다) 늘 받는다. 새 기사 수도 왕복을 늘리지 않게 함께 받고 비시즌일 때만 쓴다
+  const [playersResult, myResult, homeResult, allNewCounts] = await Promise.all([
     getPlayers(),
     ids.length > 0 ? getMyPlayers(ids, days) : Promise.resolve(null),
     getHome(),
+    ids.length > 0 ? getNewCounts(ids) : Promise.resolve({} as Record<number, number>),
   ]);
   // 제목 '내 선수'(MyHeader의 h1)를 그리기 전에 실패하면 안내 제목이 이 화면의 h1이다
   if (!playersResult.ok) return <ApiErrorNotice failure={playersResult.failure} level={1} />;
@@ -74,7 +75,7 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
   const seasonView = picked.length > 0 && picked.every((e) => e.basis === "SEASON");
   // 비시즌 카드(사용자 12-13, 이슈 #566): 큰 타율 대신 이적 소식 · 새 기사 n건 · 시즌 숫자 한 줄. 시즌 중 카드는 그대로
   const offseason = home?.offseason != null;
-  const newCounts = offseason && picked.length > 0 ? await getNewCounts(picked.map((e) => e.player.id)) : {};
+  const newCounts = offseason ? allNewCounts : {};
   const moveOf = new Map((offseason ? (home?.moves?.players ?? []) : []).map((m) => [m.playerId, m]));
   const slots = {
     move: picked.some((e) => moveOf.has(e.player.id)),
