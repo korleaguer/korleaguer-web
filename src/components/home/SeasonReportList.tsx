@@ -8,7 +8,7 @@ import MyPlayerToggle from "@/components/MyPlayerToggle";
 import StarIcon from "@/components/StarIcon";
 import { type BadgeTone, levelKo, statusBadge } from "@/lib/playerStatus";
 import LinkedTeams from "@/components/home/LinkedTeams";
-import MonthLine from "@/components/home/MonthLine";
+import MonthLine, { MonthSpark } from "@/components/home/MonthLine";
 import StatLine from "@/components/StatLine";
 import SeasonReportRows, { type ReportRow } from "@/components/SeasonReportRows";
 import LeaguePositionCompact from "@/components/home/LeaguePositionCompact";
@@ -76,8 +76,8 @@ function statNode(s: Stat | undefined): ReactNode {
 /**
  * 홈 '2026 시즌 성적표'(사용자 11-17 '목록 + 누르면 펼치기', 이슈 #276). 카드 6장(휴대폰 3,705px)을 흰 카드 한 장 안 한 줄 목록으로
  * 바꾸고, 줄을 누르면 자세히를 아래 창(PC는 오른쪽 칸)으로 보인다(이슈 #325).
- * 줄은 누구인지·판정 한 줄·'새 기사 n건'만 둔다(사용자 12-13 B안 '줄이기', 이슈 #566): 시즌 숫자와 달별 꺾은선은 비시즌 내내
- * 같아서 매일 와도 바뀐 것이 보이지 않았다. 숫자·이름표는 창 머리(panelHead), 꺾은선·MLB 안 위치·거론 구단·별·기사 모두 보기·
+ * 줄은 누구인지·판정 한 줄·작은 달별 꺾은선과 그 아래 '새 기사 n건'만 둔다(사용자 12-13 B안 '줄이기', 이슈 #566). 시즌 숫자는 비시즌 내내
+ * 같아서 창 머리(panelHead)로 옮겼고, 꺾은선은 한눈에 폼을 견주는 장치라 줄에 남긴다(이슈 #577). 큰 꺾은선·MLB 안 위치·거론 구단·별·기사 모두 보기·
  * 선수 페이지는 창 몸에 그대로 있다. entries는 보일 순서(내 선수 먼저 → 시즌 판정 순)이고, 성적표가 없는 선수도 이름·상태로 한 줄을 둔다.
  */
 export default function SeasonReportList({
@@ -240,10 +240,18 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
     photo: { nameKo: player.nameKo, photoUrl: player.photoUrl, teamAbbr: player.teamAbbr, photoTeamAbbr: player.photoTeamAbbr, eager: eagerPhoto },
     head,
     panelHead,
-    // 줄 오른쪽 끝 '새 기사 n건'(파란 글자, 0건이면 없음). 줄 버튼 안이라 따로 누르는 링크가 아니다: 줄을 누르면 창이 열리고,
+    // 줄 오른쪽 작은 달별 꺾은선(11-16 '선수를 종목처럼'): 선수마다 한 해 폼 모양을 나란히 견준다. '새 기사 n건'은 판정 줄 끝(이슈 #577)
+    // 그 아래 '새 기사 n건'(파란 글자, 0건이면 없음): 주식 앱의 '그래프 + 오늘 바뀐 것' 꼴이다. 줄 버튼 안이라 따로 누르는 링크가 아니고,
     // 창 맨 아래 '기사 모두 보기'로 간다
-    spark:
-      newCount > 0 ? <span className="whitespace-nowrap text-caption font-bold text-accent-ink">{`새 기사 ${newCount}건`}</span> : null,
+    // 칸 높이(3rem)는 '새 기사'가 없는 줄도 같게 둔다: 같은 목록의 줄 높이를 맞춘다(카드 통일). 글자 아래로 내려간 큰 글씨 모양에서는 비운다
+    spark: (
+      <span className="flex min-h-12 flex-col items-end justify-center gap-0.5 @max-[19.5rem]:min-h-0 @max-[19.5rem]:items-start">
+        {months.length > 0 && <MonthSpark months={months} pitcher={pitcher} />}
+        {newCount > 0 && (
+          <span className="whitespace-nowrap text-caption font-bold text-accent-ink">{`새 기사 ${newCount}건`}</span>
+        )}
+      </span>
+    ),
     panel,
     sheetKey: linked ? `player-${player.id}` : null,
   };
