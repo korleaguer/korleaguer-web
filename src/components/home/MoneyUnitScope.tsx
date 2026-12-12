@@ -22,7 +22,7 @@ function subscribeReduce(onChange: () => void): () => void {
  * 기기 '동작 줄이기'가 켜져 있으면 번갈아 보이지 않고 달러로 멈춰 있다('원화'를 누르면 원화). 금액 칸(DealMoney)은 서버 부품이라
  * 감싼 div의 data-money를 보고 CSS(globals.css .money-flip)가 한쪽만 보인다.
  * 보이는 단위는 하나뿐이라 두 버튼은 켜고 끄는 버튼(aria-pressed)이 아니라 라디오 묶음이다(WAI-ARIA APG Radio Group, 전수조사 L328,
- * 경기별 막대·소속팀 사진과 같다). 번갈아 보는 동안은 둘 다 고르지 않은 상태다. 고른 단위를 다시 누르면 번갈아 보기로 돌아가는 것은
+ * 경기별 막대와 같다). 번갈아 보는 동안은 둘 다 고르지 않은 상태다. 고른 단위를 다시 누르면 번갈아 보기로 돌아가는 것은
  * 보통 라디오와 달라서(라디오는 다시 눌러도 그대로), 화면 낭독기에는 고른 단위의 설명으로 '다시 누르면 번갈아 보여요'를 붙인다(PR #305 리뷰).
  */
 export default function MoneyUnitScope({ children, className = "" }: { children: ReactNode; className?: string }) {

@@ -19,8 +19,10 @@ import { Fragment } from "react";
  * 'WAR +1.0'인데 '평균 아래'면 모순처럼 읽혔다(WAR는 0이 평균이 아니다). 숫자는 서버가 MLB 공식 세이버 지표로 계산한다(korleaguer-server#133).
  * 항목마다 '이름 · 막대 · 순위'를 한 줄로 둔다(사용자 11-16 시안 A, 이슈 #236). 세 줄씩 쌓던 때는 이 칸이 시즌 성적보다 커서
  * 아래 경기 기록이 너무 멀었다. 표본이 적어 위치가 없으면 빈 칸 대신 시즌 성적 바로 아래 안내 한 줄만 둔다.
+ * 선수 페이지는 'MLB 타자 중에서 · 종합 상위 60% ›' 한 줄(positionSummary)을 누르면 여는 창 안에 bare로 그린다(사용자 12-13 시안
+ * '추천대로', 이슈 #564): 제목은 창 머리가 맡고, 제목 옆이던 '2026 · 465명과 비교'와 ⓘ를 맨 위 한 줄에 둔다.
  */
-export default async function LeaguePosition({ saber }: { saber: PlayerSaber }) {
+export default async function LeaguePosition({ saber, bare = false }: { saber: PlayerSaber; bare?: boolean }) {
   "use cache";
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
 
@@ -53,46 +55,74 @@ export default async function LeaguePosition({ saber }: { saber: PlayerSaber }) 
     ...(steady ? [] : [`${sample}뿐이라 더 ${hitter ? "뛰면" : "던지면"} 크게 바뀔 수 있어요`]),
   ];
   const raws = rows.map((r) => r.raw).filter((raw): raw is string => raw != null);
-  return (
-    <Section
-      id="position-title"
-      title={`MLB ${who} 중에서`}
-      info={<InfoTip title={`MLB ${who} 중에서`} lines={tips} />}
-      aside={saber.poolSize > 0 ? `${saber.season} · ${saber.poolSize}명과 비교` : undefined}
-    >
-      <div className="card px-4 py-4">
-        {!steady && (
-          // 이름표만(나머지 말은 ⓘ 안)
-          <p className="mb-3 text-caption text-muted">
-            <span className="mr-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-badge">참고용</span>
-            {sample}
-          </p>
-        )}
-        {/* @container: 칸이 좁으면(앱 큰 글씨 등) 줄 모양을 바꾼다(PositionRow) */}
-        <ul className="@container space-y-3">
-          {rows.map((r) => (
-            <PositionRow
-              key={r.label}
-              row={r}
-              who={who}
-              // 이름 칸: 타자 2.5rem(두 글자), 투수 4.25rem('실점 억제'·'볼넷 억제'). Tailwind가 읽게 클래스를 통째로 적는다
-              cols={hitter ? "grid-cols-[2.5rem_minmax(0,1fr)_4.5rem]" : "grid-cols-[4.25rem_minmax(0,1fr)_4.5rem]"}
-            />
+  const info = <InfoTip title={`MLB ${who} 중에서`} lines={tips} />;
+  const aside = saber.poolSize > 0 ? `${saber.season} · ${saber.poolSize}명과 비교` : undefined;
+  const body = (
+    <div className={bare ? "pb-3 pt-1" : "card px-4 py-4"}>
+      {!steady && (
+        // 이름표만(나머지 말은 ⓘ 안)
+        <p className="mb-3 text-caption text-muted">
+          <span className="mr-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-badge">참고용</span>
+          {sample}
+        </p>
+      )}
+      {/* @container: 칸이 좁으면(앱 큰 글씨 등) 줄 모양을 바꾼다(PositionRow) */}
+      <ul className="@container space-y-3">
+        {rows.map((r) => (
+          <PositionRow
+            key={r.label}
+            row={r}
+            who={who}
+            // 이름 칸: 타자 2.5rem(두 글자), 투수 4.25rem('실점 억제'·'볼넷 억제'). Tailwind가 읽게 클래스를 통째로 적는다
+            cols={hitter ? "grid-cols-[2.5rem_minmax(0,1fr)_4.5rem]" : "grid-cols-[4.25rem_minmax(0,1fr)_4.5rem]"}
+          />
+        ))}
+      </ul>
+      {raws.length > 0 && (
+        <p className="mt-3.5 text-meta text-muted tabular-nums">
+          {raws.map((raw, i) => (
+            <Fragment key={raw}>
+              {i > 0 && " · "}
+              <span className="whitespace-nowrap">{raw}</span>
+            </Fragment>
           ))}
-        </ul>
-        {raws.length > 0 && (
-          <p className="mt-3.5 text-meta text-muted tabular-nums">
-            {raws.map((raw, i) => (
-              <Fragment key={raw}>
-                {i > 0 && " · "}
-                <span className="whitespace-nowrap">{raw}</span>
-              </Fragment>
-            ))}
-          </p>
-        )}
-      </div>
+        </p>
+      )}
+    </div>
+  );
+  if (bare) {
+    return (
+      <>
+        <p className="flex items-center gap-1.5 text-caption text-muted tabular-nums">
+          {aside}
+          {info}
+        </p>
+        {body}
+      </>
+    );
+  }
+  return (
+    <Section id="position-title" title={`MLB ${who} 중에서`} info={info} aside={aside}>
+      {body}
     </Section>
   );
+}
+
+/**
+ * 선수 페이지 한 줄의 오른쪽 말: 위치가 있으면 '종합 상위 60%', 표본이 모자라면 '메이저 4타석 · 50타석부터 비교'(LeaguePosition의
+ * 안내 줄과 같은 말). ok가 false면 창에 보일 막대가 없다
+ */
+export function positionSummary(saber: PlayerSaber): { text: string; ok: boolean } {
+  const hitter = isHitterSaber(saber);
+  const rows = rowsOf(saber);
+  const total = rows?.[0];
+  if (rows && total) {
+    return { text: total.pct == null ? `${total.label} 비교 전` : `${total.label} 상위 ${100 - total.pct}%`, ok: true };
+  }
+  const count = hitter ? (saber.plateAppearances ?? 0) : (saber.inningsOuts ?? 0);
+  const sample = hitter ? `${count}타석` : `${formatInningsOuts(count)}이닝`;
+  const from = hitter ? "50타석" : "10이닝";
+  return { text: count > 0 ? `메이저 ${sample} · ${from}부터 비교` : `${from}부터 비교`, ok: false };
 }
 
 /**
