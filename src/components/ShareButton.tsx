@@ -1,12 +1,11 @@
 "use client";
 
-// 앱(웹뷰) 안 머리글 오른쪽의 공유 버튼(토스처럼 위쪽 오른쪽 하나). 일반 브라우저에서는 브라우저의 공유를 쓰므로 숨긴다.
-// 누르면 지금 화면 주소를 공유한다. 받는 쪽에는 미리보기 그림(opengraph-image)이 카드로 붙는다.
-// - 공유를 아는 앱(features에 "share"): 앱이 기기 공유 창을 연다
-// - 옛 앱: 기기 공유(navigator.share), 그것도 없으면 주소를 복사하고 알림 띠로 알린다(복사하지 못해도 알린다)
+// 앱(웹뷰) 안 머리글 오른쪽의 공유 버튼(토스처럼 위쪽 오른쪽 하나). 일반 브라우저에서는 숨기고, 공유할 화면(선수·기사)은
+// 본문에 공유 단추를 따로 둔다(PlayerShare, news/ArticleShare).
+// 누르면 지금 화면 주소를 공유한다(shareLink). 받는 쪽에는 미리보기 그림(opengraph-image)이 카드로 붙는다.
 import { usePathname } from "next/navigation";
-import { appHas, OPEN_PLAYER_SHARE, postToApp, useAppFeature } from "@/lib/app";
-import { toast } from "@/lib/toast";
+import { OPEN_PLAYER_SHARE, useAppFeature } from "@/lib/app";
+import { pageShareTitle, shareLink } from "@/lib/shareLink";
 
 /** 공유할 것이 없는 화면(사람마다 다른 '내 선수') */
 const NOT_SHARED = new Set(["/my"]);
@@ -23,28 +22,7 @@ export default function ShareButton() {
       // 창이 받으면 preventDefault로 알려 온다. 받는 곳이 없으면(선수 화면이 아직 그려지는 중 등) 아래 링크 공유로 물러난다
       if (!window.dispatchEvent(new Event(OPEN_PLAYER_SHARE, { cancelable: true }))) return;
     }
-    const url = window.location.href;
-    // 제목의 ' · KOR Leaguer'는 공유 카드에 사이트 이름이 따로 붙으므로 뺀다
-    const title = document.title.replace(/ · KOR Leaguer$/, "");
-    if (appHas("share")) {
-      postToApp({ type: "share", url, title });
-      return;
-    }
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title, url });
-      } catch {
-        // 공유 창을 닫은 것도 오류로 온다. 할 일 없음
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast("링크를 복사했어요", { tone: "success" });
-    } catch {
-      // 복사도 못 하면 그렇다고 알린다. 조용히 끝나면 눌렀는데 아무 일도 없는 것처럼 보였다(11-17 점검)
-      toast("링크를 복사하지 못했어요", { tone: "error" });
-    }
+    await shareLink(window.location.href, pageShareTitle());
   }
 
   return (
