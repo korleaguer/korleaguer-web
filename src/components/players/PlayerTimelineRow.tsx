@@ -209,8 +209,6 @@ export function buildTimelineRow({
       </>
     ),
     spark: null,
-    second: null,
-    secondInPanel: false,
     sheetKey: null,
     panel: (
       <div className="space-y-4 pb-2">

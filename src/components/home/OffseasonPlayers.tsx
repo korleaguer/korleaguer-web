@@ -1,5 +1,5 @@
 import type { MyPlayer, OffSeason } from "@/lib/api";
-import { getMyPlayers, getPlayers } from "@/lib/api";
+import { getMyPlayers, getNewCounts, getPlayers } from "@/lib/api";
 import { formatUsDate } from "@/lib/format";
 import { readMyPlayers } from "@/lib/myPlayers";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
@@ -80,10 +80,12 @@ export default async function OffseasonPlayers({
   /** 이 묶음이 홈 맨 위면(MLB 도전 카드가 없을 때) true: 성적표 앞 줄 사진을 바로 받는다(첫 화면 안) */
   onTop?: boolean;
 }) {
-  const [myResult, myIds, playersResult] = await Promise.all([
+  const [myResult, myIds, playersResult, newCounts] = await Promise.all([
     offseason.playerIds.length > 0 ? getMyPlayers(offseason.playerIds, DAYS) : Promise.resolve(null),
     readMyPlayers(),
     getPlayers(),
+    // 줄 오른쪽 '새 기사 n건'(사용자 12-13 B안). 못 받으면 빈 표라 표시 없이 그린다
+    getNewCounts(offseason.playerIds),
   ]);
   // 입구에 보일 '내 선수 n명'은 /my 머리말과 같은 기준으로 센다: 쿠키에 남은 없는 선수 id는 뺀다(리뷰 지적, 이슈 #262).
   // 선수 목록을 못 받았으면 쿠키 그대로
@@ -125,6 +127,7 @@ export default async function OffseasonPlayers({
           reports={offseason.report}
           myIds={myIds}
           eagerPhotos={onTop ? EAGER_ROWS : 0}
+          newCounts={newCounts}
         />
       ) : (
         // 서버가 성적표를 만들지 못함: 시즌 합계 카드. 같은 줄 카드는 높이를 맞춘다(시즌 합계 카드는 펼치는 목록이 없다)

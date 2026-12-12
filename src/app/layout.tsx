@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 // Pretendard 글꼴. 글꼴 파일을 빌드 결과에 넣어 우리 서버가 주고, 한글은 화면에 쓴 글자 조각(unicode-range)만 받는다.
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, shareMeta } from "@/lib/share";
@@ -9,6 +10,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import SkipLink from "@/components/SkipLink";
 import Toaster from "@/components/Toaster";
+import VisitMarker from "@/components/VisitMarker";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -39,6 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SkipLink />
         <AppBridge />
         <LoginFinisher />
+        {/* '새 기사 n건'의 기준인 마지막 방문 시각을 남긴다(그리는 것 없음). 현재 주소를 읽으므로 SiteNav처럼 Suspense 안에 둔다 */}
+        <Suspense fallback={null}>
+          <VisitMarker />
+        </Suspense>
         <SiteHeader />
         {/* tabIndex는 두지 않는다. 늘 두면 본문 글자·빈 곳을 마우스로 누를 때마다 main이 포커스를 받아, 다음 Tab이 본문 맨 위로 가고
             화면도 위로 튄다. '본문 바로가기'가 누를 때만 붙였다가 포커스가 떠나면 뗀다(SkipLink).
