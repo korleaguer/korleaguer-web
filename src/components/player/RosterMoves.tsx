@@ -8,9 +8,14 @@ import MovePill from "@/components/MovePill";
 /** 처음에 보여 줄 줄 수. 나머지는 '더 보기'로 펼친다 */
 const VISIBLE = 6;
 
-/** "2026-08-30" → "2026.08.30" */
-function dotDate(date: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replaceAll("-", ".") : date;
+/**
+ * "2026-08-30" → 날짜 "8월 30일"과 연도 "2026년". 목록이 두 시즌에 걸쳐 연도가 있어야 하지만, 한 줄에 '2026년 8월 30일'은
+ * 날짜 칸(5.25rem)에 다 안 들어가서 연도를 날짜 아래 흐린 작은 줄로 둔다. 예전 '2026.08.30'은 사이트의 다른 날짜('M월 D일',
+ * DESIGN.md 문구 원칙)와 꼴이 달랐다(이슈 #587). 꼴이 다른 값은 그대로 둔다
+ */
+function dayAndYear(date: string): { day: string; year: string | null } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return m ? { day: `${Number(m[2])}월 ${Number(m[3])}일`, year: `${m[1]}년` } : { day: date, year: null };
 }
 
 /**
@@ -60,13 +65,16 @@ export default async function RosterMoves({ moves }: { moves: RosterMove[] }) {
 
 function MoveRow({ move }: { move: RosterMove }) {
   const route = [move.fromTeam, move.toTeam].filter(Boolean).join(" → ");
+  const { day, year } = dayAndYear(move.date);
 
   // 오른쪽 칸이 10rem(가장 긴 알약 '마이너 이관(아웃라이트)' 한 줄)도 안 남으면(큰 글씨) 날짜 아래 줄로 내려 줄 폭을 다 쓴다.
   // 날짜 옆에 붙여 두면 알약·경로가 한두 글자 폭으로 찌그러지고 알약이 화면 밖으로 나갔다(앱 2배, 이슈 #264)
   return (
     <li className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3">
-      <time dateTime={move.date} className="w-[5.25rem] shrink-0 pt-0.5 text-meta tabular-nums text-muted">
-        {dotDate(move.date)}
+      {/* 연도를 먼저 적고 flex-col-reverse로 날짜 아래에 보인다: 화면 낭독기가 '2026년 8월 30일' 순서로 읽는다 */}
+      <time dateTime={move.date} className="flex w-[5.25rem] shrink-0 flex-col-reverse pt-0.5 text-meta tabular-nums text-muted">
+        {year && <span className="text-micro">{year} </span>}
+        <span>{day}</span>
       </time>
       <div className="min-w-[min(10rem,100%)] flex-1">
         <MovePill move={move} className="px-2.5" />
