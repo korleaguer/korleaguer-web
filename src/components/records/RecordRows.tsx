@@ -1,14 +1,17 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { RecordBest, RecordLeader, RecordNext, RecordPassed } from "@/lib/api";
 import Chevron from "@/components/Chevron";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { formatCount, formatMonthDay } from "@/lib/format";
 
-/** 뛴 시즌: "2005–20", 한 시즌이면 "2016" */
+/**
+ * 뛴 시즌: "2005–2020", 한 시즌이면 "2016".
+ * 뒤 해를 두 자리('2005–20')로 줄이지 않는다. 스탯티즈·네이버 선수 정보 모두 네 자리로 쓴다(12-13 관례 전수조사)
+ */
 function years(first: number, last: number): string {
   if (!first) return "";
-  return first === last ? String(first) : `${first}–${String(last).slice(-2)}`;
+  return first === last ? String(first) : `${first}–${last}`;
 }
 
 /**
@@ -67,7 +70,8 @@ export function LeaderRow({ leader, unit, teamAbbr = null }: { leader: RecordLea
           {leader.active ? (
             <ActiveTag />
           ) : (
-            <span className="text-caption text-muted tabular-nums">{years(leader.firstSeason, leader.lastSeason)}</span>
+            // '2005–2020'은 한 덩어리로(줄표 뒤에서 '2005–' / '2020'으로 갈리지 않게)
+            <span className="whitespace-nowrap text-caption text-muted tabular-nums">{years(leader.firstSeason, leader.lastSeason)}</span>
           )}
         </span>
         <RowEnd linked={leader.playerId != null}>
@@ -141,23 +145,39 @@ function when(items: RecordPassed[]): string {
   return months.length === 1 ? `${months[0]}월` : `${months[0]}–${months[months.length - 1]}월`;
 }
 
+/**
+ * 넘은 기록 한 줄: 사진 · 이름 · 날짜 / '통산 경기 황재균(18) · 박병호(62) 넘음'.
+ * 예전 '경기 황재균 18 · 박병호 62'는 동사가 없어 무슨 숫자인지 몰랐다(12-13 관례 전수조사). 기록 기사가 쓰는
+ * '이름(값) 넘음' 꼴로 쓰고, 단위는 앞 '통산 경기'가 말하므로 괄호 안에서는 화면에 되풀이하지 않는다(낭독기에만 붙인다).
+ * 둘째 줄은 줄 폭을 다 쓴다. '이름(값)'은 한 덩어리라 큰 글씨에서도 '황재균(' / '18)'로 갈리지 않는다
+ */
 export function PassedRow({ group, teamAbbr = null }: { group: PassedGroup; teamAbbr?: string | null }) {
   const { first, items } = group;
   // 넘은 순서대로(작은 값부터) 읽히게
   const names = [...items].sort((a, b) => a.passedValue - b.passedValue);
-  // 줄 폭이 18rem보다 좁으면(큰 글씨) 넘은 선수 이름들을 둘째 줄로 내려 줄 폭을 다 쓴다. 한 줄에 두면 이름들 칸이
-  // 한두 글자 폭이 돼 열 줄 넘게 세로로 늘어졌다(1.5배에서 17줄, 이슈 #264). 보통 크기 휴대폰(19rem 이상)은 그대로다
   return (
-    <li className="@container">
+    <li>
       <RowShell playerId={first.playerId}>
         <PlayerAvatar nameKo={first.nameKo} photoUrl={first.photoUrl} teamAbbr={teamAbbr} size={28} />
-        <span className="w-12 shrink-0 text-heading @max-[18rem]:w-auto">{first.nameKo}</span>
-        {/* 기록 이름표는 누르는 것이 아니라 흐린 글자로 둔다(알약은 누르는 것·드문 상태만, 사용자 규칙 11-17) */}
-        <span className="shrink-0 text-label text-muted">{first.label}</span>
-        <span className="min-w-0 flex-1 text-meta tabular-nums @max-[18rem]:order-last @max-[18rem]:basis-full @max-[18rem]:pl-[calc(28px+0.75rem)]">
-          {names.map((p) => `${p.passedNameKo} ${formatCount(p.passedValue)}`).join(" · ")}
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="text-heading">{first.nameKo}</span>
+            <span className="ml-auto shrink-0 text-caption text-muted tabular-nums">{when(items)}</span>
+          </span>
+          <span className="mt-0.5 block text-meta tabular-nums">
+            <span className="text-muted">통산 {first.label}</span>{" "}
+            {names.map((p, i) => (
+              <Fragment key={`${p.passedNameKo}-${p.passedValue}`}>
+                {i > 0 && " · "}
+                <span className="whitespace-nowrap">
+                  {p.passedNameKo}({formatCount(p.passedValue)}
+                  <span className="sr-only">{p.unit}</span>)
+                </span>
+              </Fragment>
+            ))}{" "}
+            넘음
+          </span>
         </span>
-        <span className="shrink-0 text-caption text-muted tabular-nums @max-[18rem]:ml-auto">{when(items)}</span>
       </RowShell>
     </li>
   );
