@@ -163,8 +163,11 @@ export default function WrcTrend({ points, moves }: { points: TrendPoint[]; move
         }}
         onKeyDown={onKey}
         // 세로로 쓸면 화면이 스크롤되고, 가로로 훑으면 그래프를 고른다.
-        // mr-8: 오른쪽 2rem은 값 눈금 숫자 자리. 숫자를 그래프 안에 두면 오른쪽 끝에 닿는 선·마지막 점과 겹친다
-        className="mr-8 touch-pan-y rounded-md outline-offset-4 select-none"
+        // 오른쪽 2rem + 12px은 값 눈금 숫자 자리. 숫자를 그래프 안에 두면 오른쪽 끝에 닿는 선·마지막 점과 겹친다.
+        // 2rem이던 때는 '−20%'(약 30px)가 그래프 끝에서 2px만 떨어져, 그래프 밖으로 반쯤 나온 마지막 점(지름 13px, px라 글씨를
+        // 키워도 그대로)과 겹쳤다(김혜성, 이슈 #588). 12px을 더하면 1배에서 7px 넘게 떨어지고, 글자를 따라 커지는 건 2rem뿐이라
+        // 큰 글씨에서 그래프가 덜 좁아진다
+        className="mr-[calc(2rem+12px)] touch-pan-y rounded-md outline-offset-4 select-none"
       >
         {/* 칸 폭(휴대폰 340px ~ PC 670px)에 맞게 가로로 늘린다. 선 굵기는 그대로(non-scaling-stroke), 점은 늘어나지 않게 그림 밖 원으로.
             640px 이상은 180px: 그래프가 넓어지는데 높이가 그대로면 가로세로 비가 휴대폰(2.2:1)의 두 배로 납작해 기울기가 반으로 보였다 */}
@@ -214,14 +217,14 @@ export default function WrcTrend({ points, moves }: { points: TrendPoint[]; move
             />
             <line x1={x(active)} x2={x(active)} y1="0" y2={H} stroke="var(--accent)" strokeOpacity="0.35" vectorEffect="non-scaling-stroke" />
           </svg>
-          {/* 눈금 숫자: SVG 안 글자는 그래프와 함께 가로로 늘어나 찌그러져서, 점처럼 % 자리의 글자로 그래프 오른쪽 밖(mr-8 자리)에
-              둔다. 오른쪽 끝을 카드 안쪽 끝에 맞추면 세 글자 눈금도 마지막 점(지름 13px, 그래프 끝에서
-              반쯤 나옴)과 5px 넘게 떨어진다. 마우스가 숫자 위에 가면 그래프를 떠난 것으로.
+          {/* 눈금 숫자: SVG 안 글자는 그래프와 함께 가로로 늘어나 찌그러져서, 점처럼 % 자리의 글자로 그래프 오른쪽 밖(2rem + 12px 자리)에
+              둔다. 오른쪽 끝을 카드 안쪽 끝에 맞추면 네 글자 눈금('−20%')도 마지막 점(지름 13px, 그래프 끝에서
+              반쯤 나옴)과 7px 넘게 떨어진다. 마우스가 숫자 위에 가면 그래프를 떠난 것으로.
               크기는 Micro지만 큰 글씨에서는 눈금 사이 간격까지만 커진다(trend-tick) */}
           {[...grid, 100].map((v) => (
             <span
               key={v}
-              className="trend-tick pointer-events-none absolute -right-8 -translate-y-1/2 text-muted tabular-nums"
+              className="trend-tick pointer-events-none absolute -right-[calc(2rem+12px)] -translate-y-1/2 text-muted tabular-nums"
               style={{ top: `${(y(v) / H) * 100}%` }}
             >
               {tickText(v)}
@@ -258,24 +261,19 @@ export default function WrcTrend({ points, moves }: { points: TrendPoint[]; move
               </span>
             );
           })}
+          {/* 훑는 자리 손잡이: 위 세로선 + 선 위 둥근 점(애플 주식·토스증권 차트와 같은 모양). 예전 세로선 아래 원 안 '‹ ›' 알약은
+              앞뒤 넘김 단추처럼 보였고 오른쪽 끝에서 '−20%' 눈금과 겹쳐 뺐다(이슈 #588). 훑는 법은 제목 옆 ⓘ 안에 있다 */}
           <span
             className="absolute size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent"
             style={{ left: `${(x(active) / W) * 100}%`, top: `${(y(p.value) / H) * 100}%` }}
           />
-          {/* 훑을 수 있다는 표시: 세로선 아래 끝의 ‹ › 손잡이(글로 '옆으로 훑으면…'을 쓰던 자리, 이슈 #327) */}
-          <span
-            className="pointer-events-none absolute bottom-1 inline-flex h-5 -translate-x-1/2 items-center whitespace-nowrap rounded-full border border-accent bg-surface px-1.5 text-micro leading-none text-accent-ink"
-            style={{ left: `${(x(active) / W) * 100}%` }}
-          >
-            ‹ ›
-          </span>
         </div>
       </div>
       {/* 달 눈금: 그 달 첫 경기 자리 가운데에 둔다. 양 끝 글자는 카드 밖으로 나가지 않게 글자 폭(em, 숫자 0.65 + '월' 1)만큼
           자리를 조인다. 예전엔 4%·96%로 끊어 큰 글씨에서 '10월'이 카드 밖으로 나갔다(이슈 #264).
           칸이 좁으면(큰 글씨) 하나 걸러 하나만 보여 글자끼리 겹치지 않게 한다. 세로 경계선은 모두 남는다.
-          mr-8: 위 그래프와 같은 폭이어야 % 자리가 맞는다 */}
-      <div aria-hidden className="relative mt-1 mr-8 h-4 text-micro text-muted">
+          mr-[calc(2rem+12px)]: 위 그래프와 같은 폭이어야 % 자리가 맞는다 */}
+      <div aria-hidden className="relative mt-1 mr-[calc(2rem+12px)] h-4 text-micro text-muted">
         {ticks.map((t) => {
           const w = `${String(t.month).length * 0.65 + 1}em`;
           return (
