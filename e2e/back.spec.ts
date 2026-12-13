@@ -32,7 +32,8 @@ test("홈 성적표 창을 닫기와 Esc로 겹쳐 닫아도 뒤로 가기는 �
   await page.keyboard.press("Escape");
 
   await expect(openSheet(page)).toHaveCount(0);
-  await page.waitForTimeout(500);
+  // 방어가 없으면 두 번째 뒤로 가기가 조금 뒤에 앞 화면(/news)으로 옮긴다. 느린 CI에서도 그 일이 끝날 만큼 기다린다
+  await page.waitForTimeout(1500);
   expect(new URL(page.url()).pathname).toBe("/");
 });
 

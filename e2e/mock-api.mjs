@@ -36,8 +36,19 @@ createServer(async (req, res) => {
     res.end(req.method === "HEAD" ? undefined : PNG);
     return;
   }
-  if (RECORD_FROM && req.method === "GET") {
-    const up = await fetch(new URL(key, RECORD_FROM));
+  if (RECORD_FROM) {
+    let up;
+    try {
+      up = await fetch(new URL(key, RECORD_FROM), { method: req.method });
+    } catch (e) {
+      // 터널이 끊겼다(api 컨테이너 주소는 배포마다 바뀐다). 녹화하지 않고 알린다
+      send(res, 502, { message: `녹화할 api에 닿지 못함: ${e}` });
+      return;
+    }
+    if (req.method !== "GET") {
+      send(res, up.status);
+      return;
+    }
     const text = await up.text();
     let body;
     try {
