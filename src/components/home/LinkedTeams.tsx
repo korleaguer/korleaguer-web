@@ -19,6 +19,7 @@ import TeamMark from "@/components/TeamMark";
 import LinkedTeamSheet from "@/components/home/LinkedTeamSheet";
 import { SHEET_STATE, teamInHistory } from "@/lib/linkedTeams";
 import { teamColor, teamLogoUrl } from "@/lib/teams";
+import { openSheetEntry, remarkSheetEntry } from "@/lib/useHistorySheet";
 
 /** 거론 구단 알약을 몇 개까지 보이나(나머지는 '외 n개 구단') */
 const LINKED_SHOWN = 3;
@@ -77,6 +78,8 @@ export default function LinkedTeams({
    * router.refresh()가 Next 16에서 우리 표시를 지워서(이슈 #256), 그 뒤 닫으면 쌓은 기록이 빈 채로 남았다
    */
   const ownsEntryRef = useRef(false);
+  /** 닫으려고 뒤로 가기를 불렀고 아직 popstate가 오지 않았다 */
+  const closingRef = useRef(false);
   /**
    * 그려진 '외 n개 구단'(휴대폰 알약 줄·PC 막대 줄)마다 '이 구단 줄로 목록을 다시 띄우기'. 띄웠으면 true.
    * 목록에서 연 창을 닫으면 목록으로 돌아오게 한다(이슈 #430)
@@ -87,6 +90,7 @@ export default function LinkedTeams({
   // 창에서 기사로 갔다가 돌아오면 그 기록 위라서 창이 다시 열린다
   useEffect(() => {
     const sync = () => {
+      closingRef.current = false;
       const team = teamInHistory(window.history.state, sheetKey);
       ownsEntryRef.current = team !== null;
       setOpenTeam(team);
@@ -109,10 +113,10 @@ export default function LinkedTeams({
   // 앱이 화면으로 돌아올 때 부르는 router.refresh()는 지금 기록에서 우리 표시를 지운다. 창이 열린 채 우리가 쌓은 기록이면
   // 표시를 다시 붙인다(기사로 갔다가 뒤로 와도 창이 다시 열리게, 이슈 #256). refresh 뒤에는 새 counts로 다시 그려져 이 효과가 돈다
   useEffect(() => {
-    if (!openTeam || !ownsEntryRef.current) return;
-    const state = window.history.state;
-    if (teamInHistory(state, sheetKey) === openTeam) return;
-    window.history.replaceState({ ...state, [SHEET_STATE]: `${sheetKey}:${openTeam}` }, "");
+    // 닫는 중(뒤로 가기를 불렀고 popstate가 아직 오지 않음)에는 붙이지 않는다: 그 사이 지금 기록은 이미 앞 기록이다(이슈 #555)
+    if (!openTeam || !ownsEntryRef.current || closingRef.current) return;
+    if (teamInHistory(window.history.state, sheetKey) === openTeam) return;
+    remarkSheetEntry(SHEET_STATE, `${sheetKey}:${openTeam}`);
   });
 
   // 창이 닫히면 연 버튼으로 포커스를 돌려준다(WAI-ARIA APG Dialog). 창은 부품째 지워지며 닫혀서 브라우저가 돌려주지 못한다.
@@ -153,18 +157,20 @@ export default function LinkedTeams({
   const open = (t: Team, from: HTMLElement | null) => {
     haptic("select");
     returnRef.current = from;
-    const mark = `${sheetKey}:${t.abbreviation}`;
     // 창 하나에 주소 기록 하나(이미 창 기록 위면 바꿔 쓴다). 주소는 그대로이고, Next가 우리 상태에 자기 상태를 덧붙인다
-    const state = window.history.state;
-    if (state?.[SHEET_STATE]) window.history.replaceState({ ...state, [SHEET_STATE]: mark }, "");
-    else window.history.pushState({ [SHEET_STATE]: mark }, "");
+    openSheetEntry(SHEET_STATE, `${sheetKey}:${t.abbreviation}`);
     ownsEntryRef.current = true;
+    closingRef.current = false;
     setOpenTeam(t.abbreviation);
   };
-  // 닫기·바깥 누르기·Esc·끌어 내리기: 쌓은 기록이면 뒤로 가기로 지우고(popstate가 창을 닫는다), 아니면 바로 닫는다
+  // 닫기·바깥 누르기·Esc·끌어 내리기: 쌓은 기록이면 뒤로 가기로 지우고(popstate가 창을 닫는다), 아니면 바로 닫는다.
+  // 닫기 버튼과 바깥 누르기·Esc가 popstate 전에 겹쳐 들어와도 뒤로 가기는 한 번만(두 번이면 홈을 떠난다). popstate가 오면 푼다
   const close = () => {
-    if (ownsEntryRef.current) window.history.back();
-    else setOpenTeam(null);
+    if (closingRef.current) return;
+    if (ownsEntryRef.current) {
+      closingRef.current = true;
+      window.history.back();
+    } else setOpenTeam(null);
   };
   const registerMore = (reopen: (team: string) => boolean) => {
     moreLists.current.add(reopen);

@@ -10,6 +10,7 @@ import TeamMark from "@/components/TeamMark";
 import GameRow from "./GameRow";
 import GameDetailSheet, { gamePkOf } from "./GameDetailSheet";
 import MovePill from "@/components/MovePill";
+import { clearSheetEntry, openSheetEntry, remarkSheetEntry } from "@/lib/useHistorySheet";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -167,6 +168,8 @@ export default function GameCalendar({
    * 표시를 지운 뒤 닫을 때 쌓은 기록이 빈 채로 남는다(이슈 #256). 쌓는 곳은 클릭 처리기(pickDay·'경기 상세' 버튼)다
    */
   const ownsEntryRef = useRef(false);
+  /** 닫으려고 뒤로 가기를 불렀고 아직 popstate가 오지 않았다 */
+  const closingRef = useRef(false);
   /** 창에서 앞뒤로 넘길 날짜들(누를 수 있는 날, 오래된 날부터) */
   const order = useMemo(
     () => [...calendar.days.values()].filter((d) => d.selectable).map((d) => d.key).sort(),
@@ -198,23 +201,21 @@ export default function GameCalendar({
   // 창을 열 때 쌓는 주소 기록에 표시를 남긴다(SHEET_STATE). 닫을 때 그 기록이면 뒤로 가기로 지우고,
   // 처음부터 ?game=으로 들어온 주소(표시 없음)면 주소에서 ?game=만 뺀다. Next는 우리 상태에 자기 상태를 덧붙인다
   const openSheet = (key: string) => {
-    if (sheetKey === null) {
-      window.history.pushState({ [SHEET_STATE]: true }, "", gameUrl(key));
-    } else {
-      // Next 내부 상태(__NA)가 든 history.state를 그대로 넘기면 Next가 바뀐 주소를 모른 채 남아서, 앱이 화면으로 돌아올 때
-      // 부르는 router.refresh()가 주소를 처음 연 ?game=으로 되돌렸다. 우리 표시만 담은 새 객체를 넘기면 Next가 자기 상태를
-      // 덧붙이고 주소도 맞춘다(이슈 #256)
-      window.history.replaceState({ [SHEET_STATE]: window.history.state?.[SHEET_STATE] }, "", gameUrl(key));
-    }
+    // 창이 이미 열려 있으면(앞뒤 경기로 넘김) 쌓지 않고 바꿔 쓴다. 주소로 바로 들어온 창(표시 없음)은 표시 없는 채로 둔다
+    const open = sheetKey !== null;
+    openSheetEntry(SHEET_STATE, open ? window.history.state?.[SHEET_STATE] : true, { url: gameUrl(key), replace: open });
     showDay(key);
   };
 
+  // 닫기 버튼과 바깥 누르기·Esc가 popstate 전에 겹쳐 들어와도 뒤로 가기는 한 번만(두 번이면 앞 화면으로 떠난다). popstate가 오면 푼다
   const closeSheet = () => {
+    if (closingRef.current) return;
     if (ownsEntryRef.current) {
       // 쌓은 기록을 지우면 popstate가 창을 닫는다
+      closingRef.current = true;
       window.history.back();
     } else {
-      window.history.replaceState({}, "", gameUrl(null));
+      clearSheetEntry(gameUrl(null));
       setSheetKey(null);
     }
   };
@@ -225,12 +226,13 @@ export default function GameCalendar({
   // 대신 지워진 표시를 다시 붙인다(기사 등에 갔다가 돌아와도 맞게, 이슈 #256)
   useEffect(() => {
     const sync = (fromPop: boolean) => {
+      if (fromPop) closingRef.current = false;
       const raw = new URLSearchParams(window.location.search).get("game");
       const gamePk = raw && /^\d{1,10}$/.test(raw) ? Number(raw) : null;
       const day = gamePk ? dayOfGame(gamePk) : undefined;
       const marked = Boolean(window.history.state?.[SHEET_STATE]);
       if (fromPop || marked) ownsEntryRef.current = marked;
-      else if (ownsEntryRef.current && day) window.history.replaceState({ ...window.history.state, [SHEET_STATE]: true }, "");
+      else if (ownsEntryRef.current && day && !closingRef.current) remarkSheetEntry(SHEET_STATE, true);
       if (day) showDay(day.key);
       else setSheetKey(null);
     };
@@ -299,6 +301,7 @@ export default function GameCalendar({
     if (sheetKey === null) {
       openerRef.current = from;
       ownsEntryRef.current = true;
+      closingRef.current = false;
     }
     openSheet(key);
   };
@@ -442,6 +445,7 @@ export default function GameCalendar({
             if (sheetKey === null) {
               openerRef.current = e.currentTarget;
               ownsEntryRef.current = true;
+              closingRef.current = false;
             }
             openSheet(selected.key);
           }}

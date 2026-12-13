@@ -64,3 +64,34 @@ test("경기 주소로 바로 들어오면 창이 열려 있고, 닫으면 주�
   await expect(page).not.toHaveURL(/[?&]game=/);
   expect(new URL(page.url()).pathname).toBe("/players/1");
 });
+
+test("선수 경기 달력 창에서 앞뒤 경기로 넘겨도 기록은 하나라 뒤로 가기 한 번에 닫힌다", async ({ page }) => {
+  await load(page, "/players/1");
+  await page.locator("button[data-day]").first().click();
+  await expect(openSheet(page)).toHaveCount(1);
+  const first = page.url();
+  await openSheet(page).getByRole("button", { name: "다음 경기" }).click();
+  await expect(page).not.toHaveURL(first);
+
+  await page.goBack();
+
+  await expect(openSheet(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]game=/);
+  expect(new URL(page.url()).pathname).toBe("/players/1");
+});
+
+test("선수 경기 달력 창을 닫기와 Esc로 겹쳐 닫아도 뒤로 가기는 한 번만 한다", async ({ page }) => {
+  await load(page, "/news");
+  await load(page, "/players/1");
+  await page.locator("button[data-day]").first().click();
+  await expect(openSheet(page)).toHaveCount(1);
+
+  await openSheet(page).getByRole("button", { name: "닫기" }).click();
+  await page.keyboard.press("Escape");
+
+  await expect(openSheet(page)).toHaveCount(0);
+  // 두 번 닫히면 두 번째 뒤로 가기가 조금 뒤에 앞 화면(/news)으로 옮긴다. 지금은 창 닫기(useSheetDrag)와 GameCalendar 두 곳이
+  // 한 번만 닫게 막는다(이슈 #622). 어느 쪽이 막든 쓰는 사람이 겪는 결과를 지킨다
+  await page.waitForTimeout(1500);
+  expect(new URL(page.url()).pathname).toBe("/players/1");
+});

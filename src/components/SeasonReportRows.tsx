@@ -6,6 +6,7 @@ import { memo, useEffect, useId, useRef, useState, useSyncExternalStore, type Re
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { linkedSheetOpen } from "@/lib/linkedTeams";
 import ReportSheet from "@/components/ReportSheet";
+import { openSheetEntry, remarkSheetEntry } from "@/lib/useHistorySheet";
 
 /**
  * 성적표 목록 한 줄. 내용은 서버가 그리고(SeasonReportList), 여기서는 줄을 눌러 고른 선수를 보이는 일만 맡는다.
@@ -173,11 +174,11 @@ const RowList = memo(function RowList({ rows, listHeader }: { rows: ReportRow[];
   // 앱이 화면으로 돌아올 때 부르는 router.refresh()는 지금 기록에서 우리 표시를 지운다. 창이 열린 채 우리가 쌓은 기록이면
   // 표시를 다시 붙인다(기사로 갔다가 뒤로 와도 창이 다시 열리게, 이슈 #256). 거론 구단 창이 위에 열려 있으면 그 기록은 건드리지 않는다
   useEffect(() => {
-    if (sheetId === null || !ownsEntryRef.current) return;
+    // 닫는 중(뒤로 가기를 불렀고 popstate가 아직 오지 않음)에는 붙이지 않는다: 그 사이 지금 기록은 이미 앞 기록이다(이슈 #555)
+    if (sheetId === null || !ownsEntryRef.current || closingRef.current) return;
     if (shown.some((r) => r.sheetKey && linkedSheetOpen(r.sheetKey))) return;
-    const state = window.history.state;
-    if (reportInHistory(state) === sheetId) return;
-    window.history.replaceState({ ...state, [REPORT_STATE]: `report:${sheetId}` }, "");
+    if (reportInHistory(window.history.state) === sheetId) return;
+    remarkSheetEntry(REPORT_STATE, `report:${sheetId}`);
   });
 
   // 창이 닫히면 누른 줄로 포커스를 돌려준다(WAI-ARIA APG Dialog). 창은 부품째 지워지며 닫혀서 브라우저가 돌려주지 못한다.
@@ -198,11 +199,9 @@ const RowList = memo(function RowList({ rows, listHeader }: { rows: ReportRow[];
   // 창 하나에 주소 기록 하나: 이미 창 기록 위면 바꿔 쓰고(창 안에서 이전·다음으로 넘길 때도), 아니면 쌓는다.
   // 주소는 그대로이고, Next가 우리 상태에 자기 상태를 덧붙인다
   const openSheet = (id: number) => {
-    const mark = `report:${id}`;
-    const state = window.history.state;
-    if (state?.[REPORT_STATE]) window.history.replaceState({ ...state, [REPORT_STATE]: mark }, "");
-    else window.history.pushState({ [REPORT_STATE]: mark }, "");
+    openSheetEntry(REPORT_STATE, `report:${id}`);
     ownsEntryRef.current = true;
+    closingRef.current = false;
     setSheetId(id);
   };
   // 닫기·바깥 누르기·Esc·끌어 내리기: 쌓은 기록이면 뒤로 가기로 지우고(popstate가 창을 닫는다), 아니면 바로 닫는다
