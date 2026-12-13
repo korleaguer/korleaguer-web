@@ -18,6 +18,7 @@ import SameGames from "@/components/compare/SameGames";
 import CareerSeasons, { seasonsRange } from "@/components/player/CareerSeasons";
 import GameLog from "@/components/player/GameLog";
 import JumpNav, { type JumpTarget } from "@/components/player/JumpNav";
+import PlayerTeam from "@/components/player/PlayerTeam";
 import KoreanRecords from "@/components/player/KoreanRecords";
 import LeaguePosition, { positionSummary } from "@/components/player/LeaguePosition";
 import PlayerHeader from "@/components/player/PlayerHeader";
@@ -150,6 +151,8 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
     news,
     minorGames,
   } = result.data;
+  // 소속 팀 칸(이슈 #616): 옛 api 응답에는 없다
+  const team = result.data.team ?? null;
   // 타격 흐름(누적 wRC+)은 타자만. 마지막 점을 MLB 공식 시즌 wRC+에 맞추고 정규시즌 경기만 쌓는다(경기 종류가 없는 옛 api면 정규시즌 경기 수로 어림)
   const trend =
     saber && isHitterSaber(saber) && saber.wrcPlus != null ? buildWrcTrend(games, saber.wrcPlus, hitting?.games ?? null) : null;
@@ -165,6 +168,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
     ...(trend ? [{ id: "trend-title", label: "폼" }] : []),
     ...(news.length > 0 ? [{ id: "news-title", label: "기사" }] : []),
     ...(videos.length > 0 ? [{ id: "videos-title", label: "영상" }] : []),
+    ...(team ? [{ id: "team-title", label: "팀" }] : []),
     { id: "season-title", label: "성적" },
     { id: "games-title", label: "경기" },
     ...(moves ? [{ id: "moves-title", label: "이동" }] : []),
@@ -207,6 +211,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
             </div>
           )}
           <PlayerVideos playerId={player.id} videos={videos} />
+          {team && <PlayerTeam id="team-title" team={team} />}
           <SeasonSummary
             season={season}
             statsAvailable={statsAvailable}
