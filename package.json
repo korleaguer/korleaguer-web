@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 41",
+    "test:e2e": "playwright test",
     "api:types": "openapi-typescript openapi/server.json -o src/lib/api-schema.d.ts",
     "api:sync": "curl -fsSL https://raw.githubusercontent.com/korleaguer/korleaguer-server/develop/openapi.json -o openapi/server.json && npm run api:types"
   },
@@ -20,6 +21,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

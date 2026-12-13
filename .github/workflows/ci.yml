@@ -16,6 +16,34 @@ permissions:
   contents: read
 
 jobs:
+  # 화면 시험(이슈 #623): 녹화한 운영 api 응답으로 빌드한 웹을 띄워 휴대폰 폭·앱 큰 글씨에서 가로 넘침과 아래 창 뒤로 가기를 본다.
+  # 위 check와 따로 돌아 기다리는 시간은 거의 늘지 않는다. 배포도 이 워크플로를 부르므로 실패하면 배포가 멈춘다
+  e2e:
+    name: 화면 시험(Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 브라우저 설치
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: 빌드
+        run: npm run build
+
+      - name: 화면 시험
+        run: npm run test:e2e
+
   check:
     name: lint · typecheck · build
     runs-on: ubuntu-24.04
