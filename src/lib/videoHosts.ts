@@ -1,6 +1,7 @@
-// MLB 영상·사진 서버와의 연결을 미리 맺는 도우미(이슈 #551). 데이터는 받지 않고 연결(DNS·TLS)만 연다.
+// MLB 영상 도우미: 영상 서버와의 연결을 미리 맺기(이슈 #551, 데이터는 받지 않고 연결만 연다)와 영상 한 편의 공유 번호(이슈 #626).
 
 import { preconnect } from "react-dom";
+import type { GameHighlight } from "@/lib/api";
 
 /**
  * 영상 메뉴가 받는 MLB 서버. 하이라이트 HLS(mlb-cuts-diamond), MP4(bdata-producedclips), 대표 사진(img.mlbstatic.com).
@@ -17,4 +18,20 @@ const IMAGE_HOST = "https://img.mlbstatic.com";
 export function preconnectVideoHosts(): void {
   for (const host of MEDIA_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
   preconnect(IMAGE_HOST);
+}
+
+/**
+ * 영상 한 편의 공유 번호(이슈 #626): 영상 주소(HLS, 없으면 MP4)를 줄인 짧은 글자(FNV-1a 32비트 → 36진수, 7자 안팎).
+ * 공유 주소 /videos?v=<번호>가 이 값으로 그 영상을 찾는다. 서버 응답에 영상 번호가 없어서 영상 주소에서 만든다.
+ * 영상 주소는 MLB가 영상마다 따로 붙여 바뀌지 않는다. 같은 영상이 두 선수 몫으로 오면 번호도 같다(영상 메뉴 '전체'는 하나만 둔다).
+ * 2026 운영 영상 179편이 모두 다른 번호다
+ */
+export function videoShareId(highlight: Pick<GameHighlight, "hlsUrl" | "mp4Url">): string {
+  const key = highlight.hlsUrl ?? highlight.mp4Url ?? "";
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
 }
