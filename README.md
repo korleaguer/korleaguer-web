@@ -16,6 +16,23 @@ npm run lint
 
 api가 꺼져 있어도 화면은 뜬다. 이때는 "데이터 서버에 연결할 수 없습니다" 안내가 나온다.
 
+### 화면 시험(Playwright)
+
+휴대폰 폭(375px)과 앱 큰 글씨(2배)에서 가로로 넘치는 곳이 없는지, 아래 창이 뒤로 가기로 닫히는지 본다(`e2e/`). CI의 '화면 시험' 작업이 PR마다 돌린다.
+
+```bash
+npx playwright install chromium               # 처음 한 번(브라우저 받기)
+NEXT_TELEMETRY_DISABLED=1 npm run build       # 시험은 빌드한 결과를 띄운다
+npm run test:e2e                              # 가짜 api(18555)와 웹(3623)을 띄워 시험한다
+```
+
+- api는 녹화해 둔 운영 응답(`e2e/api-recording.json`)을 `e2e/mock-api.mjs`가 돌려준다. 공개 화면 데이터만 담는다(로그인 쿠키를 넘기지 않고, 기사 본문은 뺐다).
+- 응답 모양이 바뀌었거나 새 화면을 시험에 더하면 다시 녹화한다. 운영 api는 밖으로 열려 있지 않아 ssh 터널로 연다.
+  1. `ssh -N -L 18234:<api 컨테이너 주소>:8080 korleaguer-admin`
+  2. `RECORD_FROM=http://localhost:18234 node e2e/mock-api.mjs`(녹화 모드로 18555에서 듣는다)
+  3. 웹을 `API_BASE_URL=http://localhost:18555`로 띄우고 시험할 화면을 연다. 받은 응답이 녹화 파일에 더해진다.
+- 녹화는 그날 데이터라 날짜에 따라 화면이 조금 달라질 수 있다. 넘침·뒤로 가기만 보고 그림 비교는 하지 않는다(헛실패가 잦다).
+
 ## 환경변수
 
 | 이름 | 기본값 | 설명 |

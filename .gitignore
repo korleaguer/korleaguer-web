@@ -46,3 +46,8 @@ next-env.d.ts
 .impeccable/mocks/
 .impeccable/build/
 .impeccable/config.local.json
+
+# 화면 시험(Playwright) 결과
+/test-results/
+/playwright-report/
+/blob-report/
