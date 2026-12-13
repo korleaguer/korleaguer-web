@@ -71,9 +71,9 @@ export default function BottomSheet({
             <SheetCloseButton onClick={close} />
           </div>
         </div>
-        {/* 아이폰 앱은 아래 탭 막대가 창 위에 떠 있어 그 높이(--app-tab-bar, 홈 표시줄 포함)만큼 더 띄운다(globals.css) */}
+        {/* 아래 끝 여백은 --screen-bottom-inset이다(브라우저는 홈 표시줄 안전 영역, 아이폰 앱은 창 위에 떠 있는 탭 막대 높이, globals.css) */}
         <div
-          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+0.5rem)] in-ios-app:pb-[calc(var(--app-tab-bar)+0.5rem)] ${bodyClassName}`}
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(var(--screen-bottom-inset)+0.5rem)] ${bodyClassName}`}
         >
           {children}
         </div>
