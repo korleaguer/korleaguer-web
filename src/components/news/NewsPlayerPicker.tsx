@@ -1,14 +1,13 @@
 "use client"; // 누른 칸에 '받는 중' 점을 보이고, 고른 칸이 가로 목록 밖이면 보이는 곳으로 옮겨야 해서 클라이언트 컴포넌트다.
 
-import Link, { useLinkStatus } from "next/link";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { NewsListPlayer } from "@/lib/api";
-import { haptic, useInApp } from "@/lib/app";
+import { useInApp } from "@/lib/app";
 import { newsHref } from "@/lib/news";
 import { revealInRow } from "@/lib/scroll";
-import LoadingDots from "@/components/LoadingDots";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import KboAvatar from "@/components/KboAvatar";
+import Chip from "@/components/PickerChip";
 import StarIcon from "@/components/StarIcon";
 
 /**
@@ -105,49 +104,5 @@ export default function NewsPlayerPicker({
         })}
       </ul>
     </nav>
-  );
-}
-
-function Chip({
-  href,
-  current,
-  replace,
-  children,
-}: {
-  href: string;
-  current: boolean;
-  /** 기록을 쌓지 않고 바꿔치기(앱 안) */
-  replace: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      replace={replace}
-      aria-current={current ? "page" : undefined}
-      onClick={() => {
-        if (!current) haptic("select");
-      }}
-      className={`press tap-target flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-3 text-button lg:w-full lg:rounded-xl lg:px-3 lg:py-2 ${
-        current
-          ? "bg-accent-soft text-accent-ink"
-          : "bg-surface text-foreground shadow-[0_0_0_1px_var(--line)] hover:bg-surface-2 lg:bg-transparent lg:shadow-none"
-      }`}
-    >
-      <Pending>{children}</Pending>
-    </Link>
-  );
-}
-
-/** 이 칸의 화면을 받는 동안 점 3개(Link 안에서만 쓸 수 있다) */
-function Pending({ children }: { children: ReactNode }) {
-  const { pending } = useLinkStatus();
-  return (
-    <>
-      <LoadingDots loading={pending}>
-        <span className="flex items-center gap-1.5">{children}</span>
-      </LoadingDots>
-      {pending && <span className="sr-only"> 불러오는 중</span>}
-    </>
   );
 }
