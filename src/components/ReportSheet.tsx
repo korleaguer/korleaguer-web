@@ -108,7 +108,7 @@ export default function ReportSheet({
         <nav
           ref={navRef}
           aria-label="선수 넘기기"
-          className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 border-t border-line px-2 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] pt-1 in-ios-app:pb-[calc(var(--app-tab-bar)+0.25rem)]"
+          className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 border-t border-line px-2 pb-[calc(var(--screen-bottom-inset)+0.25rem)] pt-1"
         >
           {prev ? (
             <button

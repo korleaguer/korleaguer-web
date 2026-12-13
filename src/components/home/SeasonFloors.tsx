@@ -60,6 +60,8 @@ function floorOf(entry: MyPlayer): { key: FloorKey; title: string; tone: Floor["
       // 국내 리그로 돌아간 선수는 상태 배지처럼 회색 점이다(초록은 부상 해제·계약 뜻, 전수조사 L306).
       // '시즌 끝'처럼 지금 해외에서 뛰지 않는 층이라 제목도 같이 흐리게 둔다
       return { key: "KBO", title: "한국 복귀", tone: "muted" };
+    case "SEASON_OVER":
+    // 웹이 아직 모르는 새 상태(새 api)도 '시즌 끝'으로 둔다
     default:
       return { key: "OVER", title: "시즌 끝", tone: "muted" };
   }
@@ -189,6 +191,10 @@ function sideText(entry: MyPlayer, game: GameLine | null): { text: string; srPre
     case "SUSPENDED":
     case "DFA":
       return { text: statusBadge(status)?.text ?? days, srPrefix: null };
+    case "MINORS_IL":
+    case "KBO":
+    case "SEASON_OVER":
+    // 웹이 아직 모르는 새 상태(새 api)도 오른쪽 글자를 두지 않는다
     default:
       return null;
   }
