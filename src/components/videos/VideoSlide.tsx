@@ -208,7 +208,7 @@ export default memo(function VideoSlide({
               onClick={() =>
                 shareLink(
                   `${location.origin}/videos?v=${videoShareId(highlight)}`,
-                  title.includes(game.nameKo) ? title : `${game.nameKo} · ${title}`,
+                  title.includes(game.nameKo) ? title : [game.nameKo, title].filter(Boolean).join(" · "),
                 )
               }
             >
