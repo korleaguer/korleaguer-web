@@ -701,7 +701,7 @@ export interface components {
             summaryGivenUp: boolean;
             offTopic: boolean | null;
             /** @enum {string|null} */
-            moveKind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
+            moveKind: "TRADE_RUMOR" | "RELEASE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
             /** Format: date-time */
             hiddenAt: string | null;
             activePublisher: boolean;
@@ -828,7 +828,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED";
+            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED" | "STANDINGS" | "TEAM_HITTERS" | "OPENING_GAMES";
             askKey: string | null;
             /** Format: date-time */
             askedAt: string | null;
@@ -1387,7 +1387,7 @@ export interface components {
             alsoBy: string[];
             who: string[];
             /** @enum {string|null} */
-            moveKind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
+            moveKind: "TRADE_RUMOR" | "RELEASE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
         };
         NewsListResponseSubject: {
             nameKo: string;
@@ -1537,6 +1537,7 @@ export interface components {
             seasons: (components["schemas"]["CareerSeasonHitter"] | components["schemas"]["CareerSeasonPitcher"])[];
             news: components["schemas"]["PostingSummaryHeadline"][];
             minorGames: components["schemas"]["MinorGameLine"][];
+            team: components["schemas"]["TeamSection"] | null;
         };
         PlayerPageResponsePlayerInfo: {
             /** Format: int64 */
@@ -1981,6 +1982,82 @@ export interface components {
             date: string;
             label: string;
         };
+        TeamSection: {
+            /** Format: int64 */
+            teamId: number;
+            teamKo: string;
+            teamAbbr: string;
+            /** Format: int32 */
+            season: number;
+            standing: components["schemas"]["TeamSectionStanding"] | null;
+            ranks: components["schemas"]["TeamSectionTeamRanks"] | null;
+            joined: components["schemas"]["TeamSectionJoined"] | null;
+            nextGame: components["schemas"]["TeamSectionNextGame"] | null;
+            lastTen: ("W" | "L" | "T")[];
+            division: components["schemas"]["TeamSectionDivisionRow"][];
+        };
+        TeamSectionDivisionRow: {
+            /** Format: int32 */
+            rank: number | null;
+            /** Format: int64 */
+            teamId: number;
+            teamKo: string | null;
+            teamAbbr: string | null;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: double */
+            gamesBack: number;
+            mine: boolean;
+        };
+        TeamSectionJoined: {
+            /** Format: date */
+            date: string;
+            kindKo: string;
+        };
+        TeamSectionNextGame: {
+            /** Format: int64 */
+            gamePk: number;
+            /** Format: int32 */
+            season: number;
+            /** Format: date-time */
+            startTime: string;
+            /** Format: int64 */
+            opponentId: number;
+            opponentKo: string | null;
+            opponentAbbr: string | null;
+            home: boolean;
+        };
+        TeamSectionRank: {
+            /** Format: int32 */
+            value: number;
+            /** Format: int32 */
+            rank: number;
+        };
+        TeamSectionStanding: {
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            divisionKo: string | null;
+            /** Format: int32 */
+            divisionRank: number | null;
+            /** Format: double */
+            gamesBack: number;
+            /** Format: int32 */
+            wildCardRank: number | null;
+            /** Format: double */
+            wildCardGamesBack: number | null;
+        };
+        TeamSectionTeamRanks: {
+            /** Format: int32 */
+            hitters: number;
+            games: components["schemas"]["TeamSectionRank"];
+            hits: components["schemas"]["TeamSectionRank"];
+            homeRuns: components["schemas"]["TeamSectionRank"];
+            stolenBases: components["schemas"]["TeamSectionRank"];
+        };
         TimelineSegment: {
             /** Format: date */
             from: string;
@@ -1999,6 +2076,8 @@ export interface components {
         VideosResponseVideo: {
             game: components["schemas"]["GameLine"];
             highlight: components["schemas"]["GameDetailGameHighlight"];
+            /** @enum {string} */
+            scene: "WALK_OFF" | "HOME_RUN" | "HIT" | "FIELDING" | "OUT" | "CHALLENGE";
         };
         WinterMoves: {
             players: components["schemas"]["WinterMovesLatest"][];
@@ -2011,7 +2090,7 @@ export interface components {
             photo: string | null;
             photoTeam: string | null;
             /** @enum {string} */
-            kind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
+            kind: "TRADE_RUMOR" | "RELEASE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
             /** Format: date */
             date: string;
             team: string | null;
@@ -2024,7 +2103,7 @@ export interface components {
             playerId: number;
             nameKo: string;
             /** @enum {string} */
-            kind: "TRADE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
+            kind: "TRADE_RUMOR" | "RELEASE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION";
             /** Format: date */
             date: string;
             toTeam: string | null;
