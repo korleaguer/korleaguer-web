@@ -6,6 +6,8 @@ import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
 import { formatDate, formatSummary } from "@/lib/format";
 import { type PreloadAmount, usePreloadAmount } from "@/lib/network";
+import { shareLink } from "@/lib/shareLink";
+import { videoShareId } from "@/lib/videoHosts";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ScoreText from "@/components/ScoreText";
 import Words from "@/components/Words";
@@ -198,6 +200,19 @@ export default memo(function VideoSlide({
               onClick={() => setFit((f) => (f === "cover" ? "contain" : "cover"))}
             >
               <FitIcon />
+            </RoundButton>
+            {/* 이 영상의 주소(?v=공유 번호, 이슈 #626)를 공유한다. 받은 사람은 이 영상부터 본다(쇼츠·릴스처럼 단추 줄 맨 아래).
+                휴대폰은 기기 공유 창, PC는 링크 복사, 앱은 앱 공유 창(shareLink). 앱 머리글 공유 단추는 영상에 가려 이 단추가 맡는다 */}
+            <RoundButton
+              label="이 영상 공유하기"
+              onClick={() =>
+                shareLink(
+                  `${location.origin}/videos?v=${videoShareId(highlight)}`,
+                  title.includes(game.nameKo) ? title : [game.nameKo, title].filter(Boolean).join(" · "),
+                )
+              }
+            >
+              <ShareIcon />
             </RoundButton>
           </div>
         </div>
@@ -751,6 +766,17 @@ function CaptionsIcon() {
     <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="5" width="18" height="14" rx="3" />
       <path d="M10.5 10.2a2 2 0 1 0 0 3.6M16.5 10.2a2 2 0 1 0 0 3.6" />
+    </svg>
+  );
+}
+
+/** 공유 그림: 기사·선수 페이지 공유 단추와 같은 '위 화살표가 나오는 상자' */
+function ShareIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 14V3.5" />
+      <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
+      <path d="M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" />
     </svg>
   );
 }

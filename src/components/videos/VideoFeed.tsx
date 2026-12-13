@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
+import { videoShareId } from "@/lib/videoHosts";
 import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
 /**
@@ -29,20 +30,25 @@ const getWideOnServer = () => false;
  * - PC(1024px 이상): 머리글은 두고 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
  * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 첫 영상부터 보인다(이슈 #563, 주소 ?player=&game=).
+ * - initialVideo(공유 번호, 주소 ?v=, 이슈 #626)면 거르지 않은 '전체'에서 그 영상부터 보인다. 넘기면 다음 영상으로 이어진다.
  */
 export default function VideoFeed({
   videos,
   initialPlayer = null,
   initialGame = null,
+  initialVideo = null,
 }: {
   videos: SlideVideo[];
   initialPlayer?: number | null;
   initialGame?: number | null;
+  initialVideo?: string | null;
 }) {
   const [player, setPlayer] = useState<number | null>(initialPlayer);
   // 처음 보일 장. 거른 목록(아래 shown과 같은 거르기) 안에서 그 경기의 첫 영상이다. 없으면 맨 앞.
   // 알약으로 다시 거르면 맨 앞(0)으로 돌린다(그 장의 사진을 먼저 받는다, eager)
   const [start, setStart] = useState(() => {
+    // '전체'는 같은 영상을 하나만 둔다(아래 shown). 같은 영상의 공유 번호는 같아서 남은 첫 것이 그 자리다
+    if (initialVideo != null) return Math.max(0, unique(videos).findIndex((v) => videoShareId(v.highlight) === initialVideo));
     if (initialPlayer == null || initialGame == null) return 0;
     const mine = videos.filter((v) => v.game.playerId === initialPlayer);
     return Math.max(0, mine.findIndex((v) => v.game.gameId === initialGame));
@@ -66,7 +72,7 @@ export default function VideoFeed({
 
   // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
   // 영상 조각은 hls.js가 다른 사이트 요청(CORS)으로 받아서 crossOrigin 연결을 연다. React가 같은 주소는 한 번만 넣는다
-  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : videos)[initialStart]?.highlight;
+  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : unique(videos))[initialStart]?.highlight;
   if (first) {
     const media = first.hlsUrl ?? first.mp4Url;
     if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
@@ -95,14 +101,7 @@ export default function VideoFeed({
   }, [players, videos]);
 
   const shown = useMemo(() => {
-    if (player != null) return videos.filter((v) => v.game.playerId === player);
-    const seenMedia = new Set<string>();
-    return videos.filter((v) => {
-      const key = v.highlight.hlsUrl ?? v.highlight.mp4Url ?? "";
-      if (seenMedia.has(key)) return false;
-      seenMedia.add(key);
-      return true;
-    });
+    return player != null ? videos.filter((v) => v.game.playerId === player) : unique(videos);
   }, [videos, player]);
 
   // 이 화면은 목록 칸 안에서만 스크롤한다. 문서까지 함께 스크롤되면 머리글이 밀려 올라간다
@@ -297,6 +296,17 @@ export default function VideoFeed({
       </nav>
     </div>
   );
+}
+
+/** '전체' 목록: 같은 영상이 두 선수 몫으로 오면(같은 경기에 함께 나온 장면) 앞의 것 하나만 둔다 */
+function unique(videos: SlideVideo[]): SlideVideo[] {
+  const seenMedia = new Set<string>();
+  return videos.filter((v) => {
+    const key = mediaKey(v);
+    if (seenMedia.has(key)) return false;
+    seenMedia.add(key);
+    return true;
+  });
 }
 
 function FilterPill({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: string }) {
