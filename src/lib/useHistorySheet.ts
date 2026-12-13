@@ -3,9 +3,42 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 /** 주소 기록 표시가 이 창(stateKey)의 것인가 */
 const marked = (state: unknown, stateKey: string) => (state as Record<string, unknown> | null)?.[stateKey] === true;
 
+/** 지금 주소 기록(history.state). Next가 우리 표시에 자기 상태를 덧붙여 둔다 */
+const currentState = () => window.history.state as Record<string, unknown> | null;
+
+/*
+ * 아래 세 함수는 useHistorySheet보다 먼저 만든 창(성적표 SeasonReportRows·거론 구단 LinkedTeams·경기 달력 GameCalendar)이
+ * 주소 기록을 쓰는 길이다(이슈 #622). 이 창들은 표시에 값(어느 선수·어느 구단)을 담거나 주소(?game=)까지 바꿔서 훅을 그대로 쓰지
+ * 못한다. history.pushState·replaceState는 이 파일 밖에서 부르지 않는다(eslint.config.mjs RESTRICTED.history).
+ */
+
+/**
+ * 창을 열며 기록에 표시(mark)를 남긴다. 창 하나에 기록 하나: 이미 창 기록 위면 바꿔 쓰고, 아니면 하나 쌓는다.
+ * - replace: 창 기록 위인지 따로 정할 때(주소로 바로 들어와 표시 없이 열린 창에서 다른 날로 넘길 때도 쌓지 않는다). 없으면 표시가 있는지로 본다.
+ * - url: 주소도 바꾼다. 이때 바꿔 쓰는 기록은 지금 state를 펼치지 않고 우리 표시만 담은 새 객체로 넘긴다. Next 내부 상태(__NA)가
+ *   든 state를 그대로 넘기면 Next가 바뀐 주소를 모른 채 남아 router.refresh()가 처음 연 주소로 되돌렸다(이슈 #256).
+ */
+export function openSheetEntry(stateKey: string, mark: unknown, options: { url?: string; replace?: boolean } = {}) {
+  const state = currentState();
+  const onEntry = options.replace ?? Boolean(state?.[stateKey]);
+  if (!onEntry) window.history.pushState({ [stateKey]: mark }, "", options.url);
+  else if (options.url !== undefined) window.history.replaceState({ [stateKey]: mark }, "", options.url);
+  else window.history.replaceState({ ...state, [stateKey]: mark }, "");
+}
+
+/** 앱이 화면으로 돌아올 때 부르는 router.refresh()가 지운 표시를 지금 기록에 다시 붙인다(이슈 #256). 주소는 그대로다 */
+export function remarkSheetEntry(stateKey: string, mark: unknown) {
+  window.history.replaceState({ ...currentState(), [stateKey]: mark }, "");
+}
+
+/** 쌓지 않은 기록(주소로 바로 들어와 열린 창)을 닫을 때 주소만 바꾼다(?game= 빼기). 우리 표시도 지운다 */
+export function clearSheetEntry(url: string) {
+  window.history.replaceState({}, "", url);
+}
+
 /**
  * 버튼을 누르면 뜨는 아래 창(내 선수 편집·역대 계약 등)의 열림 상태와 주소 기록. 성적표 창(SeasonReportRows)·거론 구단 창
- * (LinkedTeams)과 같은 방식을 한 곳에 모았다(이슈 #326). 기존 창들은 이번에 고치지 않았다.
+ * (LinkedTeams)과 같은 방식을 한 곳에 모았다(이슈 #326). 그 창들은 위 세 함수로 기록을 쓴다(이슈 #622).
  * - 열 때 history.pushState({[stateKey]: true})로 기록을 하나 쌓아 뒤로 가기(안드로이드 뒤로 버튼 포함)로 닫힌다.
  *   이미 이 표시가 있으면 쌓지 않고 바꿔 쓴다.
  * - 닫기는 내가 쌓은 기록이면 history.back()(popstate가 창을 닫는다), 아니면 바로 닫는다. 닫기 버튼·바깥 누르기·Esc·끌어 닫기가

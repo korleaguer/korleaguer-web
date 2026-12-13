@@ -63,7 +63,7 @@ const TAB_BAR_MSG =
 const DATA_APP_MSG =
   "앱(웹뷰) 안인지는 lib/app.ts(isInApp·isIosApp·useInApp)로, 모양은 globals.css의 in-app·in-ios-app 변형으로 가른다. data-app을 직접 읽지 않는다.";
 const HISTORY_MSG =
-  "창을 열고 닫을 때의 주소 기록은 lib/useHistorySheet.ts로 다룬다. history.pushState·replaceState를 직접 부르면 뒤로 가기·앱 돌아오기(router.refresh) 처리가 어긋난다.";
+  "창을 열고 닫을 때의 주소 기록은 lib/useHistorySheet.ts(훅 또는 openSheetEntry 등)로 다룬다. history.pushState·replaceState를 직접 부르면 뒤로 가기·앱 돌아오기(router.refresh) 처리가 어긋난다.";
 const API_BASE_MSG = "api 주소는 lib/apiUrl.ts의 apiUrl()로 만든다. process.env.API_BASE_URL을 직접 읽으면 기본 주소가 바뀔 때 한 곳만 고쳐진다.";
 const ID_MSG = "선수·기사 번호 검사는 lib/ids.ts의 정규식(PLAYER_ID 등)을 쓴다. 같은 정규식을 복사하지 않는다.";
 
@@ -107,8 +107,6 @@ const RESTRICTED = {
   history: {
     // LoginFinisher는 창이 아니라 로그인 실패 표시(?login=failed)를 주소에서 지운다
     allow: ["src/lib/useHistorySheet.ts", "src/components/LoginFinisher.tsx"],
-    // 훅보다 먼저 만든 창들(useHistorySheet 머리 주석). 훅으로 옮기면 지운다
-    frozen: ["src/components/SeasonReportRows.tsx", "src/components/home/LinkedTeams.tsx", "src/components/player/GameCalendar.tsx"],
     selectors: [
       { selector: "CallExpression[callee.property.name=/^(pushState|replaceState)$/]", message: HISTORY_MSG },
       { selector: "CallExpression[callee.property.value=/^(pushState|replaceState)$/]", message: HISTORY_MSG },
