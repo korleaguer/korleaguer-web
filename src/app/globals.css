@@ -365,6 +365,12 @@
     accent-color: var(--accent);
     caret-color: var(--accent);
     scrollbar-color: color-mix(in oklab, var(--muted) 80%, transparent) var(--background);
+    /*
+     * 화면 아래에 붙은 창(경기·거론 구단·성적표 창 등)이 아래 끝에서 비켜야 할 높이. 브라우저는 홈 표시줄 안전 영역,
+     * 아이폰 앱은 아래 html[data-app="ios"]에서 탭 막대 높이(--app-tab-bar)로 바꾼다. 창마다 두 값을 따로 적지 않게 여기 하나로 둔다
+     * (리뷰에서 되풀이된 지적, eslint.config.mjs가 화면 코드에서 safe-area-inset-bottom을 직접 쓰는 것을 막는다)
+     */
+    --screen-bottom-inset: env(safe-area-inset-bottom);
   }
 
   /*
@@ -404,7 +410,7 @@
   }
   /*
    * 아이폰 앱은 아래 탭 막대와 그 밑 홈 표시줄이 웹 위에 떠 있다. 그 높이(화면 아래 끝부터)는 --app-tab-bar 하나로 쓴다:
-   * 경기 창·거론 구단 창 아래 여백(in-ios-app:), '외 n개 구단' 목록 자리(lib/app.ts iosTabBarHeight가 이 높이를 잰다), 아래 scroll-padding-bottom.
+   * 화면 아래에 붙은 창의 아래 여백(--screen-bottom-inset), '외 n개 구단' 목록 자리(lib/app.ts iosTabBarHeight가 이 높이를 잰다), 아래 scroll-padding-bottom.
    * 앱이 실제 높이를 <html> style에 넣는다(korleaguer-app#55, iPhone 18 Pro 83px). 넣지 않은 옛 앱은 84px.
    * 앱 웹뷰 안에서는 env(safe-area-inset-bottom)이 0이라(시뮬레이터 실측) 84px이 홈 표시줄까지 덮는다(전에 쓰던 '안전 영역 + 84px'과 같은 값).
    * 안전 영역을 더하지 않는다: 더하면 안전 영역이 0이 아닌 곳(사파리에 data-app="ios"를 붙인 시험 페이지 등)에서만 34px이 늘어
@@ -413,6 +419,7 @@
    */
   html[data-app="ios"] {
     --app-tab-bar: 84px;
+    --screen-bottom-inset: var(--app-tab-bar);
     scroll-padding-bottom: var(--app-tab-bar);
   }
 
