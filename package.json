@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 41",
     "api:types": "openapi-typescript openapi/server.json -o src/lib/api-schema.d.ts",
     "api:sync": "curl -fsSL https://raw.githubusercontent.com/korleaguer/korleaguer-server/develop/openapi.json -o openapi/server.json && npm run api:types"
   },

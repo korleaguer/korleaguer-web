@@ -18,11 +18,13 @@ const DEFAULT_SCALE = String.raw`(^|[\s:!])text-(xs|sm|base|lg|[2-9]?xl)($|[\s!]
 // 역할 뒤 /줄간격(text-body/6)은 Tailwind가 굵기·자간을 빼고 만들어 역할이 깨진다. 줄 간격은 leading-*로 바꾼다
 const ROLE_SLASH = String.raw`(^|[\s:!])text-(stat-form|stat-hero|display|title|article-title|stat|score|heading|reading|summary|button|body|label|meta|badge|caption|micro)\x2F`;
 const ROLE_SLASH_MSG = "역할 토큰 뒤에 /줄간격을 붙이면 굵기·자간이 빠진다. 줄 간격은 leading-*로 덮어쓴다.";
-// 아래쪽 여백 클래스(pb-[84px]·bottom-[84px]·scroll-pb-[84px] …)나 calc(… 84px …) 안의 84px. 그래프 폭(w-[84px])은 걸리지 않는다
-const TAB_BAR_PX = String.raw`(^|[\s:!])-?(p[by]?|m[by]?|bottom|inset(-y)?|scroll-[pm][by]?)-\[84px\]|calc\(.*\b84px`;
+// 아래쪽 여백 클래스(pb-[84px]·bottom-[calc(…+84px)]·scroll-pb-[84px] …) 안의 84px. 그래프 폭(w-[84px], w-[calc(100%-84px)])은 걸리지 않는다
+const TAB_BAR_PX = String.raw`(^|[\s:!])-?(p[by]|m[by]|bottom|inset(-y)?|scroll-[pm][by])-\[[^\]\s]*\b84px`;
 const BOTTOM_PROPS = "/^(bottom|paddingBottom|marginBottom|scrollPaddingBottom|scrollMarginBottom)$/";
 // 번호 정규식 /^[1-9]\d{0,9}$/의 앞부분([1-9]\d{0,)
 const ID_REGEX = String.raw`\[1-9\]\\d\{0,`;
+// data-app 속성 이름(data-appear 같은 다른 이름은 빼고)
+const DATA_APP = String.raw`data-app($|[^\w-])`;
 
 
 /*
@@ -96,8 +98,8 @@ const RESTRICTED = {
   dataApp: {
     allow: ["src/lib/app.ts"],
     selectors: [
-      { selector: "Literal[value=/data-app/]", message: DATA_APP_MSG },
-      { selector: "TemplateElement[value.raw=/data-app/]", message: DATA_APP_MSG },
+      { selector: `Literal[value=/${DATA_APP}/]`, message: DATA_APP_MSG },
+      { selector: `TemplateElement[value.raw=/${DATA_APP}/]`, message: DATA_APP_MSG },
       { selector: "JSXAttribute[name.name='data-app']", message: DATA_APP_MSG },
       { selector: "MemberExpression[object.property.name='dataset'][property.name='app']", message: DATA_APP_MSG },
     ],
@@ -107,7 +109,10 @@ const RESTRICTED = {
     allow: ["src/lib/useHistorySheet.ts", "src/components/LoginFinisher.tsx"],
     // 훅보다 먼저 만든 창들(useHistorySheet 머리 주석). 훅으로 옮기면 지운다
     frozen: ["src/components/SeasonReportRows.tsx", "src/components/home/LinkedTeams.tsx", "src/components/player/GameCalendar.tsx"],
-    selectors: [{ selector: "CallExpression[callee.property.name=/^(pushState|replaceState)$/]", message: HISTORY_MSG }],
+    selectors: [
+      { selector: "CallExpression[callee.property.name=/^(pushState|replaceState)$/]", message: HISTORY_MSG },
+      { selector: "CallExpression[callee.property.value=/^(pushState|replaceState)$/]", message: HISTORY_MSG },
+    ],
   },
   apiBase: {
     allow: ["src/lib/apiUrl.ts"],
@@ -127,7 +132,8 @@ const RESTRICTED = {
   },
 };
 
-// no-restricted-syntax는 규칙 하나라 뒤 묶음이 앞 묶음을 통째로 덮는다. 그래서 예외 파일마다 '그 파일에 걸리는 묶음만' 다시 적은 설정을 만든다
+// no-restricted-syntax는 규칙 하나라 뒤 묶음이 앞 묶음을 통째로 덮는다. 그래서 예외 파일마다 '그 파일에 걸리는 묶음만' 다시 적은 설정을 만든다.
+// 예외 목록끼리 같은 파일을 가리키지 않게 한다(글롭 src/app/**/og/** 아래 파일을 다른 묶음에 적으면 뒤 설정이 앞 예외를 지운다)
 const exempt = (group) => [...group.allow, ...(group.frozen ?? [])];
 const selectorsFor = (file) =>
   Object.values(RESTRICTED)
