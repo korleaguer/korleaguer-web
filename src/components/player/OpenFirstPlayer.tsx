@@ -15,6 +15,10 @@ export default function OpenFirstPlayer({ href }: { href: string }) {
   useEffect(() => router.replace(href), [router, href]);
   return (
     <div className="space-y-3">
+      {/* 스크립트를 돌리지 않는 수집기·브라우저는 옮겨 가지 못하니 갈 곳을 링크로 둔다 */}
+      <noscript>
+        <a href={href}>선수 페이지 열기</a>
+      </noscript>
       <PlayerPickerSkeleton />
       <PlayerSkeleton />
     </div>
