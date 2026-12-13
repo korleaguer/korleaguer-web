@@ -3,6 +3,7 @@
 // 앱(웹뷰) 안에서만 보이는 '뒤로' 버튼. 앱에는 브라우저의 뒤로 버튼이 없어서, 탭 첫 화면이 아닌 화면(선수 페이지 등)에 둔다.
 // 일반 브라우저에서는 in-app 변형이 꺼져 있어 보이지 않는다(globals.css의 @custom-variant in-app).
 import { usePathname, useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { appHas, postToApp, useAppFeature } from "@/lib/app";
 
 /**
@@ -10,6 +11,29 @@ import { appHas, postToApp, useAppFeature } from "@/lib/app";
  * 기록(/records)·내 선수(/my)·뉴스(/news)·영상(/videos)은 앱에 따라 다르다(아래).
  */
 const TAB_ROOTS = new Set(["/", "/players"]);
+
+/**
+ * 이 웹뷰가 앱 선수 탭 첫 화면인가. 선수 탭은 /players로 열려 첫 선수 페이지(/players/{id})로 화면 안에서 옮겨 가고, 선수 알약 줄로
+ * 이 화면 안에서 선수를 바꾼다(사용자 12-13 C안). 그래서 /players로 연 웹뷰의 선수 페이지는 탭 첫 화면이라 뒤로 버튼이 없다.
+ * 앱은 다른 경로 링크를 새 화면(새 웹뷰)으로 쌓아서, 쌓인 선수 페이지는 자기 경로로 열린다.
+ * 당겨서 새로고침은 지금 주소(/players/{id})를 다시 받으므로 이 웹뷰의 sessionStorage에 남겨 둔다(웹뷰마다 따로다)
+ */
+const PLAYERS_TAB_KEY = "kl-players-tab";
+const playersTabRoot =
+  typeof window !== "undefined" &&
+  (() => {
+    try {
+      if (window.location.pathname === "/players") window.sessionStorage.setItem(PLAYERS_TAB_KEY, "1");
+      return window.sessionStorage.getItem(PLAYERS_TAB_KEY) === "1";
+    } catch {
+      // 저장소를 못 쓰면(막힌 웹뷰) 처음 연 경로로만 본다
+      return window.location.pathname === "/players";
+    }
+  })();
+
+function subscribeNothing() {
+  return () => {};
+}
 
 /** 돌아갈 기록이 없을 때 갈 곳: 선수 페이지는 선수 목록, 기사 한 건은 뉴스, 선수 이적 소식은 전체 이적 소식, 나머지는 홈 */
 function parentOf(pathname: string): string {
@@ -43,8 +67,11 @@ export default function AppBackButton() {
   const threeTabs = useAppFeature("three-tabs");
   // 영상(/videos)은 영상 탭이 있는 앱(4칸, korleaguer-web#479)에서만 탭 첫 화면이다. 그 전 앱에서는 링크로 쌓아 여는 하위 화면이다
   const videosTab = useAppFeature("videos-tab");
+  // 서버 그리기와 이어받기에서는 false(서버는 모른다), 이어받은 뒤 이 웹뷰 값으로 고쳐 그린다
+  const inPlayersTab = useSyncExternalStore(subscribeNothing, () => playersTabRoot, () => false);
   if (
     TAB_ROOTS.has(pathname) ||
+    (inPlayersTab && pathname.startsWith("/players/")) ||
     (pathname === "/news" && newsTab) ||
     (pathname === "/videos" && videosTab) ||
     (pathname === "/records" && recordsTab && !threeTabs) ||
