@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { getHome, getPlayers } from "@/lib/api";
 import { readMyPlayers } from "@/lib/myPlayers";
 import { orderPlayers } from "@/lib/playerOrder";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
+import { PlayerPickerSkeleton, PlayerSkeleton } from "@/components/PageSkeleton";
+import OpenFirstPlayer from "@/components/player/OpenFirstPlayer";
 import StateNotice from "@/components/StateNotice";
 import { shareMeta, SITE_NAME } from "@/lib/share";
 
@@ -17,23 +19,35 @@ export const metadata: Metadata = {
   ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/players"),
 };
 
-// 뼈대를 먼저 보내지 않고 응답을 다 정한 뒤 보낸다(Cache Components의 '막는 화면'). 보낼 곳만 정하는 화면이라 그려 둘 뼈대가 없고,
-// 그래야 브라우저가 처음 열 때도 HTTP 리디렉트로 바로 간다(뼈대를 흘려보낸 뒤면 화면 안 스크립트로 옮겨 간다)
-export const instant = false;
-
 /**
  * 선수 탭(사용자 12-13 C안 '선수 페이지 바로'). 목록을 그리지 않고 첫 선수의 선수 페이지로 보낸다: 이 기기의 내 선수 1번, 없으면 홈
  * 성적표와 같은 순서의 첫 선수(lib/playerOrder). 다른 선수는 선수 페이지 맨 위 선수 알약 줄로 넘긴다.
  * 예전 1년 연표 목록은 홈 성적표와 같은 6명 목록이 두 번이었고, 선수 페이지까지 두 번 눌러야 했다
  */
-export default async function PlayersPage() {
+export default function PlayersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-3">
+          <PlayerPickerSkeleton />
+          <PlayerSkeleton />
+        </div>
+      }
+    >
+      <FirstPlayer />
+    </Suspense>
+  );
+}
+
+/** 보낼 선수를 정해 그 선수 페이지로 옮겨 간다(OpenFirstPlayer). 선수가 없거나 목록을 못 받으면 안내를 그린다 */
+async function FirstPlayer() {
   const [playersResult, myIds] = await Promise.all([getPlayers(), readMyPlayers()]);
   if (playersResult.ok && playersResult.data.length > 0) {
     const players = playersResult.data;
     const mine = myIds.find((id) => players.some((p) => p.id === id));
     // 내 선수가 있으면 홈 응답을 기다리지 않는다. 홈 응답을 못 받으면 선수 목록(api) 순서의 첫 선수
     const first = mine ?? orderPlayers(players, myIds, await getHome().then((r) => (r.ok ? r.data : null)))[0].id;
-    redirect(`/players/${first}`);
+    return <OpenFirstPlayer href={`/players/${first}`} />;
   }
   return (
     <div className="space-y-4">
