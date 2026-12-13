@@ -65,6 +65,37 @@ export default function PillNav({ items, label, className = "", itemClass, idleC
     return () => observer.disconnect();
   }, [active]);
 
+  // 칸이 nav보다 넓어 옆으로 밀어 보는 경우(큰 글씨의 머리글 메뉴, 이슈 #608): 오른쪽에 더 볼 칸이 남았으면 data-more를 붙여
+  // 끝을 흐리게 하고(className 쪽 스타일), 고른 칸이 가려져 있으면 보이는 곳까지 민다. 다 들어가면 아무 일도 하지 않는다
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const check = () => setMore(nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1);
+    // 글씨가 커져 처음 넘칠 때(nav 크기가 바뀔 때)도 고른 칸을 보이게 한다. 이미 넘치던 중이면 손으로 밀어 둔 자리를 두고 밀지 않는다
+    let overflowing = false;
+    const reveal = () => {
+      const el = active >= 0 ? itemRefs.current[active] : null;
+      const now = nav.scrollWidth > nav.clientWidth + 1;
+      const first = now && !overflowing;
+      overflowing = now;
+      if (el && first) {
+        const left = el.offsetLeft;
+        const right = left + el.offsetWidth;
+        if (left < nav.scrollLeft || right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 16;
+      }
+      check();
+    };
+    reveal();
+    nav.addEventListener("scroll", check, { passive: true });
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    return () => {
+      nav.removeEventListener("scroll", check);
+      observer.disconnect();
+    };
+  }, [active]);
+
   // 첫 자리를 잡은 다음 프레임부터 움직임을 켠다(처음 그릴 때 왼쪽 끝에서 미끄러져 오지 않게)
   useLayoutEffect(() => {
     if (!rect || ready) return;
@@ -73,7 +104,7 @@ export default function PillNav({ items, label, className = "", itemClass, idleC
   }, [rect, ready]);
 
   return (
-    <nav ref={navRef} aria-label={label} className={`relative flex ${className}`}>
+    <nav ref={navRef} aria-label={label} data-more={more ? "" : undefined} className={`relative flex ${className}`}>
       {rect && (
         <span
           aria-hidden
