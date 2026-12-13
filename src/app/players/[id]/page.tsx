@@ -10,7 +10,7 @@ import { pickRankRows } from "@/lib/koreanRank";
 import { readMyPlayers } from "@/lib/myPlayers";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import DataBanners from "@/components/DataBanners";
-import { PlayerSkeleton } from "@/components/PageSkeleton";
+import { PlayerPickerSkeleton, PlayerSkeleton } from "@/components/PageSkeleton";
 import NotFoundNotice from "@/components/NotFoundNotice";
 import InfoTip from "@/components/InfoTip";
 import CompareEntry from "@/components/compare/CompareEntry";
@@ -23,6 +23,7 @@ import LeaguePosition, { positionSummary } from "@/components/player/LeaguePosit
 import PlayerHeader from "@/components/player/PlayerHeader";
 import PlayerMoveCard from "@/components/player/PlayerMoveCard";
 import PlayerNews from "@/components/player/PlayerNews";
+import PlayerPicker from "@/components/player/PlayerPicker";
 import PlayerVideos from "@/components/player/PlayerVideos";
 import RosterMoves from "@/components/player/RosterMoves";
 import SeasonSummary from "@/components/player/SeasonSummary";
@@ -76,9 +77,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default function PlayerPage({ params }: Props) {
   return (
-    <PageSuspense fallback={<PlayerSkeleton />}>
-      <PlayerContent params={params} />
-    </PageSuspense>
+    <div className="space-y-3">
+      {/* 맨 위 선수 알약 줄(선수 탭이 이 화면을 바로 연다, 사용자 12-13 C안). 본문을 기다리지 않고 따로 그린다 */}
+      <Suspense fallback={<PlayerPickerSkeleton />}>
+        <PlayerPicker params={params} />
+      </Suspense>
+      <PageSuspense fallback={<PlayerSkeleton />}>
+        <PlayerContent params={params} />
+      </PageSuspense>
+    </div>
   );
 }
 

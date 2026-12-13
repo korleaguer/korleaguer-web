@@ -124,20 +124,6 @@ export type Level = S["SeasonReport"]["level"];
 /** 선수 이동 기록 한 줄(콜업, 마이너 강등, 부상자 명단 등) */
 export type RosterMove = S["MoveEntry"];
 
-/** 이동 연표 띠 구간 종류: 메이저 · 마이너 · 부상(재활 경기만 뛰었거나 경기 없이 부상자 명단) · 팀 없음(방출·FA) */
-export type TimelineKind = S["TimelineSegment"]["kind"];
-
-/** 띠 한 구간(양 끝 날짜 포함). 같은 종류가 이어지면 서버가 합쳐 준다 */
-export type TimelineSegment = S["TimelineSegment"];
-
-/** 그 시즌 선수 숫자(경기 수·wRC+·타율, 투수는 ERA+·평균자책점). 보이는 단계(level)의 합계 */
-export type TimelineStat = S["PlayerTimelineResponseStat"];
-
-export type TimelinePlayer = S["PlayerTimelineResponsePlayerTimeline"];
-
-/** GET /api/players/timeline?season=: 선수 탭 '어디서 뛰었나' 연표 */
-export type Timeline = S["PlayerTimelineResponse"];
-
 export type PlayerDetail = S["PlayerPageResponsePlayerInfo"];
 
 /** 과거 소속팀 시절 사진 한 장(그 팀 마지막 시즌 KBO 공식 사진, 우리가 호스팅하는 주소) */
@@ -574,13 +560,6 @@ async function homeFromApi() {
   return result;
 }
 
-async function timelineFromApi(season: number) {
-  "use cache";
-  const result = await requestApi<Timeline>(`/api/players/timeline${season > 0 ? `?season=${season}` : ""}`);
-  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
-  return result;
-}
-
 async function playersFromApi() {
   "use cache";
   const result = await requestApi("/api/players", normalizePlayers);
@@ -706,12 +685,6 @@ export async function getTeamAbbrById(): Promise<Record<number, string | null>> 
   // 이 표는 사진 원 바탕색에만 쓴다. 사진 속 유니폼 팀(photoTeamAbbr)을 먼저, 없으면 지금 팀
   return result.ok ? Object.fromEntries(result.data.map((p) => [p.id, p.photoTeamAbbr ?? p.teamAbbr])) : {};
 }
-
-/** GET /api/players/timeline: 선수 탭 연표. season 0이면 서버가 지금 시즌을 고른다 */
-export const getTimeline = cache(async (season: number = 0) => {
-  await connection();
-  return timelineFromApi(season);
-});
 
 export const getPlayer = cache(async (id: number) => {
   await connection();
