@@ -72,10 +72,14 @@ export default function PillNav({ items, label, className = "", itemClass, idleC
     const nav = navRef.current;
     if (!nav) return;
     const check = () => setMore(nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1);
-    // 글씨가 커져 처음 넘칠 때(nav 크기가 바뀔 때)도 고른 칸을 보이게 한다
+    // 글씨가 커져 처음 넘칠 때(nav 크기가 바뀔 때)도 고른 칸을 보이게 한다. 이미 넘치던 중이면 손으로 밀어 둔 자리를 두고 밀지 않는다
+    let overflowing = false;
     const reveal = () => {
       const el = active >= 0 ? itemRefs.current[active] : null;
-      if (el && nav.scrollWidth > nav.clientWidth + 1) {
+      const now = nav.scrollWidth > nav.clientWidth + 1;
+      const first = now && !overflowing;
+      overflowing = now;
+      if (el && first) {
         const left = el.offsetLeft;
         const right = left + el.offsetWidth;
         if (left < nav.scrollLeft || right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 16;
