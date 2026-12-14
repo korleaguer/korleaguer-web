@@ -77,7 +77,7 @@ function floorRank(key: FloorKey): number {
 }
 
 /** 층으로 묶는다. 층 안은 별 준 선수 먼저, 그다음 명단 순 */
-export function buildFloors(players: MyPlayer[], mine: readonly number[]): Floor[] {
+function buildFloors(players: MyPlayer[], mine: readonly number[]): Floor[] {
   const floors = new Map<FloorKey, Floor>();
   for (const entry of players) {
     const { key, title, tone } = floorOf(entry);
@@ -96,7 +96,7 @@ export function buildFloors(players: MyPlayer[], mine: readonly number[]): Floor
  * 보여 줄 경기는 7일 안의 마지막 경기라, 날짜를 보지 않으면 며칠 전 맞대결도 '오늘 맞대결'로 맨 위에 떴다
  * (전수조사 L291, 11-16 결정 '맞대결은 그날만'). today를 모르면 오늘인지 말할 수 없어 띄우지 않는다
  */
-export function findDerby(players: MyPlayer[], today: string | null): [GameLine, GameLine] | null {
+function findDerby(players: MyPlayer[], today: string | null): [GameLine, GameLine] | null {
   if (!today) return null;
   const byGame = new Map<number, GameLine[]>();
   for (const entry of players) {

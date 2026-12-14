@@ -2,7 +2,7 @@
 import type { CompareLine } from "@/lib/api";
 
 /** 이보다 타석이 적으면 '참고용'이고, 한쪽이라도 그러면 어느 숫자도 파랑으로 칠하지 않는다(선수 페이지 시즌 성적의 참고용 문턱과 같다) */
-export const COMPARE_MIN_PA = 100;
+const COMPARE_MIN_PA = 100;
 /** 경기 수가 이 배수 넘게 다르면 쌓이는 기록(홈런·타점·도루)은 칠하지 않는다(143경기 대 43경기는 견줄 수 없다) */
 const GAMES_FAR = 1.5;
 

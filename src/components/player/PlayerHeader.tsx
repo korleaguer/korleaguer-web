@@ -95,7 +95,6 @@ export default function PlayerHeader({ player, isMine }: { player: PlayerDetail;
  * 알약으로 줄 맨 앞에 남긴다('[FA] 전 애틀랜타 · 유격수 · 만 31세'). 글자색은 예전 알약 글자와 같은 neutral-pill-fg라
  * 아래 흐린 선수 정보 줄(PlayerFacts)보다 한 단계 진하다. 값이 없는 항목은 빼고, 하나도 없으면 그리지 않는다.
  * 항목은 쪼개지 않고 좁으면 항목 사이에서 줄을 바꾼다(마이너 팀 이름은 길어서 '마이너'와 따로 둔다: 'Indianapolis Indians').
- * 선수 목록 카드는 카드 전체가 링크라 알약(InfoChips) 그대로다.
  */
 function PlayerBasics({ player, className }: { player: PlayerDetail; className: string }) {
   // 드문 상태 알약을 그릴지는 LevelChip과 같은 조건(국내 복귀 팀 이름이 있거나 FA)으로 정한다

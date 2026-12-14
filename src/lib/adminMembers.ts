@@ -3,7 +3,7 @@
 import { callWithSession } from "./account";
 import type { components } from "./api-schema";
 
-export type AdminMembers = components["schemas"]["AdminMembers"];
+type AdminMembers = components["schemas"]["AdminMembers"];
 export type AdminMember = components["schemas"]["AdminMembersMember"];
 export type AdminMemberDetail = components["schemas"]["AdminMembersDetail"];
 export type MemberRole = AdminMember["role"];

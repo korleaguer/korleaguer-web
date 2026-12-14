@@ -13,7 +13,7 @@ const VISIT_GAP_SECONDS = 30 * 60;
 /** 한 방문의 기준은 이보다 오래 머물지 않는다: 하루. 30분 안쪽으로 계속 드나들면 새 방문이 시작되지 않아 기준이 며칠 전에 남았다 */
 const VISIT_MAX_SECONDS = 24 * 60 * 60;
 
-export interface Visit {
+interface Visit {
   /** 이번 방문의 기준(유닉스 초). 이 뒤에 나온 기사가 새 기사다 */
   base: number;
   /** 이번 방문에서 마지막으로 화면을 연 때(유닉스 초) */

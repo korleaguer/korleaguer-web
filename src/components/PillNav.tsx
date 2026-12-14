@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/app";
 import LoadingDots from "./LoadingDots";
 
-export interface PillItem {
+interface PillItem {
   href: string;
   label: string;
   /** "page": 지금 이 화면, "true": 이 칸 아래 화면, 그 외 undefined */

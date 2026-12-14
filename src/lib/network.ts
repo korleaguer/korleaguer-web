@@ -14,7 +14,7 @@ export type PreloadAmount = "full" | "first" | "none";
  * 앱(korleaguer-app)이 회선이 바뀔 때마다 window.KORLeaguerApp.network를 고치고 보내는 이벤트.
  * 값은 "wifi" | "cellular" | "other"이고, 앱 저장소 src/lib/site.ts(networkScript)와 같아야 한다. 옛 앱은 값을 넣지 않는다
  */
-export const APP_NETWORK_EVENT = "korleaguer:network";
+const APP_NETWORK_EVENT = "korleaguer:network";
 
 /** 브라우저가 알려 주는 회선 정보(Network Information API). 크롬·안드로이드에만 있고 사파리에는 없다 */
 type Connection = EventTarget & { type?: string; saveData?: boolean };
@@ -34,7 +34,7 @@ function appNetwork(): string | undefined {
  * 회선 종류는 앱이 알려 준 값을 먼저 보고, 없으면 브라우저 값(크롬·안드로이드)을 본다. 아이폰 사파리처럼 둘 다 없으면
  * 손가락으로 누르는 기기(휴대폰·태블릿)는 모바일 데이터일 수 있어 첫 조각만, PC는 끝까지 받는다
  */
-export function preloadAmount(): PreloadAmount {
+function preloadAmount(): PreloadAmount {
   const conn = connection();
   if (conn?.saveData) return "none";
   const type = appNetwork() ?? conn?.type;
