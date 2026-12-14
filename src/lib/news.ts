@@ -1,7 +1,7 @@
 // 관련 기사를 화면에 맞게 고르고 다듬는 함수들(서버·브라우저 어디서나 쓴다).
 
 /** 기사 페이지는 요약이 없을 때 앞부분을 이 글자 수 안에서 문장이 끝나는 곳까지 보인다(피드가 주는 200자 안팎을 거의 다) */
-export const LEAD_CHARS = 300;
+const LEAD_CHARS = 300;
 
 /** 여는·닫는 따옴표 짝이 맞는지(“” 수가 같고 " 수가 짝수) */
 function balancedQuotes(s: string): boolean {

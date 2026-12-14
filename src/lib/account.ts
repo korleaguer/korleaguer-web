@@ -16,7 +16,7 @@ export { SESSION_COOKIE };
  * - in: 로그인했다. ids는 계정에 저장한 내 선수(화면 순서)
  * - error: 로그인했을 수도 있는데 api에 닿지 못했거나 api가 실패했다
  */
-export type AccountPlayers = { state: "out" } | { state: "in"; ids: number[] } | { state: "error" };
+type AccountPlayers = { state: "out" } | { state: "in"; ids: number[] } | { state: "error" };
 
 const TIMEOUT_MS = 5000;
 
@@ -77,7 +77,7 @@ export type Provider = components["schemas"]["MeResponse"]["provider"];
  * 지금 로그인 상태. error는 로그인했을 수도 있는데 api에 닿지 못했거나 api가 실패한 것.
  * admin은 관리자 계정인지(korleaguer-server#526). 관리자 화면(/admin)을 보일지 정한다. api가 관리자 주소를 따로 다시 막는다
  */
-export type Account = { state: "out" } | { state: "in"; provider: Provider; admin: boolean } | { state: "error" };
+type Account = { state: "out" } | { state: "in"; provider: Provider; admin: boolean } | { state: "error" };
 
 /** 로그인 상태를 묻는다. 한 요청 안에서는 한 번만 묻는다(머리글과 화면이 같이 부른다) */
 export const readAccount = cache(async (): Promise<Account> => {

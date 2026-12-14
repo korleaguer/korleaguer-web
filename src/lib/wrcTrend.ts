@@ -18,7 +18,7 @@ const WOBA_SCALE = 1.242;
 const RUNS_PER_PA = 0.117;
 
 /** 누적 타석이 이보다 적은 앞쪽 경기는 그리지 않는다(몇 타석 만에 300, 0을 오가는 흔들림) */
-export const TREND_MIN_PA = 50;
+const TREND_MIN_PA = 50;
 
 /**
  * 경기(최신부터)를 누적 wRC+ 점(오래된 것부터)으로. 마지막 점은 seasonWrc(MLB 공식 값)와 같게 전체를 옮긴다.
@@ -70,7 +70,7 @@ export function buildWrcTrend(games: GameLine[], seasonWrc: number, regularGames
 }
 
 /** 이웃한 두 점의 날짜가 이만큼(일)을 넘게 벌어지면 선을 끊는다(정규시즌 안의 한 달 넘는 공백: 부상·마이너) */
-export const TREND_GAP_DAYS = 30;
+const TREND_GAP_DAYS = 30;
 
 /** 선이 끊긴 곳: index 점이 끊긴 뒤 첫 점이다. 이유는 이동 기록으로 알 수 있을 때만 */
 export interface TrendGap {

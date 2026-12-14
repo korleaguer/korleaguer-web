@@ -13,7 +13,7 @@ export type IngestRun = NonNullable<AdminDashboard["ingest"]["latest"]>;
  * - denied: 로그인하지 않았거나(401) 관리자가 아니다(403). 화면은 없는 주소처럼 보인다
  * - error: api에 닿지 못했거나 api가 실패했다
  */
-export type DashboardResult = { state: "ok"; dashboard: AdminDashboard } | { state: "denied" } | { state: "error" };
+type DashboardResult = { state: "ok"; dashboard: AdminDashboard } | { state: "denied" } | { state: "error" };
 
 export async function readAdminDashboard(): Promise<DashboardResult> {
   const path = "/api/admin/dashboard";

@@ -8,7 +8,7 @@ export interface Stat {
 }
 
 /** 시즌 기록 한 묶음과 그 단계("메이저", "트리플A", 여러 단계면 "마이너") */
-export interface LevelSeason<T> {
+interface LevelSeason<T> {
   line: T;
   levelKo: string;
 }

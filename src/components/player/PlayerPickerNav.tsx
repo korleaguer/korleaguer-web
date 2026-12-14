@@ -7,7 +7,7 @@ import PlayerAvatar from "@/components/PlayerAvatar";
 import StarIcon from "@/components/StarIcon";
 import Chip from "@/components/PickerChip";
 
-export interface PickerPlayer {
+interface PickerPlayer {
   id: number;
   nameKo: string;
   photoUrl: string | null;

@@ -3,7 +3,7 @@
 import { getNewsList, type NewsListItem } from "@/lib/api";
 import { NEWS_QUERY_MAX } from "@/lib/news";
 
-export type MoreNews = { ok: true; items: NewsListItem[]; next: string | null } | { ok: false };
+type MoreNews = { ok: true; items: NewsListItem[]; next: string | null } | { ok: false };
 
 /**
  * 뉴스 탭 '기사 더 보기': 다음 쪽 기사. player는 지금 거른 선수(전체면 null), before는 앞 쪽의 next, q는 지금 검색어.

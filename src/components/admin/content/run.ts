@@ -3,7 +3,7 @@ import { callAction } from "@/lib/callAction";
 import type { Read } from "@/lib/adminContentShared";
 
 /** 성공이면 값, 실패면 화면에 보일 한 줄 */
-export type Ran<T> = { ok: true; data: T } | { ok: false; message: string; notFound?: boolean };
+type Ran<T> = { ok: true; data: T } | { ok: false; message: string; notFound?: boolean };
 
 export async function run<T>(action: () => Promise<Read<T>>): Promise<Ran<T>> {
   const called = await callAction(action);

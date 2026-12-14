@@ -31,13 +31,6 @@ export type BuzzStat = NonNullable<S["GameBuzz"]["stat"]>;
 /** 선수 × 경기 한 줄 */
 export type GameLine = S["GameLine"];
 
-export type Lineup = NonNullable<S["GameLine"]["lineup"]>;
-export type SeasonType = NonNullable<S["GameLine"]["seasonType"]>;
-
-export type GameBatting = S["GameBatting"];
-
-export type GamePitching = S["GamePitching"];
-
 export type HitterSeason = S["HitterSeason"];
 
 export type PitcherSeason = S["PitcherSeason"];
@@ -54,8 +47,6 @@ export type HomeResponse = S["HomeResponse"];
 /** 포스팅 선수 상태: 협상 시작 전·협상 중·계약·결렬·마감 지남(결과 확인 중) */
 export type PostingStatus = S["PostingSummaryPlayer"]["status"];
 
-export type PostingDeal = S["PostingSummaryDeal"];
-
 export type NewsHeadline = S["PostingSummaryHeadline"];
 
 /** GET /api/news/{id}: 우리 기사 페이지 한 건. 원문은 url(언론사)에 있고, 우리는 제목·대표 사진·요약과 출처만 보여 준다 */
@@ -68,7 +59,7 @@ export type NewsListPlayer = S["NewsListResponseSubject"];
 export type NewsListItem = S["NewsListResponseItem"];
 
 /** GET /api/news: 뉴스 탭 한 쪽 */
-export type NewsList = S["NewsListResponse"];
+type NewsList = S["NewsListResponse"];
 
 export type NewsTopic = S["NewsTopic"];
 
@@ -117,25 +108,12 @@ export type SeasonMonth = S["SeasonReportMonth"];
 export type PlayerSummary = S["PlayerSummary"];
 
 /** GET /api/players: 선수 목록(id 순)을 players에 담은 응답 */
-export type PlayersResponse = S["PlayersResponse"];
-
-export type Level = S["SeasonReport"]["level"];
+type PlayersResponse = S["PlayersResponse"];
 
 /** 선수 이동 기록 한 줄(콜업, 마이너 강등, 부상자 명단 등) */
 export type RosterMove = S["MoveEntry"];
 
 export type PlayerDetail = S["PlayerPageResponsePlayerInfo"];
-
-/** 과거 소속팀 시절 사진 한 장(그 팀 마지막 시즌 KBO 공식 사진, 우리가 호스팅하는 주소) */
-export type CareerPhoto = S["PastTeamPhoto"];
-
-/**
- * 선수 화면 'MLB 타자(투수) 중에서'의 백분위(1~99, 높을수록 좋다): 같은 시즌 MLB 선수(타자 100타석·투수 30이닝 이상) 중
- * 이 선수보다 값이 나쁜 비율. 견줄 선수가 아직 없거나(시즌 초) 이 선수의 그 값이 없으면 null
- */
-export type HitterPercentiles = S["PlayerSaberHitterPercentiles"];
-
-export type PitcherPercentiles = S["PlayerSaberPitcherPercentiles"];
 
 /**
  * GET /api/players/{id}의 saber(korleaguer-server#133): 지금 시즌 MLB 공식 세이버 지표와 MLB 선수 중 위치(백분위).
@@ -169,7 +147,7 @@ export type GameHighlight = S["GameDetailGameHighlight"];
  * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 시즌 한국인 선수가 나온 메이저 경기의 하이라이트, 최신 경기부터.
  * 영상마다 그 선수의 경기 한 줄 기록이 붙는다. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
  */
-export type VideosResponse = S["VideosResponse"];
+type VideosResponse = S["VideosResponse"];
 export type VideoItem = S["VideosResponseVideo"];
 
 /** 내 선수 카드의 기간 합계(타자). avg는 타수가 없으면 null */
@@ -214,7 +192,7 @@ export type LevelTotals = S["LevelTotals"];
 export type SeasonTotals = S["MyPlayersResponseSeasonTotals"];
 
 /** GET /api/my?ids=1,2&days=7 */
-export type MyPlayersResponse = S["MyPlayersResponse"];
+type MyPlayersResponse = S["MyPlayersResponse"];
 
 // ---- 응답 다듬기 ----
 // 응답 모양은 서버 명세가 보장한다(타입이 곧 명세다). 여기서는 표시·보안 규칙만 적용한다:
@@ -485,10 +463,6 @@ function normalizeMy(raw: MyPlayersResponse): MyPlayersResponse {
 /** 한국인 메이저리거 역대 기록(GET /api/records, 기록 화면). 모두 MLB 정규시즌 기록 */
 export type RecordsResponse = S["RecordsResponse"];
 
-export type RecordGroup = S["RecordCategory"]["group"];
-
-export type RecordCategory = S["RecordCategory"];
-
 export type RecordLeader = S["RecordLeader"];
 
 export type RecordNext = S["RecordNext"];
@@ -501,18 +475,18 @@ export type RecordBest = S["RecordBest"];
 export type SamePair = S["SameGamesResponsePair"];
 
 /** GET /api/players/{id}/same-games: 그 시즌 메이저 경기 중 다른 우리 선수와 같이 나온 경기. 많이 만난 순 */
-export type SameGamesResponse = S["SameGamesResponse"];
+type SameGamesResponse = S["SameGamesResponse"];
 
 /** 두 선수 비교의 타자 한 줄(GET /api/players/{id}/compare). 숫자는 그 시즌 메이저 정규시즌 것이다 */
 export type CompareLine = S["CompareResponseLine"];
 
 /** GET /api/players/{id}/compare: 이 선수(me)와 견줄 수 있는 다른 우리 타자(others, 타석 많은 순). 투수·메이저 타석 없음이면 me가 null */
-export type CompareResponse = S["CompareResponse"];
+type CompareResponse = S["CompareResponse"];
 
 /** 호출 실패 이유. 화면은 이 값을 보고 안내 문구를 고른다. */
 export type ApiFailure = "unreachable" | "notFound" | "badResponse";
 
-export type ApiResult<T> =
+type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; failure: ApiFailure };
 

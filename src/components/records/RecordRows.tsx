@@ -122,7 +122,7 @@ export function NextRow({ next, teamAbbr = null }: { next: RecordNext; teamAbbr?
 }
 
 /** 넘은 기록: 선수·기록마다 한 줄로 묶는다(이정후 안타: 최희섭 220 · 강정호 233) */
-export interface PassedGroup {
+interface PassedGroup {
   key: string;
   first: RecordPassed;
   items: RecordPassed[];

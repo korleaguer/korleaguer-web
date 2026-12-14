@@ -1,7 +1,7 @@
 import type { RecordNext } from "@/lib/api";
 
 /** 선수 페이지 '한국인 통산 기록' 칸에 보이는 줄 수 */
-export const RANK_ROWS = 3;
+const RANK_ROWS = 3;
 
 /** 등수가 같을 때 종목 순서(api의 종목 키). 목록에 없는 종목은 맨 뒤 */
 const CATEGORY_ORDER = ["hits", "homeRuns", "rbi", "games", "stolenBases"];
