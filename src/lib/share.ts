@@ -36,7 +36,7 @@ export function ogImageMetadata(alt: string) {
 }
 
 /** 공유 그림 하나: 주소(사이트 안 경로나 바깥 절대 주소)와 설명. 크기·종류를 주지 않으면 우리가 그린 1200×630 PNG다 */
-type ShareImage = { url: string; alt: string; width?: number; height?: number; type?: string };
+export type ShareImage = { url: string; alt: string; width?: number; height?: number; type?: string };
 
 /** 선수 공유 그림과 그 대체 글이 읽는 선수 응답(GET /api/players/{id})의 부분 */
 type PlayerShareData = Pick<PlayerResponse, "season" | "player" | "hitting" | "pitching" | "minorHitting" | "minorPitching">;

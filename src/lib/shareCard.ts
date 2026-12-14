@@ -3,7 +3,7 @@ import { pickRankRows } from "@/lib/koreanRank";
 import { formatUsd } from "@/lib/posting";
 
 /** 순위 카드 한 줄 */
-interface ShareCardRow {
+export interface ShareCardRow {
   rank: number;
   name: string;
   /** 단위 없이 값만('1,671', '1억 1,300만') */
@@ -21,7 +21,7 @@ interface ShareCardRow {
  * - rank: 한국인 메이저리거 통산 순위 틀. 종목은 선수 페이지 '한국인 통산 기록' 첫 줄과 같다(lib/koreanRank.ts)
  * - posting: 포스팅 계약 순위 틀(보장액 순). 통산 순위 종목이 없는 선수(투수 등)가 포스팅으로 계약한 적이 있을 때
  */
-interface ShareCard {
+export interface ShareCard {
   kind: "rank" | "posting";
   /** 맨 위 작은 이름표('한국인 메이저리거 통산 안타') */
   title: string;
@@ -54,7 +54,7 @@ interface Entry {
  * 줄 여섯 개를 고른다. 선수가 6위 안이면 맨 위부터, 아니면 1위 + 선수 주변 다섯 줄(등수가 이어지지 않아도 등수를 그대로 적는다).
  * 막대는 1위가 둘째 줄의 1.6배보다 크면 줄여서(끊김 표시) 나머지 막대가 짧아지지 않게 한다
  */
-function windowRows(entries: Entry[]): ShareCardRow[] | null {
+export function windowRows(entries: Entry[]): ShareCardRow[] | null {
   const at = entries.findIndex((e) => e.me);
   if (at < 0) return null;
   let picked: Entry[];
