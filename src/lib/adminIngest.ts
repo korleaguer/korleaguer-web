@@ -4,14 +4,14 @@ import { callWithSession } from "./account";
 import type { components } from "./api-schema";
 
 type Schemas = components["schemas"];
-export type IngestRuns = Schemas["AdminIngestRuns"];
+type IngestRuns = Schemas["AdminIngestRuns"];
 export type IngestRunRow = Schemas["AdminIngestRun"];
 export type AdminPhoto = Schemas["AdminIngestPhoto"];
 export type MlbAskRow = Schemas["AdminIngestMlbAsk"];
 export type ServerInfo = Schemas["AdminIngestServer"];
 
 /** 읽은 결과. denied: 로그인하지 않았거나(401) 관리자가 아니다(403). error: api에 닿지 못했거나 api가 실패했다 */
-export type AdminRead<T> = { state: "ok"; value: T } | { state: "denied" } | { state: "error" };
+type AdminRead<T> = { state: "ok"; value: T } | { state: "denied" } | { state: "error" };
 
 async function read<T>(path: string): Promise<AdminRead<T>> {
   const res = await callWithSession(path);

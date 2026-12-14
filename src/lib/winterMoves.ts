@@ -4,7 +4,7 @@ import type { MoveKind, WinterMoves, WinterMoveStory } from "@/lib/api";
  * 화면이 이름과 점 색을 아는 종류: 서버 명세의 종류 + 서버가 곧 더할 '방출설'(RELEASE_RUMOR, 이슈 #569).
  * 명세에 오르기 전에 웹이 먼저 나가야 서버 배포 직후에도 이름표가 비지 않는다. 명세에 오른 뒤에도 이 타입은 그대로 맞다
  */
-export type KnownMoveKind = MoveKind | "RELEASE_RUMOR";
+type KnownMoveKind = MoveKind | "RELEASE_RUMOR";
 
 /** 이적 소식 종류 이름. 서버가 기사마다 AI로 고른다(korleaguer-server#504) */
 export const MOVE_LABEL: Record<KnownMoveKind, string> = {

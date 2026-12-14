@@ -5,7 +5,7 @@
 const SAME_FROM = 95;
 const SAME_TO = 105;
 
-export type LeagueTone = "up" | "same" | "down";
+type LeagueTone = "up" | "same" | "down";
 
 export interface LeagueWords {
   tone: LeagueTone;

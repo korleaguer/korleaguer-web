@@ -4,7 +4,7 @@ import type { GameLine, MyPlayer, SamePair } from "@/lib/api";
 import { kstDayKey } from "@/lib/format";
 
 /** 이번 주에 이만큼은 쳐야 카드에 선다(2026 실데이터: 둘 이상이 채운 주가 28주 중 17주) */
-export const WEEK_MIN_PA = 10;
+const WEEK_MIN_PA = 10;
 
 /** 한 타자의 이번 주 메이저 정규시즌 합계 */
 export interface WeekHitter {

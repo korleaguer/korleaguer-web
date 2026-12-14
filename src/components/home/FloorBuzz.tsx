@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { GameBuzz, MyPlayer } from "@/lib/api";
 import Celebrate from "@/components/Celebrate";
 
-export interface FloorBuzzItem {
+interface FloorBuzzItem {
   buzz: GameBuzz;
   nameKo: string;
 }

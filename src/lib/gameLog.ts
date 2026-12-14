@@ -16,7 +16,7 @@ export function lineOf(entry: LogGame): GameLine {
  * 마이너 경기를 메이저 줄 모양(GameLine)으로. 경기 한 줄 부품(GameRow)과 배지(Highlights)를 그대로 쓰려고 맞춘다.
  * 마이너는 끝난 경기만 오고, 선발·교체 여부는 모른다.
  */
-export function minorAsLine(m: MinorGameLine, base: Pick<GameLine, "playerId" | "nameKo" | "role" | "photoUrl">): GameLine {
+function minorAsLine(m: MinorGameLine, base: Pick<GameLine, "playerId" | "nameKo" | "role" | "photoUrl">): GameLine {
   return {
     ...base,
     gameId: m.gamePk,
@@ -129,7 +129,7 @@ export interface CalendarDay {
 }
 
 /** 달 하나: 달 칸과 달력 머리에 쓴다 */
-export interface CalendarMonth {
+interface CalendarMonth {
   /** "2026-09" */
   key: string;
   year: number;
@@ -140,7 +140,7 @@ export interface CalendarMonth {
   defaultDay: string | null;
 }
 
-export interface GameCalendarData {
+interface GameCalendarData {
   /** 첫 경기 달부터 마지막 경기 달까지 빠짐없이(경기 없는 달도 넣는다) */
   months: CalendarMonth[];
   days: Map<string, CalendarDay>;
@@ -149,7 +149,7 @@ export interface GameCalendarData {
 }
 
 /** 한국 날짜 "2026-09-21". startTimeKst는 +09:00 시각이라 앞 10자가 한국 날짜다 */
-export function kstDay(startTimeKst: string): string {
+function kstDay(startTimeKst: string): string {
   return startTimeKst.slice(0, 10);
 }
 

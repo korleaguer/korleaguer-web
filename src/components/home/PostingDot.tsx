@@ -4,7 +4,7 @@ import { smallPhoto } from "@/lib/photo";
 import { useImageFailed } from "@/lib/useImageFailed";
 
 /** 동그라미 안에 쓸 이름 두 글자(이정후 → 정후). 두 글자 이름은 그대로 */
-export function shortName(nameKo: string): string {
+function shortName(nameKo: string): string {
   return nameKo.length <= 2 ? nameKo : nameKo.slice(-2);
 }
 

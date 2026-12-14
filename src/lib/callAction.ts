@@ -11,7 +11,7 @@ import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navig
  */
 export type ActionFailure = "failed" | "stale";
 
-export type ActionResult<T> = { ok: true; value: T } | { ok: false; failure: ActionFailure };
+type ActionResult<T> = { ok: true; value: T } | { ok: false; failure: ActionFailure };
 
 /**
  * 서버 함수를 부른다. 던지면(연결 끊김·서버 오류·옛 배포) 실패 값으로 바꾼다: 그대로 두면 화면 전체가 오류 화면(error.tsx)으로

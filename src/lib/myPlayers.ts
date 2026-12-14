@@ -7,14 +7,14 @@ import { cookies } from "next/headers";
 import { readAccountPlayers } from "./account";
 import { parseId } from "./ids";
 
-export const MY_PLAYERS_COOKIE = "kl_my";
+const MY_PLAYERS_COOKIE = "kl_my";
 /** api가 한 번에 받는 최대 인원과 같다 */
 export const MY_PLAYERS_MAX = 20;
 /** 쿠키 수명: 1년 */
-export const MY_PLAYERS_MAX_AGE = 60 * 60 * 24 * 365;
+const MY_PLAYERS_MAX_AGE = 60 * 60 * 24 * 365;
 
 /** 쿠키 값 → id 목록. 이상한 값은 버리고, 겹치면 처음 것만, 최대 20명 */
-export function parseMyPlayers(value: string | undefined): number[] {
+function parseMyPlayers(value: string | undefined): number[] {
   if (!value) return [];
   const ids = value
     .split(".")
@@ -23,7 +23,7 @@ export function parseMyPlayers(value: string | undefined): number[] {
   return [...new Set(ids)].slice(0, MY_PLAYERS_MAX);
 }
 
-export function serializeMyPlayers(ids: readonly number[]): string {
+function serializeMyPlayers(ids: readonly number[]): string {
   return ids.join(".");
 }
 

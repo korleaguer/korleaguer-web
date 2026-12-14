@@ -22,7 +22,7 @@ type AppWindow = Window & {
  * "share-image" = 앱이 {type:"share-image", imageUrl, url, title}을 받아 그림을 내려받고 기기 공유 창에 그림 + 링크를 붙인다(korleaguer-app#64부터, 아이폰만 알린다),
  * "login" = 웹의 로그인 시작 주소를 앱이 가로채 시스템 로그인 창으로 연다(korleaguer-app#77·#79). 이 값이 있어야 머리글 사람 원을 보인다(korleaguer-web#503)
  */
-export type AppFeature =
+type AppFeature =
   | "stack"
   | "haptic"
   | "share"
@@ -65,7 +65,7 @@ export function isInApp(): boolean {
 }
 
 /** 아이폰 앱 안인가(<html data-app="ios">, globals.css의 in-ios-app 변형과 같은 표시). 아래 탭 막대가 웹 위에 떠 있다 */
-export function isIosApp(): boolean {
+function isIosApp(): boolean {
   return typeof document !== "undefined" && document.documentElement.getAttribute("data-app") === "ios";
 }
 
@@ -164,7 +164,7 @@ export function useAppModal(dialogRef: RefObject<HTMLDialogElement | null>): voi
  * - select: 고르기 틱(칸 옮기기, 사진·막대 고르기)
  * - success / error: 성공·실패(내 선수 넣기 / 꽉 차서 못 넣음)
  */
-export type HapticStyle = "tap" | "select" | "success" | "error";
+type HapticStyle = "tap" | "select" | "success" | "error";
 
 /** 앱에 손끝 진동을 요청한다. 진동을 아는 앱(features에 "haptic")에만 보낸다 */
 export function haptic(style: HapticStyle): void {
