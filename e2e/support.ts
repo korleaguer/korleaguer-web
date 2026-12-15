@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 // 화면 시험 여러 곳이 함께 쓰는 준비(이슈 #623·#630)
 
@@ -24,3 +24,18 @@ export async function withBigFont(page: Page) {
     if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
   });
 }
+
+/**
+ * 누르면 아래 창이 열리는 것(trigger)을 눌러 창을 열고, 창 안 내용이 다 올 때까지 기다린다. 불러오는 중(aria-busy)이나
+ * 오류 안내(role=alert)가 남아 있으면 창 안을 재지 못한 채 통과하므로 실패로 본다. ready를 주면 그 요소가 보일 때까지 본다
+ */
+export async function openSheet(page: Page, trigger: string, ready?: string) {
+  await page.locator(trigger).first().click();
+  const sheet = page.locator("dialog[open]");
+  await expect(sheet).toHaveCount(1);
+  if (ready) await expect(sheet.locator(ready).first()).toBeVisible();
+  await expect(sheet.locator("[aria-busy=true], [role=alert]")).toHaveCount(0);
+}
+
+/** 선수 경기 달력 창: 끝난 경기를 열어 타석 줄과 타석마다 영상 단추가 나온 것까지 본다(녹화에 경기 상세 응답이 있다) */
+export const GAME_SHEET = { path: "/players/1", trigger: "button[data-day]", ready: "button[aria-label$='영상 보기']" };

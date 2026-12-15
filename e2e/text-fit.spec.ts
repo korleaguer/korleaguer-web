@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, PAGES, withBigFont } from "./support";
+import { GAME_SHEET, open, openSheet, PAGES, withBigFont } from "./support";
 
 // 앱 큰 글씨(2배) + 휴대폰 375px에서 카드·아래 창 안 글자가 그 밖으로 나가거나 이웃 글자와 겹치지 않는지 본다(이슈 #630).
 // 가로 넘침(layout.spec)은 화면 밖만 보지만, 카드가 overflow-hidden이면 카드 안에서 잘려 화면은 넘치지 않는다(#602).
@@ -7,8 +7,8 @@ import { open, PAGES, withBigFont } from "./support";
 // 글자 상자는 요소가 아니라 글자 자체(Range)로 잰다. 요소 폭은 글자보다 넓거나 좁을 수 있어서다. 말줄임처럼 카드 안에서
 // 일부러 자르는 글자는 보이는 만큼만 잰다
 
-/** 글자를 담는 틀. 안쪽 틀의 글자는 그 틀이 따로 본다 */
-const BOX = ".card, dialog[open]";
+/** 글자를 담는 틀: 카드와 아래 창 판(dialog는 화면 전체 배경이라 그 안 판). 안쪽 틀의 글자는 그 틀이 따로 본다 */
+const BOX = ".card, dialog[open] > div";
 /** 이만큼(px)은 글꼴 둥글림으로 보고 넘긴다 */
 const SLACK = 1;
 /** 두 글자 상자가 가로·세로 모두 이만큼(px) 넘게 겹치면 겹침이다. 획이 살짝 닿는 것(이음 글꼴·좁은 자간)은 넘긴다 */
@@ -38,23 +38,31 @@ async function textProblems(page: Page) {
         }
         return false;
       };
-      // 카드 안에서 일부러 자르는 상자(말줄임·줄 수 제한·가로로 훑는 줄)는 그 상자까지만 보인다. 그 밖의 잘라 내는 상자(카드 자신,
-      // 둥근 모서리 감싸개 등)가 잘라 버리는 글자는 넘침이라(#602) 자르지 않는다
-      const clipsOnPurpose = (s: CSSStyleDeclaration) =>
-        s.textOverflow === "ellipsis" ||
-        (s.webkitLineClamp !== "" && s.webkitLineClamp !== "none") ||
-        ["auto", "scroll"].includes(s.overflowX) ||
-        ["auto", "scroll"].includes(s.overflowY);
+      // 카드 안에서 일부러 자르는 상자는 그 상자까지만 보인다: 말줄임·줄 수 제한은 양쪽, 스크롤 상자는 스크롤하려고 연 쪽만.
+      // 세로로 스크롤하는 창 몸통(overflow-y-auto)도 CSS 규칙상 가로가 auto로 계산되어, 계산값만 보면 가로 넘침을 감춘다. 그래서 스크롤 축은
+      // 클래스(overflow-x-auto 등)로 정한다. 그 밖의 잘라 내는 상자(카드 자신, 둥근 모서리 감싸개 등)가 잘라 버리는 글자는 넘침이라(#602)
+      // 자르지 않는다
+      const clipAxes = (p: Element) => {
+        const s = getComputedStyle(p);
+        if (s.textOverflow === "ellipsis" || (s.webkitLineClamp !== "" && s.webkitLineClamp !== "none")) return { x: true, y: true };
+        const cls = typeof p.className === "string" ? p.className.split(/\s+/) : [];
+        const scrolls = (v: string) => ["auto", "scroll"].includes(v);
+        return {
+          x: scrolls(s.overflowX) && cls.some((c) => /^overflow-(x-)?(auto|scroll)$/.test(c)),
+          y: scrolls(s.overflowY) && cls.some((c) => /^overflow-(y-)?(auto|scroll)$/.test(c)),
+        };
+      };
       const visibleArea = (el: Element, card: Element): Rect => {
         let area: Rect = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
         for (let p: Element | null = el; p && p !== card; p = p.parentElement) {
-          if (!clipsOnPurpose(getComputedStyle(p))) continue;
+          const { x, y } = clipAxes(p);
+          if (!x && !y) continue;
           const r = p.getBoundingClientRect();
           area = {
-            left: Math.max(area.left, r.left),
-            right: Math.min(area.right, r.right),
-            top: Math.max(area.top, r.top),
-            bottom: Math.min(area.bottom, r.bottom),
+            left: x ? Math.max(area.left, r.left) : area.left,
+            right: x ? Math.min(area.right, r.right) : area.right,
+            top: y ? Math.max(area.top, r.top) : area.top,
+            bottom: y ? Math.min(area.bottom, r.bottom) : area.bottom,
           };
         }
         return area;
@@ -92,7 +100,7 @@ async function textProblems(page: Page) {
             bottom: Math.max(...rects.map((x) => x.bottom)),
           };
           const off = Math.max(c.left - r.left, r.right - c.right, c.top - r.top, r.bottom - c.bottom);
-          if (off > SLACK) out.push(`${label(el)} ${card.tagName === "DIALOG" ? "창" : "카드"} 밖으로 ${Math.round(off)}px`);
+          if (off > SLACK) out.push(`${label(el)} ${card.matches(".card") ? "카드" : "창"} 밖으로 ${Math.round(off)}px`);
         }
         for (let i = 0; i < boxes.length; i++)
           for (let j = i + 1; j < boxes.length; j++)
@@ -112,14 +120,11 @@ async function textProblems(page: Page) {
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-async function check(page: Page, path: string, openSheet?: string) {
+async function check(page: Page, path: string, sheet?: { trigger: string; ready?: string }) {
   await withBigFont(page);
   await open(page, path);
   await expect(page.locator("html")).toHaveCSS("font-size", "32px");
-  if (openSheet) {
-    await page.locator(openSheet).first().click();
-    await expect(page.locator("dialog[open]")).toHaveCount(1);
-  }
+  if (sheet) await openSheet(page, sheet.trigger, sheet.ready);
   const problems = await textProblems(page);
   expect(problems, problems.join("\n")).toEqual([]);
 }
@@ -129,7 +134,7 @@ for (const path of PAGES.filter((p) => p !== "/videos")) {
   test(`${path} 앱 큰 글씨(2배)에서 카드 안 글자가 넘치거나 겹치지 않는다`, ({ page }) => check(page, path));
 }
 
-test("홈 성적표 창: 앱 큰 글씨(2배)에서 글자가 넘치거나 겹치지 않는다", ({ page }) => check(page, "/", "[data-report-row]"));
+test("홈 성적표 창: 앱 큰 글씨(2배)에서 글자가 넘치거나 겹치지 않는다", ({ page }) =>
+  check(page, "/", { trigger: "[data-report-row]" }));
 
-test("선수 경기 달력 창: 앱 큰 글씨(2배)에서 글자가 넘치거나 겹치지 않는다", ({ page }) =>
-  check(page, "/players/1", "button[data-day]"));
+test("선수 경기 달력 창: 앱 큰 글씨(2배)에서 글자가 넘치거나 겹치지 않는다", ({ page }) => check(page, GAME_SHEET.path, GAME_SHEET));

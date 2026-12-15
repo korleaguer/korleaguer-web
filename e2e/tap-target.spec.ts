@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, PAGES, withBigFont } from "./support";
+import { GAME_SHEET, open, openSheet, PAGES, withBigFont } from "./support";
 
 // 작은 단추·링크는 보이는 크기를 두고 누르는 영역만 44px로 넓힌다(globals.css `.tap-target`). 넓힌 영역이 이웃 단추·링크와
 // 겹치면 겹친 곳을 누를 때 뒤에 그려진 쪽이 눌려 다른 동작이 일어난다. 리뷰에서 되풀이된 지적(#472·#595·#599·#601)을
@@ -67,15 +67,16 @@ async function tapOverlaps(page: Page) {
   }, OVERLAP);
 }
 
-async function check(page: Page, path: string, { bigFont = false, openSheet }: { bigFont?: boolean; openSheet?: string } = {}) {
+async function check(
+  page: Page,
+  path: string,
+  { bigFont = false, sheet }: { bigFont?: boolean; sheet?: { trigger: string; ready?: string } } = {},
+) {
   if (bigFont) await withBigFont(page);
   await open(page, path);
   // 배율이 정말 먹었나(안 먹으면 보통 글씨를 다시 볼 뿐이다)
   if (bigFont) await expect(page.locator("html")).toHaveCSS("font-size", "32px");
-  if (openSheet) {
-    await page.locator(openSheet).first().click();
-    await expect(page.locator("dialog[open]")).toHaveCount(1);
-  }
+  if (sheet) await openSheet(page, sheet.trigger, sheet.ready);
   const overlaps = await tapOverlaps(page);
   expect(overlaps, overlaps.join("\n")).toEqual([]);
 }
@@ -88,7 +89,10 @@ for (const path of PAGES) {
   test(`${path} 앱 큰 글씨(2배)에서도 넓힌 누름 영역이 겹치지 않는다`, ({ page }) => check(page, path, { bigFont: true }));
 }
 
-test("홈 성적표 창 안의 넓힌 누름 영역이 겹치지 않는다", ({ page }) => check(page, "/", { openSheet: "[data-report-row]" }));
+test("홈 성적표 창 안의 넓힌 누름 영역이 겹치지 않는다", ({ page }) => check(page, "/", { sheet: { trigger: "[data-report-row]" } }));
 
-test("선수 경기 달력 창 안의 넓힌 누름 영역이 겹치지 않는다", ({ page }) =>
-  check(page, "/players/1", { openSheet: "button[data-day]" }));
+// 타석 줄마다 붙은 작은 영상 단추(36px을 44px로 넓힘)가 이웃 줄과 가깝다
+test("선수 경기 달력 창 안의 넓힌 누름 영역이 겹치지 않는다", ({ page }) => check(page, GAME_SHEET.path, { sheet: GAME_SHEET }));
+
+test("선수 경기 달력 창: 앱 큰 글씨(2배)에서도 넓힌 누름 영역이 겹치지 않는다", ({ page }) =>
+  check(page, GAME_SHEET.path, { bigFont: true, sheet: GAME_SHEET }));
