@@ -1162,6 +1162,7 @@ export interface components {
             /** @enum {string|null} */
             seasonType: "REGULAR" | "POSTSEASON" | null;
             photoTeamAbbr: string | null;
+            startTimeTbd: boolean;
         };
         GamePitching: {
             /** Format: int32 */
@@ -2028,6 +2029,7 @@ export interface components {
             opponentKo: string | null;
             opponentAbbr: string | null;
             home: boolean;
+            startTimeTbd: boolean;
         };
         TeamSectionRank: {
             /** Format: int32 */

@@ -97,6 +97,15 @@ export function formatTime(value: string | null | undefined): string {
 }
 
 /**
+ * 경기 시작 시각 "05:05". MLB가 시각을 아직 정하지 않은 경기(startTimeTbd)는 "시각 미정"이다.
+ * 그때 서버가 준 시각은 어림한 값(공식 날짜 다음 날 한국 12:00)이라 날짜는 믿어도 되지만 시각은 보이지 않는다.
+ * 옛 서버 응답에는 startTimeTbd가 없어 지금처럼 시각을 보인다.
+ */
+export function formatStartTime(line: { startTimeKst: string; startTimeTbd?: boolean }): string {
+  return line.startTimeTbd ? "시각 미정" : formatTime(line.startTimeKst);
+}
+
+/**
  * 한 줄 기록 문장. 괄호 안의 '이름 숫자'("2루타 1")는 줄이 바뀌지 않게 띄어쓰기를 줄바꿈 없는 공백으로 바꾼다.
  * "4타수 2안타(2루타 / 1) ..."처럼 이름과 숫자가 갈리는 것을 막는다. 쉼표 뒤("(2루타 1, 홈런 1)")는 줄바꿈 자리로 남긴다
  * (괄호 전체를 붙이면 큰 글씨에서 한 덩어리가 줄보다 길어진다). 아이폰(WebKit)은 여는 괄호 뒤('2안타(' / '2루타 1)')에서도

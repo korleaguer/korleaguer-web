@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { GameLine, SamePair } from "@/lib/api";
 import { getSameGames } from "@/lib/api";
-import { formatSummary, formatTime } from "@/lib/format";
+import { formatStartTime, formatSummary } from "@/lib/format";
 import { teamColor, teamLogoUrl } from "@/lib/teams";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import TeamMark from "@/components/TeamMark";
@@ -49,7 +49,7 @@ export default function DerbyCard({ pair: [a, b], series }: { pair: [GameLine, G
         <div className="flex items-baseline justify-between">
           {/* 빨강은 위기(부상·DFA) 뜻이라 쓰지 않고 본문 글자를 한 단계 굵게(700) 둔다('오늘 새 기사'처럼, 전수조사 L306) */}
           <span className="text-label font-bold">오늘 맞대결</span>
-          <span className="text-caption text-muted tabular-nums">{formatTime(a.startTimeKst)} 시작</span>
+          <span className="text-caption text-muted tabular-nums">{a.startTimeTbd ? formatStartTime(a) : `${formatStartTime(a)} 시작`}</span>
         </div>
         {/* 문서 순서도 화면과 같은 원정 선수 → 점수 → 홈 선수다. 예전에는 grid order로 점수만 가운데로 옮겨서, 화면 낭독기가
             두 선수를 다 읽은 뒤 팀 이름 없는 '3 : 2'를 읽었다(전수조사 L303) */}
