@@ -59,11 +59,13 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
   // 그래서 이름 칸이 8rem(가장 긴 '● 트레이드설 · 12월 17일'이 7.95rem)보다 좁아지면 로고 묶음만 다음 줄 오른쪽으로
   // 내린다(flex-wrap). 보통 글씨 휴대폰(360px 이상)은 자리가 남아 한 줄 그대로다. 이름 칸의 출발 폭은 사진 옆 남은 폭을 넘지 않게 해서
   // 아주 좁아도 이름이 사진 아래로 내려가지 않는다. PC(lg)는 한 줄 세 칸이 같은 모양이어야 해서(칸마다 폭이 조금 달라 한 칸만 내려갈 수
-  // 있다) 내리지 않는다
+  // 있다) 내리지 않는다.
+  // relative: 줄을 위 '모두 ›'의 넓힌 누름 영역(44px, 카드 위 2px까지 내려온다)보다 위에 그려, 첫 줄 위쪽 끝을 누르면 줄이 눌리게 한다
+  // (이슈 #630 화면 시험). 줄 안 숨은 글자(sr-only)도 줄을 기준으로 자리를 잡는다
   return (
     <Link
       href={`/moves/${p.playerId}`}
-      className="@container press-soft flex w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left lg:flex-nowrap"
+      className="@container press-soft relative flex w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left lg:flex-nowrap"
     >
       {/* 이니셜 원은 지금 팀 색이다. 계약 줄의 team은 계약 전 소속이라 계약한 팀을 쓴다 */}
       <PlayerAvatar
