@@ -168,7 +168,8 @@ function resultText(line: GameLine): string {
 function pendingLabel(line: GameLine): string {
   if (line.gameStatus === "in_progress") return "경기중";
   if (line.gameStatus === "postponed" || line.gameStatus === "suspended") return "연기";
-  if (line.gameStatus === "cancelled") return "취소";
+  // 서버 글자는 canceled다(GameStatus). 예전 철자 cancelled도 받는다
+  if (line.gameStatus === "canceled" || line.gameStatus === "cancelled") return "취소";
   if (line.startTimeTbd) return "미정";
   return formatTime(line.startTimeKst);
 }
