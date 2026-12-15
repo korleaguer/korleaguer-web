@@ -4,7 +4,8 @@ import { open, PAGES, withBigFont } from "./support";
 // 앱 큰 글씨(2배) + 휴대폰 375px에서 카드·아래 창 안 글자가 그 밖으로 나가거나 이웃 글자와 겹치지 않는지 본다(이슈 #630).
 // 가로 넘침(layout.spec)은 화면 밖만 보지만, 카드가 overflow-hidden이면 카드 안에서 잘려 화면은 넘치지 않는다(#602).
 // 리뷰에서 되풀이된 지적(#554·#593·#602)을 사람 눈 대신 잡는다. 두 줄로 접히는 것은 괜찮다.
-// 글자 상자는 요소가 아니라 글자 자체(Range)로 잰다. 요소 폭은 글자보다 넓거나 좁을 수 있어서다
+// 글자 상자는 요소가 아니라 글자 자체(Range)로 잰다. 요소 폭은 글자보다 넓거나 좁을 수 있어서다. 말줄임처럼 카드 안에서
+// 일부러 자르는 글자는 보이는 만큼만 잰다
 
 /** 글자를 담는 틀. 안쪽 틀의 글자는 그 틀이 따로 본다 */
 const BOX = ".card, dialog[open]";
@@ -16,7 +17,8 @@ const OVERLAP = 2;
 async function textProblems(page: Page) {
   return page.evaluate(
     ({ BOX, SLACK, OVERLAP }) => {
-      type Box = { el: Element; rects: DOMRect[] };
+      type Rect = { left: number; right: number; top: number; bottom: number };
+      type Box = { el: Element; rects: Rect[] };
       const label = (el: Element) => {
         const cls = typeof el.className === "string" ? `.${el.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
         const text = [...el.childNodes]
@@ -27,16 +29,31 @@ async function textProblems(page: Page) {
           .slice(0, 16);
         return `${el.tagName.toLowerCase()}${cls} "${text}"`;
       };
-      // 일부러 자르는 글자(말줄임·줄 수 제한), 낭독기 전용 글자(sr-only), 가로로 훑는 줄 안의 글자는 뺀다
-      const skip = (el: Element, card: Element) => {
+      // 숨긴 글자와 낭독기 전용 글자(sr-only)는 뺀다
+      const hidden = (el: Element, card: Element) => {
         for (let p: Element | null = el; p && p !== card.parentElement; p = p.parentElement) {
           const s = getComputedStyle(p);
           if (s.visibility === "hidden" || s.opacity === "0") return true;
-          if (s.textOverflow === "ellipsis" || (s.webkitLineClamp && s.webkitLineClamp !== "none")) return true;
           if (s.clipPath !== "none" || (s.clip !== "auto" && s.clip !== "")) return true;
-          if (p !== card && ["auto", "scroll"].includes(s.overflowX)) return true;
         }
         return false;
+      };
+      // 카드 안쪽에서 일부러 잘라 보이는 상자(말줄임·줄 수 제한·가로로 훑는 줄)는 그 상자까지만 보인다. 카드 자신이 잘라 버리는 것은
+      // 넘침이라(#602) 카드에서는 자르지 않는다
+      const visibleArea = (el: Element, card: Element): Rect => {
+        let area: Rect = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+        for (let p: Element | null = el; p && p !== card; p = p.parentElement) {
+          const s = getComputedStyle(p);
+          if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+          const r = p.getBoundingClientRect();
+          area = {
+            left: Math.max(area.left, r.left),
+            right: Math.min(area.right, r.right),
+            top: Math.max(area.top, r.top),
+            bottom: Math.min(area.bottom, r.bottom),
+          };
+        }
+        return area;
       };
       const out: string[] = [];
       for (const card of document.querySelectorAll(BOX)) {
@@ -46,12 +63,21 @@ async function textProblems(page: Page) {
         for (const el of card.querySelectorAll("*")) {
           if (el.closest(BOX) !== card) continue;
           const texts = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
-          if (texts.length === 0 || skip(el, card)) continue;
-          const rects = texts.flatMap((n) => {
-            const range = document.createRange();
-            range.selectNodeContents(n);
-            return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-          });
+          if (texts.length === 0 || hidden(el, card)) continue;
+          const area = visibleArea(el, card);
+          const rects = texts
+            .flatMap((n) => {
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              return [...range.getClientRects()];
+            })
+            .map((r) => ({
+              left: Math.max(r.left, area.left),
+              right: Math.min(r.right, area.right),
+              top: Math.max(r.top, area.top),
+              bottom: Math.min(r.bottom, area.bottom),
+            }))
+            .filter((r) => r.right > r.left && r.bottom > r.top);
           if (rects.length) boxes.push({ el, rects });
         }
         for (const { el, rects } of boxes) {
