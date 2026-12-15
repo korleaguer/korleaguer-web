@@ -2,7 +2,7 @@
 // 메이저·마이너 경기를 한국 날짜별로 모아 날짜 칸 하나에 그날 결과 하나(홈런·N안타·결장 …)를 쓴다.
 // 같은 날 여러 경기(더블헤더, 메이저 결장 + 마이너 재활 경기)는 한 칸으로 합치고, 날짜를 누르면 그날 경기를 모두 보여 준다.
 import type { GameLine, MinorGameLine, Role } from "./api";
-import { formatDate, formatEra, formatInningsOuts, formatRate, formatSummary, formatTime } from "./format";
+import { formatDate, formatEra, formatInningsOuts, formatRate, formatStartTime, formatSummary, formatTime } from "./format";
 
 /** 한 경기: 메이저(팀 경기, 결장 포함) 또는 마이너(뛴 경기만) */
 export type LogGame = { kind: "mlb"; game: GameLine } | { kind: "minor"; game: MinorGameLine; line: GameLine };
@@ -21,6 +21,8 @@ function minorAsLine(m: MinorGameLine, base: Pick<GameLine, "playerId" | "nameKo
     ...base,
     gameId: m.gamePk,
     startTimeKst: m.startTimeKst,
+    // 마이너 경기는 끝난 경기만 와서 시각 미정이 없다
+    startTimeTbd: false,
     teamKo: m.teamKo,
     teamAbbr: null,
     opponentKo: m.opponentKo,
@@ -162,12 +164,19 @@ function resultText(line: GameLine): string {
   return `${head}${line.teamScore}-${line.opponentScore}`;
 }
 
-/** 끝나지 않은 경기의 칸 글자: 경기 중 · 연기 · 취소 · 시작 시각 */
+/** 끝나지 않은 경기의 칸 글자: 경기 중 · 연기 · 취소 · 시작 시각(시각 미정이면 '미정') */
 function pendingLabel(line: GameLine): string {
   if (line.gameStatus === "in_progress") return "경기중";
   if (line.gameStatus === "postponed" || line.gameStatus === "suspended") return "연기";
   if (line.gameStatus === "cancelled") return "취소";
+  if (line.startTimeTbd) return "미정";
   return formatTime(line.startTimeKst);
+}
+
+/** 끝나지 않은 경기의 자세한 글자: '05:05 시작' · '시각 미정' · 경기중 · 연기 · 취소 */
+function pendingDetail(line: GameLine, label: string): string {
+  if (line.startTimeTbd && label === "미정") return formatStartTime(line);
+  return label === formatTime(line.startTimeKst) ? `${label} 시작` : label;
 }
 
 type Look = Pick<CalendarDay, "tone" | "label" | "detail">;
@@ -239,7 +248,7 @@ function buildDay(key: string, entries: LogGame[], role: Role): CalendarDay {
     // 아직 끝나지 않은 경기가 있으면 그 경기를 쓴다(더블헤더 1차전 결장 뒤 2차전 예정이면 '결장' 대신 2차전 시각)
     const next = lines.find((l) => l.gameStatus !== "final") ?? mainLine;
     const label = pendingLabel(next);
-    look = { tone: "pending", label, detail: label === formatTime(next.startTimeKst) ? `${label} 시작` : label };
+    look = { tone: "pending", label, detail: pendingDetail(next, label) };
   }
 
   // 칸 모양은 그대로 두고 포스트시즌은 낭독 이름에만 붙인다('10월 7일(수) 포스트시즌 1타수 무안타')

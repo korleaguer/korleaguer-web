@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { GameBuzz, GameLine, GameResult, HomeResponse } from "@/lib/api";
-import { formatDate, formatLineup, formatSummary, formatTime } from "@/lib/format";
+import { formatDate, formatLineup, formatStartTime, formatSummary } from "@/lib/format";
 import { teamColor, teamLogoUrl } from "@/lib/teams";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ResultPill from "@/components/ResultPill";
@@ -133,7 +133,7 @@ function GameCard({
 }) {
   const celebration = celebrateSlot >= 0 ? { id: `${line.playerId}-${line.gameId}`, order: celebrateSlot } : undefined;
   // "종료 · 홈 · 05:05". 모르는 상태는 뺀다.
-  const meta = [STATUS[line.gameStatus], line.home ? "홈" : "원정", formatTime(line.startTimeKst)]
+  const meta = [STATUS[line.gameStatus], line.home ? "홈" : "원정", formatStartTime(line)]
     .filter(Boolean)
     .join(" · ");
 

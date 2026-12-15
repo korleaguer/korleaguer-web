@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { GameDetail, GameHighlight, GameLine, GamePlay, Role } from "@/lib/api";
 import { lineOf, type CalendarDay, type LogGame } from "@/lib/gameLog";
-import { formatDate, formatLineup, formatSummary, formatTime } from "@/lib/format";
+import { formatDate, formatLineup, formatStartTime, formatSummary } from "@/lib/format";
 import { haptic } from "@/lib/app";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { useSheetDrag } from "@/lib/useSheetDrag";
@@ -319,7 +319,9 @@ function EntryDetail({
           : "이 경기에는 나오지 않았어요."
         : line.gameStatus === "postponed" || line.gameStatus === "suspended"
           ? "경기가 연기됐어요."
-          : `아직 경기 전이에요 · ${formatTime(line.startTimeKst)} 시작`;
+          : line.startTimeTbd
+            ? "아직 경기 전이에요 · 시작 시각 미정"
+            : `아직 경기 전이에요 · ${formatStartTime(line)} 시작`;
     return <p className="px-4 pt-5 pb-2 text-body text-muted">{message}</p>;
   }
   if (load.state === "loading") return <DetailSkeleton />;
