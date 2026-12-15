@@ -124,9 +124,23 @@ async function check(page: Page, path: string, sheet?: { trigger: string; ready?
   await withBigFont(page);
   await open(page, path);
   await expect(page.locator("html")).toHaveCSS("font-size", "32px");
-  if (sheet) await openSheet(page, sheet.trigger, sheet.ready);
-  const problems = await textProblems(page);
-  expect(problems, problems.join("\n")).toEqual([]);
+  if (!sheet) {
+    const problems = await textProblems(page);
+    expect(problems, problems.join("\n")).toEqual([]);
+    return;
+  }
+  await openSheet(page, sheet.trigger, sheet.ready);
+  // 창 몸통은 세로로 스크롤하고, 보이는 칸 밖 글자는 잘라 잰다. 큰 글씨에서는 창이 화면 서너 배로 길어지니 몸통을 한 칸씩
+  // 끝까지 내리며 칸마다 잰다
+  const body = page.locator("dialog[open] .overflow-y-auto").first();
+  const { height, total } = await body.evaluate((b) => ({ height: b.clientHeight, total: b.scrollHeight }));
+  const problems = new Set<string>();
+  for (let top = 0; ; top += height) {
+    await body.evaluate((b, t) => (b.scrollTop = t), top);
+    for (const p of await textProblems(page)) problems.add(p);
+    if (top + height >= total) break;
+  }
+  expect([...problems], [...problems].join("\n")).toEqual([]);
 }
 
 // 영상(/videos)은 카드 없이 영상 위에 글자를 겹쳐 두는 화면이라 뺀다
