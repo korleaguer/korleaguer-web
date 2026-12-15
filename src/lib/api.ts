@@ -29,7 +29,9 @@ export type GameBuzz = S["GameBuzz"];
 export type BuzzStat = NonNullable<S["GameBuzz"]["stat"]>;
 
 /** 선수 × 경기 한 줄 */
-export type GameLine = S["GameLine"];
+// startTimeTbd(시각 미정)는 서버 korleaguer/korleaguer-server#587부터 온다. 옛 서버 명세로 타입을 만들어도(웹 CI의 '서버 최신
+// 응답 명세로 타입 검사') 통과하게 없어도 되는 필드로 겹쳐 둔다. 새 명세에서는 필수 boolean 그대로다
+export type GameLine = S["GameLine"] & { startTimeTbd?: boolean };
 
 export type HitterSeason = S["HitterSeason"];
 
