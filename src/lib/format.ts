@@ -98,7 +98,7 @@ export function formatTime(value: string | null | undefined): string {
 
 /**
  * 경기 시작 시각 "05:05". MLB가 시각을 아직 정하지 않은 경기(startTimeTbd)는 "시각 미정"이다.
- * 그때 서버가 준 시각은 어림한 값(공식 날짜 다음 날 08:00)이라 날짜는 믿어도 되지만 시각은 보이지 않는다.
+ * 그때 서버가 준 시각은 어림한 값(공식 날짜 다음 날 한국 12:00)이라 날짜는 믿어도 되지만 시각은 보이지 않는다.
  * 옛 서버 응답에는 startTimeTbd가 없어 지금처럼 시각을 보인다.
  */
 export function formatStartTime(line: { startTimeKst: string; startTimeTbd?: boolean }): string {
