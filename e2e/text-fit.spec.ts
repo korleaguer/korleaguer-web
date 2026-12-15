@@ -38,13 +38,17 @@ async function textProblems(page: Page) {
         }
         return false;
       };
-      // 카드 안쪽에서 일부러 잘라 보이는 상자(말줄임·줄 수 제한·가로로 훑는 줄)는 그 상자까지만 보인다. 카드 자신이 잘라 버리는 것은
-      // 넘침이라(#602) 카드에서는 자르지 않는다
+      // 카드 안에서 일부러 자르는 상자(말줄임·줄 수 제한·가로로 훑는 줄)는 그 상자까지만 보인다. 그 밖의 잘라 내는 상자(카드 자신,
+      // 둥근 모서리 감싸개 등)가 잘라 버리는 글자는 넘침이라(#602) 자르지 않는다
+      const clipsOnPurpose = (s: CSSStyleDeclaration) =>
+        s.textOverflow === "ellipsis" ||
+        (s.webkitLineClamp !== "" && s.webkitLineClamp !== "none") ||
+        ["auto", "scroll"].includes(s.overflowX) ||
+        ["auto", "scroll"].includes(s.overflowY);
       const visibleArea = (el: Element, card: Element): Rect => {
         let area: Rect = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
         for (let p: Element | null = el; p && p !== card; p = p.parentElement) {
-          const s = getComputedStyle(p);
-          if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+          if (!clipsOnPurpose(getComputedStyle(p))) continue;
           const r = p.getBoundingClientRect();
           area = {
             left: Math.max(area.left, r.left),

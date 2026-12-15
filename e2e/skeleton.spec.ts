@@ -15,8 +15,8 @@ const VIEWPORT = { width: 375, height: 812 };
 const SKELETON_PAGES = PAGES.filter((p) => p !== "/videos" && p !== "/players");
 
 /**
- * 지금 뼈대가 실제와 달라 걸리는 화면(얼림). 후속 이슈에서 뼈대를 고치고 여기서 뺀다. 고쳐서 통과하면 '예상 밖 통과'로
- * 시험이 실패하니 그때 이 목록에서 지운다. 새 화면은 여기에 더하지 않는다
+ * 지금 뼈대가 실제와 달라 걸리는 화면(얼림). 후속 이슈에서 뼈대를 고치고 여기서 뺀다. 얼린 화면도 뼈대와 실제 카드가 있는지는
+ * 그대로 보고, 튐은 아직 8px을 넘는지 본다. 고쳐서 8px 안이 되면 시험이 실패하니 그때 이 목록에서 지운다. 새 화면은 더하지 않는다
  */
 const FROZEN: Record<string, string> = {
   "/": "#631 맨 위가 이적 소식 카드인데 뼈대는 옛 포스팅 카드(아래 끝 75px)",
@@ -37,7 +37,9 @@ async function firstCard(page: Page) {
     if (!card) return null;
     const r = card.getBoundingClientRect();
     const top = r.top + scrollY;
-    return { top: Math.round(top), bottom: Math.round(Math.min(top + r.height, height)), skeleton: !!card.closest("[role=status]") };
+    // 첫 화면 밖에서 시작하면 보이는 높이는 0이다
+    const bottom = Math.max(top, Math.min(top + r.height, height));
+    return { top: Math.round(top), bottom: Math.round(bottom), skeleton: !!card.closest("[role=status]") };
   }, VIEWPORT.height);
 }
 
@@ -45,7 +47,6 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 for (const path of SKELETON_PAGES) {
   test(`${path} 뼈대에서 실제 화면으로 바뀔 때 첫 카드가 ${JUMP}px 넘게 튀지 않는다`, async ({ page, browser, baseURL }) => {
-    if (FROZEN[path]) test.fail(true, FROZEN[path]);
     // 내 선수 화면은 고른 선수가 있는 모습을 본다(없으면 뼈대와 다른 '선수 고르기' 목록이 나온다)
     const cookies = path === "/my" ? [{ name: "kl_my", value: "1.2.3.4.5.6", url: baseURL! }] : [];
 
@@ -68,9 +69,12 @@ for (const path of SKELETON_PAGES) {
 
     expect(skeleton?.skeleton, "스크립트를 끈 화면에 뼈대 카드가 없다").toBe(true);
     expect(real?.skeleton, "실제 화면에 카드가 없다").toBe(false);
-    const jump = { top: real!.top - skeleton!.top, bottom: real!.bottom - skeleton!.bottom };
+    const jump = Math.max(Math.abs(real!.top - skeleton!.top), Math.abs(real!.bottom - skeleton!.bottom));
     const message = `뼈대 ${skeleton!.top}~${skeleton!.bottom}px → 실제 ${real!.top}~${real!.bottom}px`;
-    expect(Math.abs(jump.top), `첫 카드 위 끝이 튐: ${message}`).toBeLessThanOrEqual(JUMP);
-    expect(Math.abs(jump.bottom), `첫 카드 아래 끝이 튐: ${message}`).toBeLessThanOrEqual(JUMP);
+    if (FROZEN[path]) {
+      expect(jump, `얼려 둔 화면이 이제 ${JUMP}px 안이다. FROZEN에서 빼세요: ${message}`).toBeGreaterThan(JUMP);
+      return;
+    }
+    expect(jump, `첫 카드가 튐: ${message}`).toBeLessThanOrEqual(JUMP);
   });
 }
