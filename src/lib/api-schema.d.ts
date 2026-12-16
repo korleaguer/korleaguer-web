@@ -1345,6 +1345,7 @@ export interface components {
             basis: "RECENT" | "LAST_PLAYED" | "BEFORE_INJURY" | "REHAB" | "SEASON" | "NONE";
             level: string | null;
             seasonTotals: components["schemas"]["MyPlayersResponseSeasonTotals"] | null;
+            firstGame: components["schemas"]["TeamSectionNextGame"] | null;
         };
         MyPlayersResponseSeasonTotals: {
             /** Format: int32 */

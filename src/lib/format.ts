@@ -242,3 +242,12 @@ export function formatMonthDay(date: string): string {
   const [, m, d] = date.split("-");
   return `${Number(m)}월\u00a0${Number(d)}일`;
 }
+
+/**
+ * 시즌 안 날짜 "10월 8일", 그 시즌이 아니면 연도를 붙여 "2026년 10월 8일"(이슈 #635). 개막 직후 새 시즌 경기를 아직 안 뛴
+ * 선수의 마지막 경기가 지난 시즌 경기인데 연도 없이 나와 이번 시즌 기록처럼 읽혔다. MLB 시즌은 한 해 안에 끝나 연도로 견준다
+ */
+export function formatSeasonDay(date: string, season: number): string {
+  const year = Number(date.slice(0, 4));
+  return year === season ? formatMonthDay(date) : `${year}년\u00a0${formatMonthDay(date)}`;
+}
