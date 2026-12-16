@@ -1,7 +1,18 @@
 import Link from "next/link";
 import type { GameLine, HomeResponse, MyPlayer } from "@/lib/api";
 import { getMyPlayers, getPlayers, getSameGames, getVideos } from "@/lib/api";
-import { formatLineup, formatMonthDay, formatScore, formatSummary, kstDayKey, kstPrevDayKey, teamLabel } from "@/lib/format";
+import {
+  formatDate,
+  formatLineup,
+  formatMonthDay,
+  formatScore,
+  formatSeasonDay,
+  formatSummary,
+  formatTime,
+  kstDayKey,
+  kstPrevDayKey,
+  teamLabel,
+} from "@/lib/format";
 import { readMyPlayers } from "@/lib/myPlayers";
 import { teamColor, teamLogoUrl } from "@/lib/teams";
 import { levelKo, statusBadge } from "@/lib/playerStatus";
@@ -123,17 +134,28 @@ function shownGame(entry: MyPlayer): GameLine | null {
 
 /**
  * 경기 한 줄 앞에 붙는 날짜(전수조사 L425): 오늘(today, 한국 날짜)이면 없음, 하루 전이면 '어제', 그보다 전이면 '7월 15일'.
- * 층은 선수마다 7일 안의 마지막 경기라, 날짜가 없으면 며칠 전 경기도 오늘 경기처럼 읽혔다. 뉴스 탭 날짜 묶기와 같은 오늘·어제 규칙이다
+ * 층은 선수마다 7일 안의 마지막 경기라, 날짜가 없으면 며칠 전 경기도 오늘 경기처럼 읽혔다. 뉴스 탭 날짜 묶기와 같은 오늘·어제 규칙이다.
+ * 지난 시즌 경기(개막 직후 새 시즌 경기를 아직 안 뛴 마이너 선수 등)는 연도를 붙인다('2026년 10월 8일', 이슈 #635)
  */
-function dayLabel(game: GameLine, today: string | null): string | null {
+function dayLabel(game: GameLine, today: string | null, season: number): string | null {
   const day = kstDayKey(game.startTimeKst);
   if (!day || !today || day === today) return null;
-  return day === kstPrevDayKey(today) ? "어제" : formatMonthDay(day);
+  return day === kstPrevDayKey(today) ? "어제" : formatSeasonDay(day, season);
 }
 
-/** 이름 아래 한 줄: 마지막 경기 한 줄 기록(부상이면 재활 경기, FA면 마지막 경기) */
-function lineOf(entry: MyPlayer): { text: string; game: GameLine | null } {
+/**
+ * 이름 아래 한 줄: 마지막 경기 한 줄 기록(부상이면 재활 경기, FA면 마지막 경기).
+ * 새 시즌 경기를 아직 안 뛴 메이저 선수는 지난 시즌 경기 대신 이번 시즌 첫 경기('첫 경기 애틀랜타전')를 두고, 그 아래 흐린 줄(sub)에
+ * 날짜·시각을 둔다(이슈 #635, 12-16 시안 B). 개막 직후 지난 시즌 마지막 경기가 이번 시즌 기록처럼 읽혔다
+ */
+function lineOf(entry: MyPlayer, today: string | null, season: number): { text: string; game: GameLine | null; sub?: string } {
   const status = entry.status;
+  const first = entry.firstGame;
+  if (first) {
+    const day = kstDayKey(first.startTime) === today ? "오늘" : formatDate(first.startTime);
+    const time = first.startTimeTbd ? "시각 미정" : formatTime(first.startTime);
+    return { text: `첫 경기 ${first.opponentKo ?? first.opponentAbbr ?? ""}전`, game: null, sub: `${day} · ${time}` };
+  }
   const game = shownGame(entry);
   if (status?.kind === "IL" || status?.kind === "MINORS_IL") {
     if (entry.basis === "REHAB" && game) return { text: `재활 경기 ${formatSummary(game.summary)}`, game };
@@ -141,7 +163,9 @@ function lineOf(entry: MyPlayer): { text: string; game: GameLine | null } {
   }
   if (status?.kind === "FA" || status?.kind === "SEASON_OVER" || status?.kind === "KBO") {
     return {
-      text: status.lastGameDate ? `마지막 경기 ${formatMonthDay(status.lastGameDate)} ${levelKo(status.lastGameLevel)}` : "경기 없음",
+      text: status.lastGameDate
+        ? `마지막 경기 ${formatSeasonDay(status.lastGameDate, season)} ${levelKo(status.lastGameLevel)}`
+        : "경기 없음",
       game: null,
     };
   }
@@ -267,6 +291,8 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   const myCount = playersResult.ok ? mine.filter((id) => playersResult.data.some((p) => p.id === id)).length : mine.length;
   // '오늘'의 기준일: 지금 시각(new Date)이 아니라 경기 목록을 만든 응답 시각의 한국 날짜다. 캐시된 화면에서도 날짜 말이 목록과 맞는다
   const today = kstDayKey(myResult.data.generatedAt);
+  // 지금 시즌. 이 시즌이 아닌 날짜(지난 시즌 마지막 경기)에는 연도를 붙인다
+  const season = myResult.data.season;
   const derby = findDerby(players, today);
   const derbySeries = derby ? await findDerbySeries(derby) : null;
   const buzzItems = pickFloorBuzz(players, myResult.data.buzz, mine, myResult.data.generatedAt);
@@ -280,7 +306,7 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   const videosResult = await Promise.race([getVideos(), new Promise<null>((resolve) => setTimeout(() => resolve(null), CLIP_WAIT_MS))]);
   const clips = new Set(videosResult?.ok ? videosResult.data.videos.map((v) => clipKey(v.game.playerId, v.game.gameId)) : []);
   const clipOf = (entry: MyPlayer): number | null => {
-    const game = lineOf(entry).game;
+    const game = lineOf(entry, today, season).game;
     return game && game.played && clips.has(clipKey(entry.player.id, game.gameId)) ? game.gameId : null;
   };
 
@@ -323,6 +349,7 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
                     entry={entry}
                     starred={mine.includes(entry.player.id)}
                     today={today}
+                    season={season}
                     clipGame={clipOf(entry)}
                     clipSlot={floor.players.some((e) => clipOf(e) != null)}
                   />
@@ -392,17 +419,19 @@ function FloorRow({
   entry,
   starred,
   today,
+  season,
   clipGame,
   clipSlot,
 }: {
   entry: MyPlayer;
   starred: boolean;
   today: string | null;
+  season: number;
   clipGame: number | null;
   clipSlot: boolean;
 }) {
-  const { text, game } = lineOf(entry);
-  const day = game ? dayLabel(game, today) : null;
+  const { text, game, sub } = lineOf(entry, today, season);
+  const day = game ? dayLabel(game, today, season) : null;
   const side = sideText(entry, game);
   const move = moveText(entry);
   const team = teamText(entry);
@@ -467,6 +496,12 @@ function FloorRow({
                 <Words text={text} />
               )}
             </span>
+            {/* 첫 경기의 날짜·시각('3월 26일(금) · 시각 미정'). 경기 한 줄 기록 앞 흐린 날짜와 같은 흐린 글자 */}
+            {sub && (
+              <span className="mt-0.5 block text-label text-muted">
+                <Words text={sub} />
+              </span>
+            )}
             {move && (
               <span className={`mt-0.5 block text-label ${move.color}`}>
                 <Words text={move.text} />

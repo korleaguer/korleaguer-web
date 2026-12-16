@@ -126,6 +126,7 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
                 <FormCard
                   entry={entry}
                   days={my.days}
+                  season={my.season}
                   statsAvailable={my.statsAvailable}
                   winter={
                     offseason

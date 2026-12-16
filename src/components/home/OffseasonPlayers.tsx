@@ -137,6 +137,7 @@ export default async function OffseasonPlayers({
               key={entry.player.id}
               entry={entry}
               days={my.days}
+              season={my.season}
               statsAvailable={my.statsAvailable}
               isMine={myIds.includes(entry.player.id)}
               nameAs="h3"
