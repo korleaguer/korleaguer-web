@@ -25,7 +25,7 @@ export function statusLine(entry: MyPlayer, season: number): string | null {
   if (status.kind === "IL" && entry.basis === "REHAB" && status.teamName) {
     return `${status.teamName}${status.level ? `(${levelKo(status.level)})` : ""}에서 재활 경기`;
   }
-  // 새 시즌에 경기가 없으면 마지막 경기는 지난 시즌 경기라 연도를 붙인다(이슈 #635). FA·국내 복귀 카드는 늘 이번 시즌 합계가 있다
+  // 새 시즌에 경기가 없으면 마지막 경기는 지난 시즌 경기라 연도를 붙인다(이슈 #635)
   const day = (date: string) => formatSeasonDay(date, season);
   if (status.kind === "FA" && status.lastGameDate) {
     return `마지막 경기 ${day(status.lastGameDate)} ${levelKo(status.lastGameLevel)}`;

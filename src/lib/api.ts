@@ -158,9 +158,8 @@ export type HitterPeriod = S["PeriodHitting"];
 /** 내 선수 카드의 기간 합계(투수). era는 이닝이 없으면 null */
 export type PitcherPeriod = S["PeriodPitching"];
 
-/** 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터) */
 /**
- * 내 선수 카드 한 장. firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
+ * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
  * 서버 CI는 이 PR 전 웹으로, 웹 CI는 병합 전 서버 명세로 타입을 검사해서 두 명세 모두에서 맞게 겹쳐 둔다
  */
 export type MyPlayer = S["MyPlayersResponseMyPlayer"] & { firstGame?: S["TeamSectionNextGame"] | null };
