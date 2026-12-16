@@ -1,6 +1,6 @@
 // '내 선수' 카드의 최근 폼 요약 문구(이슈 #13). 숫자·종류는 서버가 주고, 화면 문장은 여기서 만든다.
 import type { CardBasis, LevelTotals, MyPlayer, PlayCode, PlayLine } from "@/lib/api";
-import { formatDateRange, formatEra, formatMonthDay, formatRate } from "@/lib/format";
+import { formatDateRange, formatEra, formatRate, formatSeasonDay } from "@/lib/format";
 import { levelKo } from "@/lib/playerStatus";
 
 /** 이름 아래 팀 줄: FA면 '전 마지막 팀'(선수 페이지 알약·선수 정보와 같은 말), 국내 리그로 돌아갔으면 그 팀 */
@@ -16,7 +16,7 @@ export function metaLine(entry: MyPlayer): string {
  * 국내 리그로 돌아갔으면 미국에서 뛴 마지막 경기.
  * 메이저 출전 줄(playText)이 있으면 쓰지 않는다.
  */
-export function statusLine(entry: MyPlayer): string | null {
+export function statusLine(entry: MyPlayer, season: number): string | null {
   const status = entry.status;
   if (!status) return null;
   if ((status.kind === "MINORS" || status.kind === "MINORS_IL") && status.teamName) {
@@ -25,11 +25,13 @@ export function statusLine(entry: MyPlayer): string | null {
   if (status.kind === "IL" && entry.basis === "REHAB" && status.teamName) {
     return `${status.teamName}${status.level ? `(${levelKo(status.level)})` : ""}에서 재활 경기`;
   }
+  // 새 시즌에 경기가 없으면 마지막 경기는 지난 시즌 경기라 연도를 붙인다(이슈 #635)
+  const day = (date: string) => formatSeasonDay(date, season);
   if (status.kind === "FA" && status.lastGameDate) {
-    return `마지막 경기 ${formatMonthDay(status.lastGameDate)} ${levelKo(status.lastGameLevel)}`;
+    return `마지막 경기 ${day(status.lastGameDate)} ${levelKo(status.lastGameLevel)}`;
   }
   if (status.kind === "KBO" && status.lastGameDate) {
-    return `미국 마지막 경기 ${formatMonthDay(status.lastGameDate)} ${levelKo(status.lastGameLevel)}`;
+    return `미국 마지막 경기 ${day(status.lastGameDate)} ${levelKo(status.lastGameLevel)}`;
   }
   return null;
 }
@@ -73,12 +75,17 @@ export function periodLabel(basis: CardBasis, level: string | null, days: number
   return `${prefix}${word} ${days}일`;
 }
 
-/** 기간을 당긴 카드(마지막·다치기 전)의 기간 설명: "다치기 전 7일 · 9월 15일(화) ~ 21일(월)" */
-export function periodNote(entry: MyPlayer, days: number): string | null {
+/**
+ * 기간을 당긴 카드(마지막·다치기 전)의 기간 설명: "다치기 전 7일 · 9월 15일(화) ~ 21일(월)".
+ * 지난 시즌으로 당겼으면 연도를 붙인다(개막 직후 "2026년 10월 2일(금) ~ 8일(목)", 이슈 #635)
+ */
+export function periodNote(entry: MyPlayer, days: number, season: number): string | null {
+  const year = Number(entry.toKst.slice(0, 4));
+  const range = `${year === season ? "" : `${year}년\u00a0`}${formatDateRange(entry.fromKst, entry.toKst)}`;
   if (entry.basis === "LAST_PLAYED" || (entry.basis === "REHAB" && entry.isFallback)) {
-    return `마지막 경기까지 ${days}일 · ${formatDateRange(entry.fromKst, entry.toKst)}`;
+    return `마지막 경기까지 ${days}일 · ${range}`;
   }
-  if (entry.basis === "BEFORE_INJURY") return `다치기 전 ${days}일 · ${formatDateRange(entry.fromKst, entry.toKst)}`;
+  if (entry.basis === "BEFORE_INJURY") return `다치기 전 ${days}일 · ${range}`;
   return null;
 }
 

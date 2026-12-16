@@ -17,6 +17,8 @@ import LinkArrow from "@/components/LinkArrow";
 interface Props {
   entry: MyPlayer;
   days: number;
+  /** 응답의 이번 시즌. 지난 시즌 날짜에 연도를 붙이는 데 쓴다 */
+  season: number;
   statsAvailable: boolean;
   /** '내 선수'로 골라 둔 선수인지(별 버튼 처음 상태). 내 선수 화면은 모두 골라 둔 선수라 기본값이 true다 */
   isMine?: boolean;
@@ -34,6 +36,7 @@ interface Props {
 export default async function FormCard({
   entry,
   days,
+  season,
   statsAvailable,
   isMine = true,
   nameAs: Name = "h2",
@@ -46,7 +49,7 @@ export default async function FormCard({
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   const { player, games, fromKst, toKst, basis, level } = entry;
   const meta = metaLine(entry);
-  const note = periodNote(entry, days);
+  const note = periodNote(entry, days, season);
   const period = entry.hitting ?? entry.pitching;
   const pitcher = player.role === "PITCHER";
   // FA·국내 복귀도 직전 MLB 팀 색(사진 모자와 같은 팀). 팀을 모르면 teamColor가 회색 기본값을 준다
@@ -98,7 +101,7 @@ export default async function FormCard({
           />
         </div>
 
-        {statsAvailable && <SummaryLines entry={entry} />}
+        {statsAvailable && <SummaryLines entry={entry} season={season} />}
 
         {/* 아래 묶음(큰 숫자·막대·기록 링크)은 카드 바닥에 붙인다: 같은 줄 카드는 높이가 같고(목록이 stretch), 위 줄이 선수마다
             있다 없다 해도 큰 숫자와 바닥선이 같은 자리에 선다(사용자 11-16·11-21 '들쭉날쭉', 한 줄 카드 244·273·297px) */}
@@ -120,7 +123,7 @@ export default async function FormCard({
           entry.status?.kind === "IL" ? (
             <Notice>이번 시즌 아직 메이저 경기가 없어요.</Notice>
           ) : (
-            !statusLine(entry) && <Notice>이번 시즌 아직 경기 기록이 없어요.</Notice>
+            !statusLine(entry, season) && <Notice>이번 시즌 아직 경기 기록이 없어요.</Notice>
           )
         ) : period ? (
           <>

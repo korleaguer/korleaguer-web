@@ -70,11 +70,11 @@ const STRIP: Record<PlayCode, string> = {
  * 이름 아래 줄들: 출전 줄(메이저 타자는 칸 10개 + 선발·교체·결장 수, 투수는 최근 14일 등판) 또는
  * 상태 줄(마이너 소속 팀, FA 마지막 경기), 그 아래 한 줄 소식.
  */
-export function SummaryLines({ entry }: { entry: MyPlayer }) {
+export function SummaryLines({ entry, season }: { entry: MyPlayer; season: number }) {
   const play = entry.play;
   const hitter = play ? playText(play) : null;
   const pitcher = play && !hitter ? pitcherPlayText(play) : null;
-  const status = !play ? statusLine(entry) : null;
+  const status = !play ? statusLine(entry, season) : null;
   return (
     <>
       {hitter && play?.recent && (
