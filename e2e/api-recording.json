@@ -10737,6 +10737,104 @@
    ]
   }
  },
+ "/api/players/1/games/824911": {
+  "status": 200,
+  "body": {
+   "playerId": 1,
+   "gamePk": 824911,
+   "role": "HITTER",
+   "available": true,
+   "clips": true,
+   "plays": [
+    {
+     "inning": 2,
+     "top": true,
+     "resultKo": "2루수 땅볼",
+     "eventType": "field_out",
+     "rbi": 0,
+     "opponentName": "Bryce Elder",
+     "balls": 0,
+     "strikes": 2,
+     "pitches": 3,
+     "pitchKo": "체인지업",
+     "pitchKmh": 137,
+     "exitKmh": 157,
+     "launchAngle": -10,
+     "distanceM": 3,
+     "playId": "249dba52-5ad3-3524-8a9c-cc8312222311"
+    },
+    {
+     "inning": 4,
+     "top": true,
+     "resultKo": "볼넷",
+     "eventType": "walk",
+     "rbi": 0,
+     "opponentName": "Bryce Elder",
+     "balls": 4,
+     "strikes": 1,
+     "pitches": 5,
+     "pitchKo": "싱커",
+     "pitchKmh": 144,
+     "exitKmh": null,
+     "launchAngle": null,
+     "distanceM": null,
+     "playId": "d34cfb38-1dc2-3b84-a1e0-f22be36d4fc2"
+    },
+    {
+     "inning": 5,
+     "top": true,
+     "resultKo": "유격수 땅볼",
+     "eventType": "field_out",
+     "rbi": 0,
+     "opponentName": "Bryce Elder",
+     "balls": 1,
+     "strikes": 1,
+     "pitches": 2,
+     "pitchKo": "체인지업",
+     "pitchKmh": 139,
+     "exitKmh": 151,
+     "launchAngle": -1,
+     "distanceM": 12,
+     "playId": "00010060-254e-3d53-8c90-8779da93aef2"
+    },
+    {
+     "inning": 7,
+     "top": true,
+     "resultKo": "우익수 직선타",
+     "eventType": "field_out",
+     "rbi": 0,
+     "opponentName": "Ray Kerr",
+     "balls": 0,
+     "strikes": 0,
+     "pitches": 1,
+     "pitchKo": "싱커",
+     "pitchKmh": 152,
+     "exitKmh": 158,
+     "launchAngle": 15,
+     "distanceM": 86,
+     "playId": "a4e6aaaf-c67e-3da3-9aae-71bd3ae34858"
+    },
+    {
+     "inning": 9,
+     "top": true,
+     "resultKo": "루킹 삼진",
+     "eventType": "strikeout",
+     "rbi": 0,
+     "opponentName": "Ray Kerr",
+     "balls": 0,
+     "strikes": 3,
+     "pitches": 3,
+     "pitchKo": "싱커",
+     "pitchKmh": 152,
+     "exitKmh": null,
+     "launchAngle": null,
+     "distanceM": null,
+     "playId": "0df616de-7407-35a7-923f-7d5494ed7c54"
+    }
+   ],
+   "highlights": []
+  }
+ },
  "/api/players/1/same-games": {
   "status": 200,
   "body": {
