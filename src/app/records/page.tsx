@@ -26,11 +26,11 @@ const DESCRIPTION = "박찬호부터 이정후까지 통산 순위와 한 시즌
 type Props = PageProps<"/records">;
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { stat } = await searchParams;
+  const { stat, best } = await searchParams;
   return {
     title: TITLE,
     description: DESCRIPTION,
-    ...canonicalMeta("/records", stat),
+    ...canonicalMeta("/records", stat, best),
     // 공유 주소(og:url)는 두지 않는다. 고른 순위표(?stat=홈런 등)를 보낸 링크가 '/records'의 첫 순위표로 열린다
     ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
   };

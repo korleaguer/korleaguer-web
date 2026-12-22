@@ -60,8 +60,29 @@ test("내용과 상관없는 ?값은 대표 주소에서 빠지고, 내용을 �
     const { canonical } = await read(request, `${path}?utm_source=kakao`);
     expect(canonical && new URL(canonical).pathname + new URL(canonical).search, path).toBe(path);
   }
-  const picked = ["/news?player=이정후", "/news?q=홈런", "/records?stat=hits", `${RECORDED_PLAYER}?game=1`, "/videos?player=1"];
+  const picked = [
+    ...["/news?player=이정후", "/news?q=홈런", "/records?stat=hits", "/records?best=hits"],
+    ...[`${RECORDED_PLAYER}?game=1`, "/videos?player=1", "/videos?v=1"],
+  ];
   for (const path of picked) expect((await read(request, path)).canonical, path).toBeNull();
+});
+
+test("선수 화면에서 경기 창을 열면 대표 주소도 그 경기 주소가 되고, 닫으면 돌아온다", async ({ page }) => {
+  // 브라우저 공유 버튼은 대표 주소를 보낸다. 창이 열린 채 공유한 링크에서 경기가 빠지지 않게 한다
+  const canonical = async () => {
+    const url = new URL((await page.locator('link[rel="canonical"]').getAttribute("href")) ?? "");
+    return url.pathname + url.search;
+  };
+  await page.goto(RECORDED_PLAYER);
+  await page.waitForLoadState("networkidle");
+  expect(await canonical()).toBe(RECORDED_PLAYER);
+
+  await page.locator("button[data-day]").first().click();
+  await expect(page).toHaveURL(/[?&]game=\d+/);
+  await expect.poll(canonical).toBe(RECORDED_PLAYER + new URL(page.url()).search);
+
+  await page.goBack();
+  await expect.poll(canonical).toBe(RECORDED_PLAYER);
 });
 
 test("검색에 넣지 않는 화면은 noindex이고 대표 주소가 없다", async ({ request }) => {

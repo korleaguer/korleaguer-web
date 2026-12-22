@@ -26,7 +26,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/videos">): 
     return {
       title: TITLE,
       description: DESCRIPTION,
-      ...canonicalMeta("/videos", player, gamePk),
+      ...canonicalMeta("/videos", v, player, gamePk),
       ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/videos"),
     };
   }
