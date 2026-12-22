@@ -24,7 +24,7 @@ function gameHead(game: FormGame): string {
   const day = kstDayKey(game.startTimeKst);
   const score = game.teamScore != null && game.opponentScore != null ? ` ${game.teamScore} - ${game.opponentScore}` : "";
   const result = game.result ? ` ${RESULT_KO[game.result]}` : "";
-  return `${day ? `${formatMonthDay(day)} ` : ""}${game.opponentKo ?? ""}전${score}${result}`;
+  return `${day ? `${formatMonthDay(day)} ` : ""}${game.postseason ? "포스트시즌 " : ""}${game.opponentKo ?? ""}전${score}${result}`;
 }
 
 /**
@@ -84,7 +84,8 @@ export default function FormSheetRow({
               </p>
             )}
             {view ? (
-              <FormDetail playerId={playerId} view={view} />
+              // 창을 연 채 새 점이 붙으면(앱 복귀 새로 고침) 고른 점과 받은 경기를 처음부터: 마지막 점 날짜·개수로 다시 만든다
+              <FormDetail key={`${view.dates.length}-${view.dates[view.dates.length - 1]}`} playerId={playerId} view={view} />
             ) : (
               lastGame && (
                 <div className="mt-4 space-y-0.5">
@@ -133,12 +134,15 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
   const [games, setGames] = useState<(FormGame | null)[] | null>(null);
   const [failed, setFailed] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
-  const draggingRef = useRef(false);
+  /** 누른 자리와, 가로로 움직여 점 고르기를 시작했는지. 세로로 밀면(창 스크롤) 점을 바꾸지 않는다 */
+  const pressRef = useRef<{ x: number; y: number; scrubbing: boolean } | null>(null);
   const descId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/players/${playerId}/form-games`, { signal: controller.signal })
+    // 주소에 마지막 점 날짜를 붙인다: 새 점이 생기면 브라우저가 저장해 둔(60초) 옛 목록을 쓰지 않는다
+    const to = view.dates[view.dates.length - 1];
+    fetch(`/players/${playerId}/form-games?to=${to}`, { signal: controller.signal })
       .then((r) => (r.ok ? (r.json() as Promise<FormGame[]>) : Promise.reject(new Error(String(r.status)))))
       .then((list) => setGames(matchFormGames(view, list, kstDayKey)))
       .catch((e: unknown) => {
@@ -165,15 +169,29 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
     setActive(best);
   };
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    draggingRef.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pick(e.clientX);
+    pressRef.current = { x: e.clientX, y: e.clientY, scrubbing: false };
   };
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (draggingRef.current) pick(e.clientX);
+    const press = pressRef.current;
+    if (!press) return;
+    if (!press.scrubbing) {
+      const dx = Math.abs(e.clientX - press.x);
+      // 가로로 6px 넘게, 세로보다 많이 움직였을 때부터 고른다
+      if (dx < 6 || dx < Math.abs(e.clientY - press.y)) return;
+      press.scrubbing = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    pick(e.clientX);
   };
-  const onUp = () => {
-    draggingRef.current = false;
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    const press = pressRef.current;
+    pressRef.current = null;
+    // 거의 움직이지 않고 뗐으면 누른 점 하나를 고른다(탭)
+    if (press && !press.scrubbing && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) pick(e.clientX);
+  };
+  /** 세로로 밀어 브라우저가 스크롤을 가져가면 점을 바꾸지 않고 끝낸다 */
+  const onCancel = () => {
+    pressRef.current = null;
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const next =
@@ -244,7 +262,7 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
+        onPointerCancel={onCancel}
         onKeyDown={onKey}
         className="relative h-40 touch-pan-y select-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       >

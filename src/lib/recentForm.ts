@@ -100,11 +100,15 @@ export interface FormGame {
   summary: string;
   /** 마이너 단계('트리플A'). 메이저면 null */
   levelKo: string | null;
+  postseason: boolean;
   batted: boolean;
   pitched: boolean;
 }
 
-/** 한국 날짜 열쇠의 하루 전. 마이너 경기의 한국 시작 날짜는 공식 날짜와 같거나 하루 뒤다(저녁 경기) */
+/**
+ * 한국 날짜 열쇠의 하루 전. 마이너 경기의 한국 시작 날짜는 공식 날짜의 다음 날이다(미국 경기는 가장 이른 낮 경기도 한국 새벽이다.
+ * 시각을 모르는 경기도 서버가 공식 날짜 다음 날로 어림한다, MinorRecords.startTimeKst)
+ */
 function prevDay(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - 1);
@@ -113,8 +117,16 @@ function prevDay(day: string): string {
 
 function sameDay(game: FormGame, pointDay: string, kstDay: (iso: string) => string | null): boolean {
   if (game.pointDay) return game.pointDay === pointDay;
+  // 같은 한국 날짜까지 맞다고 보면 그날 경기가 목록에서 빠졌을 때 전날 경기가 그 점에 붙는다(리뷰 지적)
   const kst = kstDay(game.startTimeKst);
-  return kst === pointDay || (kst != null && prevDay(kst) === pointDay);
+  return kst != null && prevDay(kst) === pointDay;
+}
+
+/** 경기를 점 날짜 기준으로 본 날(메이저는 미국 동부 날짜, 마이너는 한국 날짜 하루 전) */
+function dayOfPoint(game: FormGame, kstDay: (iso: string) => string | null): string {
+  if (game.pointDay) return game.pointDay;
+  const kst = kstDay(game.startTimeKst);
+  return kst ? prevDay(kst) : "";
 }
 
 /**
@@ -132,7 +144,7 @@ export function matchFormGames(
   for (let i = view.dates.length - 1; i >= 0 && j >= 0; i--) {
     // 점 날짜보다 뒤 경기(오늘 아직 점에 안 들어간 경기 등)는 건너뛴다
     let k = j;
-    while (k >= 0 && !sameDay(mine[k], view.dates[i], kstDay) && (kstDay(mine[k].startTimeKst) ?? "") > view.dates[i]) k--;
+    while (k >= 0 && !sameDay(mine[k], view.dates[i], kstDay) && dayOfPoint(mine[k], kstDay) > view.dates[i]) k--;
     if (k >= 0 && sameDay(mine[k], view.dates[i], kstDay)) {
       out[i] = mine[k];
       j = k - 1;

@@ -414,9 +414,11 @@ function FloorRow({
   // 선 자리에 둘 상태 말: 경기가 없거나 경기 대신 상태가 이야기인 줄은 lineOf 말, 경기는 있는데 아직 10경기가 안 되면 '경기 적음'
   const slotText = view
     ? null
-    : entry.basis === "REHAB" && game
-      ? "재활 경기 중"
-      : game && !entry.firstGame
+    : (status === "SUSPENDED" || status === "DFA") && entry.status
+      ? (statusBadge(entry.status)?.text ?? text)
+      : entry.basis === "REHAB" && game
+        ? "재활 경기 중"
+        : game && !entry.firstGame
         ? pitcher
           ? "등판 적음"
           : "경기 적음"
@@ -427,12 +429,22 @@ function FloorRow({
   const result = game?.played && game.result ? { W: "승", L: "패", T: "무" }[game.result] : null;
   const lastGame = game
     ? {
-        head: [day && formatSeasonDay(day, season), `${game.opponentKo ?? game.opponentAbbr ?? ""}전`, score, result].filter(Boolean).join(" "),
+        head: [
+          day && formatSeasonDay(day, season),
+          game.seasonType === "POSTSEASON" && "포스트시즌",
+          // 이름이 없으면 api 정리 단계가 빈 글자로 바꿔 두어 ||로 약어를 쓴다
+          `${game.opponentKo || game.opponentAbbr || ""}전`,
+          score,
+          result,
+        ]
+          .filter(Boolean)
+          .join(" "),
         summary: text,
       }
     : { head: text, summary: sub ?? "" };
+  // 창에는 층 제목이 없어 날수 앞에 상태 이름을 늘 붙인다('트리플A 38일째'·'FA 12일째')
   const notes = [
-    side && (side.srPrefix && status === "MINORS" ? `${side.srPrefix} ${side.text}` : side.text),
+    side && (side.srPrefix ? `${side.srPrefix} ${side.text}` : side.text),
     move?.text,
   ].filter((n): n is string => Boolean(n));
   return (
@@ -446,7 +458,9 @@ function FloorRow({
         view={view}
         lastGame={lastGame}
         clipHref={clipGame != null ? `/videos?player=${entry.player.id}&game=${clipGame}` : null}
-        ariaLabel={`${entry.player.nameKo}${starred ? " (내 선수)" : ""}, ${view ? view.spoken : (slotText ?? "")}`}
+        ariaLabel={[...new Set([`${entry.player.nameKo}${starred ? " (내 선수)" : ""}`, view ? view.spoken : slotText, ...notes])]
+          .filter(Boolean)
+          .join(", ")}
         // 큰 글씨로 줄이 18rem보다 좁아지면 선을 이름 아래 줄로 내려 줄 폭 전체를 쓴다(rem 조건이라 글자 배율을 따라간다, #269와 같은 방식)
         className="press-soft flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:h-full"
         label={

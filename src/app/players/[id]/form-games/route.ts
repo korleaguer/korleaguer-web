@@ -27,16 +27,18 @@ export async function GET(_request: Request, { params }: RouteContext<"/players/
         gameId: g.gameId,
         startTimeKst: g.startTimeKst,
         pointDay: easternDay.format(new Date(g.startTimeKst)),
-        opponentKo: g.opponentKo ?? g.opponentAbbr,
+        // 이름이 없으면 api 정리 단계가 빈 글자로 바꿔 두어 ??가 아니라 ||로 약어를 쓴다
+        opponentKo: g.opponentKo || g.opponentAbbr,
         teamScore: g.teamScore,
         opponentScore: g.opponentScore,
         result: g.result,
         summary: g.summary,
         levelKo: null,
+        postseason: g.seasonType === "POSTSEASON",
         batted: g.batting != null,
         pitched: g.pitching != null,
       })),
-    // 마이너 점 날짜는 공식 경기 날짜인데 응답에는 한국 시작 시각만 있다. 맞출 때 하루 차이를 허용한다(matchFormGames)
+    // 마이너 점 날짜는 공식 경기 날짜인데 응답에는 한국 시작 시각만 있다. 미국 경기의 한국 날짜는 늘 공식 날짜 다음 날이다(matchFormGames)
     ...minorGames
       .filter((g) => g.batting != null || g.pitching != null)
       .map((g) => ({
@@ -49,6 +51,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/players/
         result: g.result,
         summary: g.summary,
         levelKo: g.levelKo,
+        postseason: g.seasonType === "POSTSEASON",
         batted: g.batting != null,
         pitched: g.pitching != null,
       })),
