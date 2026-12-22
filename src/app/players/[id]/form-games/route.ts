@@ -11,6 +11,26 @@ import { failed } from "../games/ids";
 const KEEP = 40;
 
 const easternDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+const seoulParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * 마이너 경기의 공식 날짜(현지 날짜). 응답에는 한국 시작 시각만 있다. 미국 경기는 한국 15시 이후 시작이면 미국 오전 경기라 한국 날짜와
+ * 같은 날이고(동부 10시 35분 = 한국 23시 35분), 그 전이면 미국 저녁·낮 경기라 한국 날짜 하루 전이다(동부 19시 = 한국 다음 날 8시,
+ * 태평양 11시 = 한국 다음 날 3시). 시작 시각을 아직 못 받은 경기는 서버가 공식 날짜 다음 날 8시로 어림해 전날로 맞는다(MinorRecords)
+ */
+function minorOfficialDay(startTimeKst: string): string {
+  const parts = Object.fromEntries(seoulParts.formatToParts(new Date(startTimeKst)).map((p) => [p.type, p.value]));
+  const day = new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`);
+  if (Number(parts.hour) < 15) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
 
 export async function GET(_request: Request, { params }: RouteContext<"/players/[id]/form-games">) {
   const { id } = await params;
@@ -38,13 +58,13 @@ export async function GET(_request: Request, { params }: RouteContext<"/players/
         batted: g.batting != null,
         pitched: g.pitching != null,
       })),
-    // 마이너 점 날짜는 공식 경기 날짜인데 응답에는 한국 시작 시각만 있다. 미국 경기의 한국 날짜는 늘 공식 날짜 다음 날이다(matchFormGames)
+    // 마이너 점 날짜는 공식 경기 날짜(서버 g.getGameDate())라 한국 시작 시각에서 되짚는다
     ...minorGames
       .filter((g) => g.batting != null || g.pitching != null)
       .map((g) => ({
         gameId: g.gamePk,
         startTimeKst: g.startTimeKst,
-        pointDay: null,
+        pointDay: minorOfficialDay(g.startTimeKst),
         opponentKo: g.opponentKo,
         teamScore: g.teamScore,
         opponentScore: g.opponentScore,

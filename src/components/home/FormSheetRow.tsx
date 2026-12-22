@@ -152,7 +152,7 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
     const to = view.dates[view.dates.length - 1];
     fetch(`/players/${playerId}/form-games?to=${to}`, { signal: controller.signal })
       .then((r) => (r.ok ? (r.json() as Promise<FormGame[]>) : Promise.reject(new Error(String(r.status)))))
-      .then((list) => setGames(matchFormGames(view, list, kstDayKey)))
+      .then((list) => setGames(matchFormGames(view, list)))
       .catch((e: unknown) => {
         if (!controller.signal.aborted) setFailed(e instanceof Error);
       });
@@ -160,8 +160,8 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
   }, [playerId, view]);
 
   const unit = view.pitcher ? "등판" : "경기";
-  const words = pointWords(view, active);
   const game = games?.[active] ?? null;
+  const words = pointWords(view, active, game);
   const { lo, hi } = formRange(view.values);
   const avgTop = (1 - (100 - lo) / (hi - lo)) * 100;
 
@@ -217,13 +217,17 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
     setActive(Math.max(0, Math.min(last, next)));
   };
 
-  // 날짜는 경기를 찾았으면 다른 화면처럼 한국 날짜, 못 찾았으면 점 날짜(미국 날짜)
-  const dayOf = (i: number) => {
+  // 날짜는 경기를 찾았으면 다른 화면처럼 한국 날짜. 받는 중이면 비우고(받은 뒤 하루씩 바뀌지 않게), 받지 못했거나 그 경기를
+  // 못 찾았으면 점 날짜(미국 날짜)라 '(미국)'을 붙인다(DESIGN 날짜 규칙)
+  const dayOf = (i: number): string | null => {
     const g = games?.[i];
-    return formatMonthDay((g && kstDayKey(g.startTimeKst)) ?? view.dates[i]);
+    const kst = g ? kstDayKey(g.startTimeKst) : null;
+    if (kst) return formatMonthDay(kst);
+    if (!games && !failed) return null;
+    return `${formatMonthDay(view.dates[i])}(미국)`;
   };
   const dayText = dayOf(active);
-  const valueText = `${dayText}까지 10${unit} ${words ? words.text : view.fewText}`;
+  const valueText = `${dayText ? `${dayText}까지` : active === last ? "최근" : "이날까지"} 10${unit} ${words ? words.text : view.fewText}`;
 
   return (
     <div className="mt-4">
@@ -288,7 +292,7 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
         좌우 화살표로 점을 옮기면 그날까지 10{unit}의 기록을 읽습니다
       </p>
       <div aria-hidden className="mt-1.5 mr-9 flex justify-between text-caption text-muted tabular-nums">
-        <span>{dayOf(0)}</span>
+        <span>{dayOf(0) ?? "\u00a0"}</span>
         <span>{dayOf(last)}</span>
       </div>
     </div>
