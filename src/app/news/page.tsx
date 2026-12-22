@@ -5,7 +5,7 @@ import { getNewsList, getTeamAbbrById, type NewsListPlayer } from "@/lib/api";
 import { readMyPlayers } from "@/lib/myPlayers";
 import { NEWS_QUERY_MAX, newsHref } from "@/lib/news";
 import { hasNewSince, NEWS_SEEN_COOKIE, parseSeen, toSeconds } from "@/lib/newsSeen";
-import { shareMeta, SITE_NAME } from "@/lib/share";
+import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import { NewsSkeleton } from "@/components/PageSkeleton";
 import PageSuspense from "@/components/PageSuspense";
@@ -19,14 +19,18 @@ import NewsSeenMarker from "@/components/news/NewsSeenMarker";
 const TITLE = "뉴스";
 const DESCRIPTION = "해외파 한국 선수 기사 모아보기. 선수별로 골라 보고, 영어 기사는 한국어 요약으로 읽어요.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  // 공유 주소(og:url)는 두지 않는다. 선수로 거른 링크(?player=이정후)를 많이 보내서, '/news'로 정하면 전체 목록으로 열린다
-  ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
-};
-
 type Props = PageProps<"/news">;
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { player, q } = await searchParams;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    ...canonicalMeta("/news", player, q),
+    // 공유 주소(og:url)는 두지 않는다. 선수로 거른 링크(?player=이정후)를 많이 보내서, '/news'로 정하면 전체 목록으로 열린다
+    ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
+  };
+}
 
 /**
  * 뉴스 탭(이슈 #206). 선수 기사를 한곳에서 늦은 순으로 본다. 홈·선수 화면의 '전체 기사 보기'가 이 화면을

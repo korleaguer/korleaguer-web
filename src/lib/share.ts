@@ -5,10 +5,11 @@ import { splitSentences } from "@/lib/news";
 import { mainSeasonStats } from "@/lib/seasonStats";
 
 /**
- * 공유 미리보기(og:)와 공유 링크에 쓰는 사이트 주소. 그림 주소(og:image)를 절대 주소로 만드는 데 쓴다.
- * 서버 환경변수 SITE_URL로 바꿀 수 있다(시험 서버 등). 기본은 운영 주소.
+ * 사이트 주소. 공유 미리보기(og:), 대표 주소(canonical), 사이트맵, robots.txt의 절대 주소를 만드는 데 쓴다.
+ * 환경변수 SITE_URL로 바꾼다. 미리 그려 두는 화면에는 빌드할 때 값이 박혀서 실행할 때만 바꾸면 화면마다 주소가 갈린다.
+ * 배포는 저장소 variable SITE_URL을 이미지 빌드에 넘긴다(Dockerfile). 정하지 않으면 빈 글자로 와서 ??가 아니라 ||로 거른다.
  */
-export const SITE_URL = process.env.SITE_URL ?? "https://pigeon.ddns.net";
+export const SITE_URL = process.env.SITE_URL || "https://pigeon.ddns.net";
 
 export const SITE_NAME = "KOR Leaguer";
 
@@ -130,4 +131,14 @@ export function shareMeta(
       images: [{ width: 1200, height: 630, type: "image/png", ...image }],
     },
   };
+}
+
+/**
+ * 검색엔진에 알리는 이 화면의 대표 주소(canonical). utm 같은 값이 붙은 주소를 한 화면으로 모은다.
+ * picks에는 보이는 내용을 고르는 ?값(/news?player=, /players/{id}?game= 등)을 준다. 하나라도 있으면 대표 주소를 달지 않는다:
+ * 사파리·크롬의 공유 버튼과 og:url이 없을 때의 페이스북은 대표 주소를 보내서, 고른 선수·경기가 빠진 링크가 된다.
+ * layout에는 두지 않는다. 자기 대표 주소가 없는 화면까지 홈 주소를 물려받는다.
+ */
+export function canonicalMeta(path: string, ...picks: (string | string[] | null | undefined)[]): Pick<Metadata, "alternates"> {
+  return picks.some((pick) => pick != null) ? {} : { alternates: { canonical: path } };
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getHome } from "@/lib/api";
 import { formatAsOf } from "@/lib/format";
-import { SITE_DESCRIPTION, SITE_NAME, shareMeta } from "@/lib/share";
+import { canonicalMeta, SITE_DESCRIPTION, SITE_NAME, shareMeta } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import AppShape from "@/components/AppShape";
 import DataBanners from "@/components/DataBanners";
@@ -15,7 +15,7 @@ import { isOpen } from "@/lib/posting";
 import PageSuspense from "@/components/PageSuspense";
 
 // 제목·설명은 layout 기본값. 공유 카드는 layout과 같고 주소(og:url)만 더한다(layout에 두지 않는 이유는 layout.tsx)
-export const metadata: Metadata = shareMeta(SITE_NAME, SITE_DESCRIPTION, "/");
+export const metadata: Metadata = { ...canonicalMeta("/"), ...shareMeta(SITE_NAME, SITE_DESCRIPTION, "/") };
 
 // 홈 화면. 데이터는 요청마다 api에서 새로 받는다.
 export default function HomePage() {
