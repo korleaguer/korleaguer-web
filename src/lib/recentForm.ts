@@ -3,7 +3,7 @@ import { leagueWords, type LeagueWords } from "@/lib/leagueWords";
 import { levelKo } from "@/lib/playerStatus";
 
 /**
- * 시즌 중 홈 '최근 폼'(UX-DIRECTION §4 12-22 1안). 서버 값(타자 form, 투수 pitchingForm)을 줄의 작은 선과 창의 큰 선·말로 바꾼다.
+ * 시즌 중 홈 '최근 폼'(UX-DIRECTION §4 12-22 1안). 선은 타자 최근 20경기, 투수 최근 10등판. 서버 값(타자 form, 투수 pitchingForm)을 줄의 작은 선과 창의 큰 선·말로 바꾼다.
  * - 점: 그 경기(등판)까지 10경기(10등판)의 리그 평균 대비 값(100 = 평균). 타자 wRC+, 투수 ERA+. 마이너는 그 단계 평균
  * - 창의 말: 고른 점(처음엔 마지막 점)을 다른 화면과 같은 말로('트리플A 평균보다 58% 잘 침', leagueWords)
  * - 표본이 적으면(타자 최근 10경기 25타석 아래, 투수 최근 10등판 24아웃 아래) 선은 옅게, 창의 마지막 점 말은 '타석이 적음'·'이닝이 적음'
@@ -23,6 +23,13 @@ export interface RecentFormView {
   /** 화면 낭독기에 읽을 한 줄(줄 버튼의 설명) */
   spoken: string;
 }
+
+/**
+ * 선에 그리는 점 수. 타자는 서버가 주는 20경기 그대로, 투수는 마지막 10등판만(12-22 기획: 고우석 20등판은 76일이라 '최근'이 아니고,
+ * 10등판은 39일로 타자 20경기 23~47일과 맞다). 점 하나의 값(그날까지 10등판 ERA+)은 서버 그대로다
+ */
+export const HITTER_POINTS = 20;
+export const PITCHER_POINTS = 10;
 
 /** 타자: 최근 10경기 타석이 이만큼 안 되면 표본 적음 */
 const MIN_PA = 25;
@@ -45,9 +52,10 @@ export function recentForm(entry: MyPlayer): RecentFormView | null {
   }
   const pitch = entry.pitchingForm;
   if (pitch && pitch.points.length > 0) {
+    const points = pitch.points.slice(-PITCHER_POINTS);
     return view(
-      pitch.points.map((p) => p.eraPlus),
-      pitch.points.map((p) => p.date),
+      points.map((p) => p.eraPlus),
+      points.map((p) => p.date),
       true,
       pitch.outs < MIN_OUTS,
       scope,
@@ -60,7 +68,7 @@ function view(raw: number[], dates: string[], pitcher: boolean, few: boolean, sc
   // leagueWords와 같은 0~300으로 가둔다. 무실점 등판의 ERA+ 수천 같은 값 하나에 나머지 점이 눌리지 않게
   const values = raw.map((v) => Math.max(0, Math.min(300, v)));
   const fewText = pitcher ? "이닝이 적음" : "타석이 적음";
-  const span = pitcher ? "최근 20등판" : "최근 20경기";
+  const span = pitcher ? `최근 ${PITCHER_POINTS}등판` : `최근 ${HITTER_POINTS}경기`;
   const last = few ? fewText : leagueWords(values[values.length - 1], pitcher, scope).text;
   return { values, dates, pitcher, few, scope, fewText, spoken: `${span} 흐름, 최근 10${pitcher ? "등판" : "경기"} ${last}` };
 }

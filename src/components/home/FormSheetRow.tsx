@@ -6,7 +6,15 @@ import BottomSheet from "@/components/BottomSheet";
 import Chevron from "@/components/Chevron";
 import Words from "@/components/Words";
 import { formatMonthDay, formatSummary, kstDayKey } from "@/lib/format";
-import { formRange, matchFormGames, pointWords, type FormGame, type RecentFormView } from "@/lib/recentForm";
+import {
+  HITTER_POINTS,
+  PITCHER_POINTS,
+  formRange,
+  matchFormGames,
+  pointWords,
+  type FormGame,
+  type RecentFormView,
+} from "@/lib/recentForm";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 import FormLine, { formX } from "./FormLine";
 
@@ -253,7 +261,7 @@ function FormDetail({ playerId, view }: { playerId: number; view: RecentFormView
         ref={chartRef}
         role="slider"
         tabIndex={0}
-        aria-label={`최근 20${unit} 흐름`}
+        aria-label={`최근 ${view.pitcher ? PITCHER_POINTS : HITTER_POINTS}${unit} 흐름`}
         aria-valuemin={1}
         aria-valuemax={view.values.length}
         aria-valuenow={active + 1}
