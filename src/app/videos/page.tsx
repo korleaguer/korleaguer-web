@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getVideos, type VideoItem } from "@/lib/api";
 import { formatDate, formatSummary } from "@/lib/format";
-import { shareMeta, SITE_NAME } from "@/lib/share";
+import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import { videoShareId } from "@/lib/videoHosts";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import PageSuspense from "@/components/PageSuspense";
@@ -19,11 +19,16 @@ const DESCRIPTION = "해외파 한국 선수 MLB 하이라이트를 세로 화�
  * 그 영상이 목록에 없으면(시즌이 바뀌어 빠짐, 잘못된 번호) 영상 메뉴 카드다
  */
 export async function generateMetadata({ searchParams }: PageProps<"/videos">): Promise<Metadata> {
-  const v = (await searchParams).v;
+  const { v, player, game: gamePk } = await searchParams;
   const result = typeof v === "string" ? await getVideos() : null;
   const video = result?.ok ? result.data.videos.find((item) => videoShareId(item.highlight) === v) : undefined;
   if (!video) {
-    return { title: TITLE, description: DESCRIPTION, ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/videos") };
+    return {
+      title: TITLE,
+      description: DESCRIPTION,
+      ...canonicalMeta("/videos", v, player, gamePk),
+      ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/videos"),
+    };
   }
   const { game, highlight } = video;
   const scene = highlight.titleKo || highlight.title || "하이라이트";

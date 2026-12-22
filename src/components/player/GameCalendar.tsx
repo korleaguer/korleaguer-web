@@ -242,6 +242,19 @@ export default function GameCalendar({
     return () => window.removeEventListener("popstate", onPop);
   }, [dayOfGame, showDay]);
 
+  // 창이 열린 동안 대표 주소(canonical)도 그 경기 주소로 맞춘다. 사파리·크롬의 공유 버튼은 주소창이 아니라 대표 주소를 보내서,
+  // 서버가 그린 /players/{id}가 남아 있으면 경기가 빠진 링크가 간다. ?game=으로 바로 들어온 화면에는 대표 주소가 없다(lib/share.ts canonicalMeta)
+  useEffect(() => {
+    const day = sheetKey ? calendar.days.get(sheetKey) : null;
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!day || !link) return;
+    const page = link.href;
+    link.href = `${page}?game=${gamePkOf(day.main)}`;
+    return () => {
+      link.href = page;
+    };
+  }, [sheetKey, calendar]);
+
   // 창이 닫히면 연 버튼으로 포커스를 돌려준다(WAI-ARIA APG Dialog, 이슈 #249). 창은 부품째 지워지며 닫혀서 브라우저가
   // 돌려주지 못한다. 앞뒤 경기로 날짜가 바뀌었으면 마지막으로 본 날짜 칸으로. 주소(?game=)로 바로 열린 창은 연 버튼이 없어 두지 않는다
   useEffect(() => {
