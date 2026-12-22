@@ -30,6 +30,9 @@ import Words from "@/components/Words";
 import WeekPair from "./WeekPair";
 import { formatWeekLabel, weekHitters, weekPair, weekRange, type WeekHitter, type WeekSame } from "@/lib/week";
 import DerbyCard, { findDerbySeries } from "./DerbyCard";
+import FormLine from "./FormLine";
+import InfoTip from "@/components/InfoTip";
+import { recentForm } from "@/lib/recentForm";
 
 /**
  * 시즌 중 홈 맨 위: 선수들이 지금 어디서 뛰나를 층으로 묶는다(이슈 #245, 11-16·17 개편 결정).
@@ -259,6 +262,14 @@ const TITLE: Record<Floor["tone"], string> = {
   fa: "text-fa-fg",
 };
 
+/** 최근 폼 선 풀이(첫 층 머리 ⓘ). 지표 이름은 여기에만 둔다 */
+const FORM_INFO = [
+  "선은 최근 20경기(투수는 20등판)이고, 점마다 그 경기까지 10경기를 리그 평균과 비교한 값입니다(타자 wRC+, 투수 ERA+). 점선이 리그 평균이고, 마이너는 그 단계 평균과 비교합니다.",
+  "오른쪽 숫자는 마지막 점입니다. 평균보다 몇 % 위·아래인지입니다.",
+  "화살표는 10경기 전보다 나아지는 중인지입니다. 타자는 최근 10경기 OPS가 .050 넘게 오르면 ▲, 내리면 ▼, 투수는 평균자책점이 0.5 넘게 낮아지면 ▲, 높아지면 ▼입니다. 그 사이는 '–', 비교할 10경기가 아직 없으면 화살표를 두지 않습니다.",
+  "최근 10경기 25타석(투수는 8이닝)이 안 되면 숫자 대신 '타석 적음'·'이닝 적음'이라고 씁니다.",
+];
+
 /**
  * 층에 쓰는 선수 목록(/api/players)을 홈이 /api/home을 기다리는 동안 미리 받기 시작한다(전수조사 L309, Next 문서 'Preloading data').
  * 층은 홈 응답 → 선수 목록 → /api/my 차례라, 선수 목록이 늦게 시작하면 그만큼 늦었다. getPlayers는 React cache라
@@ -305,6 +316,10 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   // 잠깐(CLIP_WAIT_MS) 안에 오지 않으면 ▶ 없이 그린다. 홈 맨 위는 5초 확인 자리라 ▶ 하나 때문에 늦어지면 안 된다
   const videosResult = await Promise.race([getVideos(), new Promise<null>((resolve) => setTimeout(() => resolve(null), CLIP_WAIT_MS))]);
   const clips = new Set(videosResult?.ok ? videosResult.data.videos.map((v) => clipKey(v.game.playerId, v.game.gameId)) : []);
+  // 최근 폼 선(12-22 A3): 층 안에 선이 있는 줄이 하나라도 있으면 그 층의 줄은 모두 선 자리를 둔다(같은 목록은 같은 칸).
+  // 풀이(ⓘ)는 선이 있는 첫 층 머리에 한 번만
+  const formFloor = (floor: Floor) => floor.players.some((e) => recentForm(e) != null);
+  const firstFormFloor = floors.find(formFloor)?.key ?? null;
   const clipOf = (entry: MyPlayer): number | null => {
     const game = lineOf(entry, today, season).game;
     return game && game.played && clips.has(clipKey(entry.player.id, game.gameId)) ? game.gameId : null;
@@ -336,11 +351,19 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
                 aria-hidden
                 className={`absolute top-1 left-0 size-4 rounded-full border-4 border-background ${DOT[floor.tone]}`}
               />
-              {/* PC는 층이 화면 폭 전체라 'n명'을 오른쪽 끝 대신 제목 바로 옆에 둔다(제목과 1,000px 가까이 떨어지지 않게) */}
-              <h3 className="mb-1.5 flex items-baseline justify-between px-0.5 text-label lg:justify-start lg:gap-x-2">
-                <span className={TITLE[floor.tone]}>{floor.title}</span>{" "}
-                <span className="text-caption text-muted tabular-nums">{floor.players.length}명</span>
-              </h3>
+              {/* 'n명'은 제목 바로 옆. 선이 있는 첫 층은 머리 오른쪽에 선 풀이 한 줄과 ⓘ(12-22 A3). 큰 글씨로 좁아지면 풀이는 다음 줄로 */}
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 px-0.5">
+                <h3 className="flex items-baseline gap-x-2 text-label">
+                  <span className={TITLE[floor.tone]}>{floor.title}</span>{" "}
+                  <span className="text-caption text-muted tabular-nums">{floor.players.length}명</span>
+                </h3>
+                {floor.key === firstFormFloor && (
+                  <span className="ml-auto flex items-center gap-1 text-caption text-muted">
+                    선은 최근 20경기 · 리그 평균 대비
+                    <InfoTip title="최근 폼 선" lines={FORM_INFO} />
+                  </span>
+                )}
+              </div>
               {/* PC 두 칸: 휴대폰의 줄 사이 선(divide-y)을 끄고, 줄마다 둘째 줄부터 위 선·왼쪽 칸에 세로 선을 긋는다(FloorRow) */}
               <ul className="card divide-y divide-line overflow-hidden lg:grid lg:grid-cols-2 lg:divide-y-0">
                 {floor.players.map((entry) => (
@@ -352,6 +375,7 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
                     season={season}
                     clipGame={clipOf(entry)}
                     clipSlot={floor.players.some((e) => clipOf(e) != null)}
+                    formSlot={formFloor(floor)}
                   />
                 ))}
               </ul>
@@ -422,6 +446,7 @@ function FloorRow({
   season,
   clipGame,
   clipSlot,
+  formSlot,
 }: {
   entry: MyPlayer;
   starred: boolean;
@@ -429,6 +454,8 @@ function FloorRow({
   season: number;
   clipGame: number | null;
   clipSlot: boolean;
+  /** 같은 층에 최근 폼 선이 있는 줄이 있으면 이 줄도 선 자리를 둔다 */
+  formSlot: boolean;
 }) {
   const { text, game, sub } = lineOf(entry, today, season);
   const day = game ? dayLabel(game, today, season) : null;
@@ -437,6 +464,8 @@ function FloorRow({
   const team = teamText(entry);
   // 한 선수는 한 층에만 있어 선수 번호로 이름을 지으면 페이지 안에서 겹치지 않는다
   const sideId = `floor-side-${entry.player.id}`;
+  const formId = `floor-form-${entry.player.id}`;
+  const pitcher = entry.player.role === "PITCHER";
   return (
     // 큰 글씨로 줄이 18rem보다 좁아지면 오른쪽 칸(결과 알약·상태 날수)을 기록 아래 줄로 내린다. 이름·기록 칸이
     // 한두 글자 폭으로 찌그러져 이름이 오른쪽 칸 위로 넘치지 않게(rem 조건이라 글자 배율을 따라간다, #269와 같은 방식).
@@ -445,11 +474,14 @@ function FloorRow({
     // 링크 안에 ▶ 링크를 넣을 수 없어서, 사진·이름·기록 링크를 줄 전체로 넓히고(after:absolute) ▶만 그 위(relative z-10)에 올린다
     // (이슈 #563, 선수 목록·내 선수 카드와 같은 방식). 줄 어디를 눌러도 선수 페이지로 가고, 눌림 반응은 ▶을 누를 때 빼고 줄 안쪽 전체가 한다(줄 사이 선은 그대로)
     <li className="@container relative lg:border-line lg:nth-[n+3]:border-t lg:odd:not-last:border-r">
-      <div className="press-soft flex min-h-16 items-center gap-3 px-3.5 py-2.5 @max-[18rem]:flex-wrap @max-[18rem]:gap-y-1.5 lg:h-full">
+      {/* 선이 있는 줄은 PC 두 칸에서 선을 칸 바닥에 붙여, 위 글 줄 수가 달라도 같은 줄 두 칸의 선이 같은 높이에 선다 */}
+      <div
+        className={`press-soft flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 lg:h-full ${formSlot ? "lg:content-between" : ""}`}
+      >
         <Link
           href={`/players/${entry.player.id}`}
           // 결과 알약·상태 날수는 링크 밖(▶ 뒤)에 있어, 링크로 옮겨 다니는 화면 낭독기에 설명으로 이어 읽힌다
-          aria-describedby={sideId}
+          aria-describedby={formSlot ? `${sideId} ${formId}` : sideId}
           className="flex min-w-0 flex-1 items-center gap-3 @max-[18rem]:basis-full after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
         >
           <span className={`shrink-0 rounded-full ${starred ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
@@ -545,6 +577,8 @@ function FloorRow({
             </span>
           )}
         </span>
+        {/* 최근 폼 선: 이름 시작점부터 줄 끝까지(큰 글씨로 좁아지면 줄 폭 전체) */}
+        {formSlot && <FormLine id={formId} uid={`form-${entry.player.id}`} view={recentForm(entry)} pitcher={pitcher} />}
       </div>
     </li>
   );

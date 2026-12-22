@@ -160,9 +160,9 @@ export type PitcherPeriod = S["PeriodPitching"];
 
 /**
  * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
- * 서버 CI는 이 PR 전 웹으로, 웹 CI는 병합 전 서버 명세로 타입을 검사해서 두 명세 모두에서 맞게 겹쳐 둔다
+ * form·pitchingForm은 시즌 중 홈 선수 줄의 최근 폼(타자·투수, 서버 #570·#592, lib/recentForm)
  */
-export type MyPlayer = S["MyPlayersResponseMyPlayer"] & { firstGame?: S["TeamSectionNextGame"] | null };
+export type MyPlayer = S["MyPlayersResponseMyPlayer"];
 
 /**
  * 상태 배지 종류. IL 부상자 명단 · RETURNED 부상 복귀(7일 안) · CALLED_UP 콜업(7일 안) · MINORS 마이너 ·
