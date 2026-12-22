@@ -26,9 +26,9 @@ interface Pt {
 
 /**
  * 단조 3차 곡선 경로(Fritsch–Carlson): 점과 점 사이에서 값보다 위아래로 넘치지 않는다. 보통의 부드러운 곡선은 한 달 반짝한 값 옆에서
- * 점보다 위로 부풀어 '그 달에 없던 값'을 그린다
+ * 점보다 위로 부풀어 '그 달에 없던 값'을 그린다. 시즌 중 홈 선수 줄의 최근 폼 선(FormLine)도 같은 곡선을 쓴다
  */
-function smoothPath(p: Pt[]): string {
+export function smoothPath(p: readonly { x: number; y: number }[]): string {
   const f = (n: number) => n.toFixed(1);
   let s = `M${f(p[0].x)},${f(p[0].y)}`;
   if (p.length === 1) return s;
