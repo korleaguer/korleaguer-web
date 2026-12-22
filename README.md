@@ -18,7 +18,7 @@ api가 꺼져 있어도 화면은 뜬다. 이때는 "데이터 서버에 연결�
 
 ### 화면 시험(Playwright)
 
-휴대폰 폭(375px)과 앱 큰 글씨(2배)에서 가로로 넘치는 곳이 없는지, 아래 창이 뒤로 가기로 닫히는지 본다(`e2e/`). CI의 '화면 시험' 작업이 PR마다 돌린다.
+휴대폰 폭(375px)과 앱 큰 글씨(2배)에서 가로로 넘치는 곳이 없는지, 아래 창이 뒤로 가기로 닫히는지, 검색엔진이 읽는 `/robots.txt`·`/sitemap.xml`·대표 주소가 맞는지 본다(`e2e/`). CI의 '화면 시험' 작업이 PR마다 돌린다.
 
 ```bash
 npx playwright install chromium               # 처음 한 번(브라우저 받기)
@@ -40,6 +40,7 @@ npm run test:e2e                              # 가짜 api(18555)와 웹(3623)�
 | `API_BASE_URL` | `http://localhost:8080` | api 서버 주소. 서버 쪽에서만 읽는다 |
 | `NEXT_TELEMETRY_DISABLED` | (없음) | `1`로 두면 Next.js 사용 통계 전송을 끈다. 항상 붙여서 실행한다 |
 | `NEXT_PUBLIC_TEAM_LOGOS` | (켬) | `off`로 두면 팀 로고를 쓰지 않고 팀 색 점만 보여 준다. 로고는 MLB 상표라서 공개 전에 허락을 받거나 이 값으로 끈다. `NEXT_PUBLIC_` 값은 빌드할 때 코드에 박히므로, 바꾸면 다시 빌드(`npm run build`)해야 한다 |
+| `SITE_URL` | `https://pigeon.ddns.net` | 사이트 주소. 공유 미리보기, 대표 주소(canonical), `/sitemap.xml`, `/robots.txt`에 쓴다. 미리 그려 두는 화면에는 빌드할 때 박히므로 빌드와 실행에 같은 값을 준다. 운영은 저장소 variable `SITE_URL`을 바꾸고 새로 배포한다 |
 
 예: `API_BASE_URL=http://localhost:8089 NEXT_TELEMETRY_DISABLED=1 npm run dev`
 로고 끄기: `NEXT_PUBLIC_TEAM_LOGOS=off NEXT_TELEMETRY_DISABLED=1 npm run build`
