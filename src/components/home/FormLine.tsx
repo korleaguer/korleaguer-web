@@ -110,10 +110,16 @@ function FormLabel({ view, pitcher }: { view: RecentFormView | null; pitcher: bo
       </span>
     );
   }
-  const arrow = view.trend === "up" ? "▲" : view.trend === "down" ? "▼" : "–";
+  const arrow = view.trend === "up" ? "▲" : view.trend === "down" ? "▼" : view.trend === "flat" ? "–" : null;
   return (
     <span aria-hidden className="shrink-0 text-label font-bold whitespace-nowrap text-foreground tabular-nums">
-      {view.pct} <span className={view.trend === "up" ? "text-accent-ink" : "text-muted"}>{arrow}</span>
+      {view.pct}
+      {arrow && (
+        <>
+          {" "}
+          <span className={view.trend === "up" ? "text-accent-ink" : "text-muted"}>{arrow}</span>
+        </>
+      )}
     </span>
   );
 }
