@@ -76,13 +76,16 @@ export async function GET(_request: Request, { params }: RouteContext<"/players/
         pitched: g.pitching != null,
       })),
   ]
-    // 서버가 점을 세우는 순서와 맞춘다: 날짜, 같은 날(더블헤더)이면 메이저는 시작 시각, 마이너는 경기 번호
-    // (MyPlayersService.sortedMinor. 마이너는 시작 시각을 못 받으면 두 경기가 같은 어림 시각이라 시각으로는 가를 수 없다)
-    .sort(
-      (a, b) =>
-        a.pointDay.localeCompare(b.pointDay) ||
-        (a.levelKo != null && b.levelKo != null ? a.gameId - b.gameId : a.startTimeKst.localeCompare(b.startTimeKst)),
-    )
+    // 서버가 점을 세우는 순서와 맞춘다(MyPlayersService.recentForm: 메이저 다음 마이너를 이어 붙이고 날짜로만 안정 정렬):
+    // 날짜, 같은 날이면 메이저 먼저, 메이저끼리는 시작 시각, 마이너끼리는 경기 번호(sortedMinor. 마이너는 시작 시각을 못 받으면
+    // 두 경기가 같은 어림 시각이라 시각으로는 가를 수 없다)
+    .sort((a, b) => {
+      const minorA = a.levelKo != null;
+      const minorB = b.levelKo != null;
+      if (a.pointDay !== b.pointDay) return a.pointDay.localeCompare(b.pointDay);
+      if (minorA !== minorB) return minorA ? 1 : -1;
+      return minorA ? a.gameId - b.gameId : a.startTimeKst.localeCompare(b.startTimeKst);
+    })
     .slice(-KEEP);
   return Response.json(out, { headers: { "cache-control": "private, max-age=60" } });
 }
