@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { GameLine, HomeResponse, MyPlayer } from "@/lib/api";
 import { getMyPlayers, getPlayers, getSameGames, getVideos } from "@/lib/api";
 import {
@@ -10,18 +9,12 @@ import {
   formatSummary,
   formatTime,
   kstDayKey,
-  kstPrevDayKey,
   teamLabel,
 } from "@/lib/format";
 import { readMyPlayers } from "@/lib/myPlayers";
-import { teamColor, teamLogoUrl } from "@/lib/teams";
 import { levelKo, statusBadge } from "@/lib/playerStatus";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import ResultPill from "@/components/ResultPill";
-import PostseasonLine from "@/components/PostseasonLine";
-import ScoreText from "@/components/ScoreText";
 import Section from "@/components/Section";
-import TeamMark from "@/components/TeamMark";
 import RecentGames from "./RecentGames";
 import FloorBuzz, { pickFloorBuzz } from "./FloorBuzz";
 import MyPlayersLink from "@/components/home/MyPlayersLink";
@@ -31,12 +24,14 @@ import WeekPair from "./WeekPair";
 import { formatWeekLabel, weekHitters, weekPair, weekRange, type WeekHitter, type WeekSame } from "@/lib/week";
 import DerbyCard, { findDerbySeries } from "./DerbyCard";
 import FormLine from "./FormLine";
+import FormSheetRow from "./FormSheetRow";
 import InfoTip from "@/components/InfoTip";
 import { recentForm } from "@/lib/recentForm";
 
 /**
  * 시즌 중 홈 맨 위: 선수들이 지금 어디서 뛰나를 층으로 묶는다(이슈 #245, 11-16·17 개편 결정).
- * 해외파는 매일 뛰는 곳이 달라(메이저·트리플A·부상 재활), 메이저 경기만 보이던 '최근 경기' 대신 층마다 선수의 마지막 경기 한 줄을 둔다.
+ * 해외파는 매일 뛰는 곳이 달라(메이저·트리플A·부상 재활) 층으로 나누고, 줄마다 최근 폼 작은 선을 둔다(섹션 제목 '최근 폼', 12-22 1안).
+ * 마지막 경기 기록은 줄을 누르면 뜨는 창에 있다(FormSheetRow).
  * 데이터는 '내 선수'와 같은 GET /api/my(명단 전원, 7일)다. 받지 못하면 예전 '최근 경기'를 그대로 보인다.
  */
 
@@ -134,17 +129,6 @@ function shownGame(entry: MyPlayer): GameLine | null {
   return entry.games.find((g) => g.gameStatus !== "scheduled" && g.gameStatus !== "postponed") ?? entry.games[0] ?? null;
 }
 
-
-/**
- * 경기 한 줄 앞에 붙는 날짜(전수조사 L425): 오늘(today, 한국 날짜)이면 없음, 하루 전이면 '어제', 그보다 전이면 '7월 15일'.
- * 층은 선수마다 7일 안의 마지막 경기라, 날짜가 없으면 며칠 전 경기도 오늘 경기처럼 읽혔다. 뉴스 탭 날짜 묶기와 같은 오늘·어제 규칙이다.
- * 지난 시즌 경기(개막 직후 새 시즌 경기를 아직 안 뛴 마이너 선수 등)는 연도를 붙인다('2026년 10월 8일', 이슈 #635)
- */
-function dayLabel(game: GameLine, today: string | null, season: number): string | null {
-  const day = kstDayKey(game.startTimeKst);
-  if (!day || !today || day === today) return null;
-  return day === kstPrevDayKey(today) ? "어제" : formatSeasonDay(day, season);
-}
 
 /**
  * 이름 아래 한 줄: 마지막 경기 한 줄 기록(부상이면 재활 경기, FA면 마지막 경기).
@@ -264,11 +248,11 @@ const TITLE: Record<Floor["tone"], string> = {
 
 /** 최근 폼 선 풀이(첫 층 머리 ⓘ). 지표 이름은 여기에만 둔다 */
 const FORM_INFO = [
-  "선은 최근 20경기(투수는 20등판)이고, 점마다 그 경기까지 10경기를 리그 평균과 비교한 값입니다(타자 wRC+, 투수 ERA+). 점선이 리그 평균이고, 마이너는 그 단계 평균과 비교합니다.",
-  "오른쪽 숫자는 마지막 점입니다. 평균보다 몇 % 위·아래인지입니다.",
-  "화살표는 10경기 전보다 나아지는 중인지입니다. 타자는 최근 10경기 OPS가 .050 넘게 오르면 ▲, 내리면 ▼, 투수는 평균자책점이 0.5 넘게 낮아지면 ▲, 높아지면 ▼입니다. 그 사이는 '–', 비교할 10경기가 아직 없으면 화살표를 두지 않습니다.",
-  "최근 10경기 25타석(투수는 8이닝)이 안 되면 숫자 대신 '타석 적음'·'이닝 적음'이라고 씁니다.",
-];
+  "선은 타자 최근 20경기, 투수 최근 10등판입니다. 점마다 그 경기까지 10경기를 리그 평균과 비교한 값이고(타자 wRC+, 투수 ERA+), 마이너는 그 단계 평균과 비교합니다.",
+  "점선이 리그 평균입니다. 선이 평균 위면 파랑, 아래면 회색입니다.",
+  "줄을 누르면 마지막 경기 기록과 큰 선이 나옵니다. 큰 선을 문지르면 그날까지 10경기 기록으로 바뀝니다.",
+  "최근 10경기 25타석(투수는 8이닝)이 안 되면 선을 옅게 그립니다.",
+]
 
 /**
  * 층에 쓰는 선수 목록(/api/players)을 홈이 /api/home을 기다리는 동안 미리 받기 시작한다(전수조사 L309, Next 문서 'Preloading data').
@@ -316,10 +300,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   // 잠깐(CLIP_WAIT_MS) 안에 오지 않으면 ▶ 없이 그린다. 홈 맨 위는 5초 확인 자리라 ▶ 하나 때문에 늦어지면 안 된다
   const videosResult = await Promise.race([getVideos(), new Promise<null>((resolve) => setTimeout(() => resolve(null), CLIP_WAIT_MS))]);
   const clips = new Set(videosResult?.ok ? videosResult.data.videos.map((v) => clipKey(v.game.playerId, v.game.gameId)) : []);
-  // 최근 폼 선(12-22 A3): 층 안에 선이 있는 줄이 하나라도 있으면 그 층의 줄은 모두 선 자리를 둔다(같은 목록은 같은 칸).
-  // 풀이(ⓘ)는 선이 있는 첫 층 머리에 한 번만
-  const formFloor = (floor: Floor) => floor.players.some((e) => recentForm(e) != null);
-  const firstFormFloor = floors.find(formFloor)?.key ?? null;
   const clipOf = (entry: MyPlayer): number | null => {
     const game = lineOf(entry, today, season).game;
     return game && game.played && clips.has(clipKey(entry.player.id, game.gameId)) ? game.gameId : null;
@@ -327,7 +307,12 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
 
   return (
     <>
-      <Section id="floors-title" title="지금 어디서 뛰나" aside={asOf}>
+      <Section
+        id="floors-title"
+        title="최근 폼"
+        aside={asOf}
+        info={<InfoTip title="최근 폼" lines={FORM_INFO} />}
+      >
         {/* '내 선수'(/my)로 가는 입구(이슈 #262). 내 선수는 층마다 먼저 놓이고 사진 파란 고리와 이름 끝 ★로 보인다 */}
         <div className="-mt-1 mb-2 flex justify-end px-1">
           <MyPlayersLink count={myCount} />
@@ -351,19 +336,10 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
                 aria-hidden
                 className={`absolute top-1 left-0 size-4 rounded-full border-4 border-background ${DOT[floor.tone]}`}
               />
-              {/* 'n명'은 제목 바로 옆. 선이 있는 첫 층은 머리 오른쪽에 선 풀이 한 줄과 ⓘ(12-22 A3). 큰 글씨로 좁아지면 풀이는 다음 줄로 */}
-              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 px-0.5">
-                <h3 className="flex items-baseline gap-x-2 text-label">
-                  <span className={TITLE[floor.tone]}>{floor.title}</span>{" "}
-                  <span className="text-caption text-muted tabular-nums">{floor.players.length}명</span>
-                </h3>
-                {floor.key === firstFormFloor && (
-                  <span className="ml-auto flex items-center gap-1 text-caption text-muted">
-                    선은 최근 20경기 · 리그 평균 대비
-                    <InfoTip title="최근 폼 선" lines={FORM_INFO} />
-                  </span>
-                )}
-              </div>
+              <h3 className="mb-1.5 flex items-baseline gap-x-2 px-0.5 text-label">
+                <span className={TITLE[floor.tone]}>{floor.title}</span>{" "}
+                <span className="text-caption text-muted tabular-nums">{floor.players.length}명</span>
+              </h3>
               {/* PC 두 칸: 휴대폰의 줄 사이 선(divide-y)을 끄고, 줄마다 둘째 줄부터 위 선·왼쪽 칸에 세로 선을 긋는다(FloorRow) */}
               <ul className="card divide-y divide-line overflow-hidden lg:grid lg:grid-cols-2 lg:divide-y-0">
                 {floor.players.map((entry) => (
@@ -374,8 +350,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
                     today={today}
                     season={season}
                     clipGame={clipOf(entry)}
-                    clipSlot={floor.players.some((e) => clipOf(e) != null)}
-                    formSlot={formFloor(floor)}
                   />
                 ))}
               </ul>
@@ -408,36 +382,15 @@ async function findWeekSames(hitters: WeekHitter[], today: string): Promise<Week
   return sames;
 }
 
-/** 한 줄 기록 + 흐린 '· 점수'. 마지막 낱말과 점수는 줄바꿈 없이 붙인다 */
-function WithScore({ text, game }: { text: string; game: GameLine }) {
-  const cut = text.lastIndexOf(" ");
-  const head = cut < 0 ? "" : text.slice(0, cut);
-  const last = cut < 0 ? text : text.slice(cut + 1);
-  return (
-    <>
-      {head && (
-        <>
-          <Words text={head} />{" "}
-        </>
-      )}
-      <span className="whitespace-nowrap">
-        {last}
-        <span className="text-muted">
-          {" · "}
-          <ScoreText line={game} />
-        </span>
-      </span>
-    </>
-  );
-}
-
 function clipKey(playerId: number, gameId: number): string {
   return `${playerId}-${gameId}`;
 }
 
 /**
- * 선수 줄 하나. clipGame: 이 줄 경기의 영상이 있으면 그 경기 번호(▶을 단다). clipSlot: 같은 층에 ▶이 하나라도 있으면
- * 영상이 없는 줄도 ▶ 자리를 비워 둔다. 같은 목록의 줄은 같은 칸이어야 결과 알약·기록 끝이 줄마다 같은 자리에 선다(UX-DIRECTION §4 11-16)
+ * 선수 줄 하나(UX-DIRECTION §4 12-22 1안): 사진 · 이름 · 최근 폼 작은 선. 줄에 글(어제 성적·점수·▶)을 두지 않고, 누르면 창에서 본다
+ * (사용자 12-22 "그래프가 있는 곳은 그래프만 들어가야지", "클릭해서 보이게"). 폼 값이 없는 줄(부상자 명단·FA·첫 경기 전·10경기 안 됨)은
+ * 선 자리에 지금 상태 말 하나만 둔다. 소속·선발/교체·n일째·콜업/복귀·마지막 경기·영상·선수 페이지는 창으로 옮겼다.
+ * clipGame: 마지막 경기 영상이 있으면 그 경기 번호(창의 '마지막 경기 영상' 버튼)
  */
 function FloorRow({
   entry,
@@ -445,141 +398,100 @@ function FloorRow({
   today,
   season,
   clipGame,
-  clipSlot,
-  formSlot,
 }: {
   entry: MyPlayer;
   starred: boolean;
   today: string | null;
   season: number;
   clipGame: number | null;
-  clipSlot: boolean;
-  /** 같은 층에 최근 폼 선이 있는 줄이 있으면 이 줄도 선 자리를 둔다 */
-  formSlot: boolean;
 }) {
   const { text, game, sub } = lineOf(entry, today, season);
-  const day = game ? dayLabel(game, today, season) : null;
+  const view = recentForm(entry);
   const side = sideText(entry, game);
   const move = moveText(entry);
-  const team = teamText(entry);
-  // 한 선수는 한 층에만 있어 선수 번호로 이름을 지으면 페이지 안에서 겹치지 않는다
-  const sideId = `floor-side-${entry.player.id}`;
-  const formId = `floor-form-${entry.player.id}`;
   const pitcher = entry.player.role === "PITCHER";
+  const status = entry.status?.kind;
+  // 선 자리에 둘 상태 말: 경기가 없거나 경기 대신 상태가 이야기인 줄은 lineOf 말, 경기는 있는데 아직 10경기가 안 되면 '경기 적음'
+  const slotText = view
+    ? null
+    : (status === "SUSPENDED" || status === "DFA") && entry.status
+      ? (statusBadge(entry.status)?.text ?? text)
+      : entry.basis === "REHAB" && game
+        ? "재활 경기 중"
+        : game && !entry.firstGame
+        ? pitcher
+          ? "등판 적음"
+          : "경기 적음"
+        : text;
+  // 창의 마지막 경기: '9월 21일 LA 다저스전 1 - 3 패' + 한 줄 기록. 경기가 없으면 상태 말(과 첫 경기 날짜·시각)
+  const day = game ? kstDayKey(game.startTimeKst) : null;
+  const score = game ? formatScore(game) : null;
+  const result = game?.played && game.result ? { W: "승", L: "패", T: "무" }[game.result] : null;
+  const lastGame = game
+    ? {
+        head: [
+          day && formatSeasonDay(day, season),
+          game.seasonType === "POSTSEASON" && "포스트시즌",
+          // 이름이 없으면 api 정리 단계가 빈 글자로 바꿔 두어 ||로 약어를 쓴다
+          `${game.opponentKo || game.opponentAbbr || ""}전`,
+          score,
+          result,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        summary: text,
+      }
+    : { head: text, summary: sub ?? "" };
+  // 창에는 층 제목이 없어 날수 앞에 상태 이름을 늘 붙인다('트리플A 38일째'·'FA 12일째')
+  const notes = [
+    side && (side.srPrefix ? `${side.srPrefix} ${side.text}` : side.text),
+    move?.text,
+  ].filter((n): n is string => Boolean(n));
   return (
-    // 큰 글씨로 줄이 18rem보다 좁아지면 오른쪽 칸(결과 알약·상태 날수)을 기록 아래 줄로 내린다. 이름·기록 칸이
-    // 한두 글자 폭으로 찌그러져 이름이 오른쪽 칸 위로 넘치지 않게(rem 조건이라 글자 배율을 따라간다, #269와 같은 방식).
-    // 보통 크기는 360px 휴대폰에서도 19.5rem이라 그대로다.
-    // PC 두 칸(lg): 셋째 칸부터 위 선, 오른쪽 이웃이 있는 왼쪽 칸에 세로 선. 같은 줄 두 칸은 높이가 같아지고 줄이 칸을 채운다.
-    // 링크 안에 ▶ 링크를 넣을 수 없어서, 사진·이름·기록 링크를 줄 전체로 넓히고(after:absolute) ▶만 그 위(relative z-10)에 올린다
-    // (이슈 #563, 선수 목록·내 선수 카드와 같은 방식). 줄 어디를 눌러도 선수 페이지로 가고, 눌림 반응은 ▶을 누를 때 빼고 줄 안쪽 전체가 한다(줄 사이 선은 그대로)
+    // PC 두 칸(lg): 셋째 칸부터 위 선, 오른쪽 이웃이 있는 왼쪽 칸에 세로 선. 같은 줄 두 칸은 높이가 같아지고 줄이 칸을 채운다
     <li className="@container relative lg:border-line lg:nth-[n+3]:border-t lg:odd:not-last:border-r">
-      {/* 선이 있는 줄은 PC 두 칸에서 선을 칸 바닥에 붙여, 위 글 줄 수가 달라도 같은 줄 두 칸의 선이 같은 높이에 선다 */}
-      <div
-        className={`press-soft flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 lg:h-full ${formSlot ? "lg:content-between" : ""}`}
-      >
-        <Link
-          href={`/players/${entry.player.id}`}
-          // 결과 알약·상태 날수는 링크 밖(▶ 뒤)에 있어, 링크로 옮겨 다니는 화면 낭독기에 설명으로 이어 읽힌다
-          aria-describedby={formSlot ? `${sideId} ${formId}` : sideId}
-          className="flex min-w-0 flex-1 items-center gap-3 @max-[18rem]:basis-full after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
-        >
-          <span className={`shrink-0 rounded-full ${starred ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
-            <PlayerAvatar
-              nameKo={entry.player.nameKo}
-              photoUrl={entry.player.photoUrl}
-              teamAbbr={entry.player.teamAbbr}
-              photoTeamAbbr={entry.player.photoTeamAbbr}
-              size={44}
-            />
-          </span>
-          <span className="min-w-0 flex-1">
-            {/* 큰 글씨로 이름 줄이 넘치면 로고·팀을 다음 줄로 내린다. 팀은 남은 폭만 차지해서(flex-1) 보통 크기에서는
-                지금처럼 한 줄에서 '…'로 줄어든다 */}
-            <span className="flex flex-wrap items-center gap-x-1.5">
-              <span className="text-heading">{entry.player.nameKo}</span>
-              {/* 내 선수: 사진의 파란 고리에 더해 이름 끝에 작은 ★(별 버튼·뉴스 선수 고르기와 같은 기호, 사용자 11-17
-                  '추천대로', 전수조사 L305). 고리만으로는 무슨 뜻인지 알 수 없었다. ★는 그림이라 낭독은 '(내 선수)' 한 번 */}
-              {starred && <StarIcon filled className="-ml-0.5 size-3.5 shrink-0 text-accent-ink" />}
-              {starred && <span className="sr-only">(내 선수)</span>}
-              <TeamMark logoUrl={teamLogoUrl(entry.player.teamAbbr)} color={teamColor(entry.player.teamAbbr)} size="sm" />
-              {team && <span className="min-w-0 flex-1 truncate text-caption text-muted">{team}</span>}
+      <FormSheetRow
+        playerId={entry.player.id}
+        nameKo={entry.player.nameKo}
+        team={teamText(entry)}
+        notes={notes}
+        view={view}
+        lastGame={lastGame}
+        clipHref={clipGame != null ? `/videos?player=${entry.player.id}&game=${clipGame}` : null}
+        ariaLabel={[...new Set([`${entry.player.nameKo}${starred ? " (내 선수)" : ""}`, view ? view.spoken : slotText, ...notes])]
+          .filter(Boolean)
+          .join(", ")}
+        // 큰 글씨로 줄이 18rem보다 좁아지면 선을 이름 아래 줄로 내려 줄 폭 전체를 쓴다(rem 조건이라 글자 배율을 따라간다, #269와 같은 방식)
+        className="press-soft flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:h-full"
+        label={
+          <>
+            <span className={`shrink-0 rounded-full ${starred ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
+              <PlayerAvatar
+                nameKo={entry.player.nameKo}
+                photoUrl={entry.player.photoUrl}
+                teamAbbr={entry.player.teamAbbr}
+                photoTeamAbbr={entry.player.photoTeamAbbr}
+                size={44}
+              />
             </span>
-            {/* 포스트시즌 경기면 이름 아래 기록 위에 '포스트시즌' 한 줄(선수 화면 경기 줄과 같은 부품, 이슈 #309) */}
-            {game && <PostseasonLine game={game} />}
-            {/* 경기 한 줄 기록은 카드에서 가장 굵은 본문(Summary 600, 안 뛰었으면 500 + 흐림, DESIGN.md·전수조사 L307).
-                '부상자 명단'·'마지막 경기 …' 같은 상태 줄은 기록이 아니라 보통 본문 글자로 둔다 */}
-            <span
-              className={`mt-0.5 block text-pretty ${game ? `text-summary ${game.played ? "" : "font-medium text-muted"}` : "text-body"}`}
-            >
-              {/* 오늘 경기가 아니면 앞에 흐린 날짜('어제 ·'·'7월 15일 ·'). 날짜와 점은 한 덩어리로 줄을 바꾼다 */}
-              {day && (
-                <span className="text-muted">
-                  <Words text={`${day}\u00a0·`} />{" "}
-                </span>
-              )}
-              {/* 마이너·재활 경기는 점수를 몰라(결과 알약만 있다) 점까지 뺀다. 예전에는 '4타수 2안타 · '처럼 점만 남았다.
-                  점수가 있는지는 ScoreText와 같은 formatScore로 본다.
-                  점수는 마지막 기록 낱말과 한 덩어리로 줄을 바꾼다(이슈 #563). ▶ 자리만큼 좁아진 375px에서 '· 2 - 5'만
-                  다음 줄에 홀로 내려갔다. 이제 '3타수 1안타 1홈런' / '2타점 · 2 - 5'처럼 나뉜다 */}
-              {game && game.played && game.result && formatScore(game) != null ? (
-                <WithScore text={text} game={game} />
-              ) : (
-                <Words text={text} />
-              )}
+            {/* 이름 칸은 글자 크기를 따라 넓어지는 고정 폭이라 줄마다 선이 같은 자리에서 시작한다 */}
+            <span className="flex w-[4.75em] min-w-0 shrink-0 items-center gap-1 text-heading @max-[18rem]:w-auto @max-[18rem]:flex-1">
+              <span className="truncate">{entry.player.nameKo}</span>
+              {/* 내 선수: 사진의 파란 고리에 더해 이름 끝에 작은 ★. 낭독은 버튼 이름의 '(내 선수)' */}
+              {starred && <StarIcon filled className="size-3.5 shrink-0 text-accent-ink" />}
             </span>
-            {/* 첫 경기의 날짜·시각('3월 26일(금) · 시각 미정'). 경기 한 줄 기록 앞 흐린 날짜와 같은 흐린 글자 */}
-            {sub && (
-              <span className="mt-0.5 block text-label text-muted">
-                <Words text={sub} />
+            {view ? (
+              <span className="relative h-10 min-w-[5rem] flex-1 @max-[18rem]:basis-full">
+                <FormLine uid={`form-${entry.player.id}`} values={view.values} few={view.few} />
+              </span>
+            ) : (
+              <span className="min-w-0 flex-1 text-meta text-muted @max-[18rem]:basis-full">
+                <Words text={slotText ?? ""} />
               </span>
             )}
-            {move && (
-              <span className={`mt-0.5 block text-label ${move.color}`}>
-                <Words text={move.text} />
-              </span>
-            )}
-          </span>
-        </Link>
-        {/* 그 경기 영상(이슈 #563, 12-13 시안). 누르면 영상 메뉴가 이 선수로 거른 채 이 경기 영상부터 보인다.
-            경기 창 타석 ▶와 같은 36px 원이고 누르는 영역은 44px(tap-target). 같은 층에 ▶이 있으면 없는 줄도 자리를 비운다.
-            큰 글씨로 줄이 좁아지면(18rem 아래) ▶은 기록 아래 줄로 내려가 기록 칸 왼쪽에 맞추고(그 아래가 결과 알약 줄), 빈 자리는 없앤다 */}
-        {clipSlot && (
-          <span
-            className={`grid size-9 shrink-0 place-items-center ${clipGame != null ? "@max-[18rem]:ml-[calc(44px+0.75rem)]" : "@max-[18rem]:hidden"}`}
-          >
-            {clipGame != null && (
-              <Link
-                href={`/videos?player=${entry.player.id}&game=${clipGame}`}
-                aria-label={`${entry.player.nameKo} 이 경기 영상 보기`}
-                data-no-press
-                className="press tap-target relative z-10 grid size-9 place-items-center rounded-full bg-surface-2 text-foreground"
-              >
-                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
-                  <path d="M5 3.5v9l7.5-4.5z" />
-                </svg>
-              </Link>
-            )}
-          </span>
-        )}
-        {/* 상태 말이 길면('지명 할당(DFA) 12일째') 6.5rem 안에서 낱말 단위로 줄을 바꾼다. 아래 줄로 내려가면 기록 칸과
-            왼쪽을 맞추고(사진 44px + 간격), 비었으면 그 줄을 만들지 않는다 */}
-        <span
-          id={sideId}
-          className="flex max-w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right @max-[18rem]:max-w-none @max-[18rem]:basis-full @max-[18rem]:flex-row @max-[18rem]:items-center @max-[18rem]:gap-2 @max-[18rem]:pl-[calc(44px+0.75rem)] @max-[18rem]:text-left @max-[18rem]:empty:hidden"
-        >
-          {/* 결장한 경기의 팀 승패는 그 선수 이야기가 아니라 뺀다 */}
-          {game && game.played && <ResultPill result={game.result} />}
-          {side && (
-            <span className="text-caption text-muted tabular-nums">
-              {side.srPrefix && <span className="sr-only">{`${side.srPrefix} `}</span>}
-              <Words text={side.text} />
-            </span>
-          )}
-        </span>
-        {/* 최근 폼 선: 이름 시작점부터 줄 끝까지(큰 글씨로 좁아지면 줄 폭 전체) */}
-        {formSlot && <FormLine id={formId} uid={`form-${entry.player.id}`} view={recentForm(entry)} pitcher={pitcher} />}
-      </div>
+          </>
+        }
+      />
     </li>
   );
 }
