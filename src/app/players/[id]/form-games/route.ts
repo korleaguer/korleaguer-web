@@ -76,7 +76,13 @@ export async function GET(_request: Request, { params }: RouteContext<"/players/
         pitched: g.pitching != null,
       })),
   ]
-    .sort((a, b) => a.startTimeKst.localeCompare(b.startTimeKst))
+    // 서버가 점을 세우는 순서와 맞춘다: 날짜, 같은 날(더블헤더)이면 메이저는 시작 시각, 마이너는 경기 번호
+    // (MyPlayersService.sortedMinor. 마이너는 시작 시각을 못 받으면 두 경기가 같은 어림 시각이라 시각으로는 가를 수 없다)
+    .sort(
+      (a, b) =>
+        a.pointDay.localeCompare(b.pointDay) ||
+        (a.levelKo != null && b.levelKo != null ? a.gameId - b.gameId : a.startTimeKst.localeCompare(b.startTimeKst)),
+    )
     .slice(-KEEP);
   return Response.json(out, { headers: { "cache-control": "private, max-age=60" } });
 }
