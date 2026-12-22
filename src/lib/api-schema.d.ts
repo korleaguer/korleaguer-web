@@ -1346,6 +1346,8 @@ export interface components {
             level: string | null;
             seasonTotals: components["schemas"]["MyPlayersResponseSeasonTotals"] | null;
             firstGame: components["schemas"]["TeamSectionNextGame"] | null;
+            form: components["schemas"]["RecentForm"] | null;
+            pitchingForm: components["schemas"]["PitchingForm"] | null;
         };
         MyPlayersResponseSeasonTotals: {
             /** Format: int32 */
@@ -1519,6 +1521,21 @@ export interface components {
             /** Format: int32 */
             hitsAllowed: number;
             levelKo: string | null;
+        };
+        PitchingForm: {
+            points: components["schemas"]["PitchingFormPoint"][];
+            /** Format: double */
+            era: number | null;
+            /** Format: int32 */
+            outs: number;
+            /** Format: double */
+            previousEra: number | null;
+        };
+        PitchingFormPoint: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            eraPlus: number;
         };
         PlayerPageResponse: {
             /** @enum {string} */
@@ -1799,6 +1816,21 @@ export interface components {
             /** Format: int32 */
             minOuts: number;
             minInningsText: string;
+        };
+        RecentForm: {
+            points: components["schemas"]["RecentFormPoint"][];
+            /** Format: double */
+            ops: number | null;
+            /** Format: int32 */
+            plateAppearances: number;
+            /** Format: double */
+            previousOps: number | null;
+        };
+        RecentFormPoint: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            wrcPlus: number;
         };
         RecentGames: {
             isFallback: boolean;
