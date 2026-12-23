@@ -73,6 +73,30 @@ test("안타가 아닌 높이 뜬 공은 잡은 자리가 비거리보다 길게
   expect(reach(hopper!.landing!.spot)).toBeCloseTo(36 * 3.281, 0);
 });
 
+test("홈 근처에서 잡힌 뜬공은 비거리가 땅볼만큼 짧아도 땅볼로 그리지 않는다", () => {
+  // 발사각 67도, 비거리 9m, 투수가 17피트 앞에서 잡은 번트 뜬공(서버 기록에서 본 타구)
+  const bunt = hitPath(atBat({ x: 4, y: 17, launchAngle: 67, distanceM: 9, out: true }));
+  expect(bunt!.landing).not.toBeNull();
+  expect(bunt!.landing!.u).toBe(1);
+  expect(bunt!.at(0.5)[1]).toBeGreaterThan(8);
+  expect(reach(bunt!.at(1))).toBeCloseTo(Math.hypot(4, 17), 1);
+  // 같은 자리 · 같은 비거리라도 낮게 깔린 땅볼 아웃은 그대로 굴러간다
+  expect(hitPath(atBat({ x: 4, y: 17, launchAngle: -20, distanceM: 2, out: true }))!.landing).toBeNull();
+});
+
+test("홈 뒤에서 잡힌 파울 뜬공은 방향을 살려 무대에 보이는 자리까지만 간다", () => {
+  // 발사각 82도, 비거리 8m, 포수가 홈 뒤 42피트에서 잡음(서버 기록에서 본 타구). 타구 화면은 홈 뒤 27피트에서 잘린다
+  const foul = hitPath(atBat({ x: 28, y: -42, launchAngle: 82, distanceM: 8, out: true }));
+  const end = foul!.at(1);
+  expect(end[2]).toBeCloseTo(-18, 1);
+  expect(end[0] / end[2]).toBeCloseTo(28 / -42, 2);
+  expect(foul!.landing!.u).toBe(1);
+  for (let n = 0; n <= 20; n++) expect(foul!.at(n / 20)[2]).toBeGreaterThanOrEqual(-18.01);
+  // 홈 뒤라도 화면 안에서 잡힌 공은 잡힌 자리 그대로다
+  const near = hitPath(atBat({ x: 1, y: -10, launchAngle: 86, distanceM: 2, out: true }));
+  expect(near!.at(1)[2]).toBeCloseTo(-10, 1);
+});
+
 test("땅볼은 떨어진 자리가 따로 없고 야수가 잡은 자리까지 굴러간다", () => {
   // 발사각 -17도, 비거리 2m, 우익수 앞 261피트에서 잡힘(같은 경기 2회 안타)
   const path = hitPath(atBat({ x: 146, y: 216.4, launchAngle: -17, distanceM: 2 }));
