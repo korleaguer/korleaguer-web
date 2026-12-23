@@ -18,7 +18,7 @@ const DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_
  * 영상 한 편을 가리키는 글자 셋(공유 번호의 아래 18비트, 약 26만 가지). 영상이 천 편쯤이라 드물게 두 편이 같을 수 있다.
  * 그때는 안 본 영상 하나가 뒤로 갈 뿐이다
  */
-function seenCode(media: Media): string {
+export function seenCode(media: Media): string {
   const hash = parseInt(videoShareId(media), 36);
   return DIGITS[(hash >> 12) & 63] + DIGITS[(hash >> 6) & 63] + DIGITS[hash & 63];
 }

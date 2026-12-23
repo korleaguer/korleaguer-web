@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
 import { videoShareId } from "@/lib/videoHosts";
-import { markVideoSeen, readVideosSeen, unseenFirst } from "@/lib/videosSeen";
+import { readVideosSeen, unseenFirst } from "@/lib/videosSeen";
 import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
 /**
@@ -12,9 +12,6 @@ import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
  * 모든 장(12-09 운영 179장)을 그리면 첫 화면이 1초 넘게 굳었다(이슈 #518). 넘길 때 다음 장이 늘 그려져 있게 앞뒤 둘씩 둔다
  */
 const RENDER_AROUND = 2;
-
-/** 이만큼(3초) 지금 장으로 머문 영상을 본 것으로 남긴다. 휙 넘긴 영상은 다음에 다시 앞에 나온다 */
-const SEEN_AFTER_MS = 3000;
 
 /** 오른쪽 목록을 두는 폭(Tailwind lg, 1024px). 이보다 좁으면 목록을 그리지 않는다(CSS로 숨기기만 하면 휴대폰에서도 영상 수만큼 줄을 그린다) */
 const WIDE_QUERY = "(min-width: 64rem)";
@@ -165,23 +162,6 @@ function Feed({
     return () => observer.disconnect();
   }, [shown]);
 
-  // 지금 영상을 3초 보면 본 것으로 남긴다. 화면이 숨은 동안(다른 탭, 앱을 내림)은 세지 않고, 돌아오면 처음부터 다시 센다
-  const current = shown.at(active)?.highlight;
-  useEffect(() => {
-    if (!current) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const watch = () => {
-      clearTimeout(timer);
-      if (document.visibilityState === "visible") timer = setTimeout(() => markVideoSeen(current), SEEN_AFTER_MS);
-    };
-    watch();
-    document.addEventListener("visibilitychange", watch);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", watch);
-    };
-  }, [current]);
-
   function choose(id: number | null) {
     setPlayer(id);
     setOrdered(unseenFirst(videos, readVideosSeen()));
@@ -244,7 +224,7 @@ function Feed({
         >
           {shown.map((v, i) => (
             <div
-              key={`${v.game.playerId}-${v.game.gameId}-${i}`}
+              key={slideKey(v)}
               data-index={i}
               className="h-full snap-start snap-always bg-black"
             >
@@ -300,7 +280,7 @@ function Feed({
         {wide && (
           <ol className="space-y-1 px-3">
             {shown.map((v, i) => (
-              <li key={`${v.game.playerId}-${v.game.gameId}-${i}`}>
+              <li key={slideKey(v)}>
                 <button
                   type="button"
                   aria-current={i === active ? "true" : undefined}
@@ -332,6 +312,14 @@ function Feed({
       </nav>
     </div>
   );
+}
+
+/**
+ * 그려진 장을 가리키는 값. 자리 번호를 넣지 않는다: 순서가 바뀌면 그 자리에 온 다른 영상이 앞 영상의 멈춤·실패 표시를 물려받는다.
+ * 경기 번호를 넣어 같은 영상이 두 경기에 붙어 와도 겹치지 않는다
+ */
+function slideKey(v: SlideVideo): string {
+  return `${v.game.gameId} ${itemKey(v)}`;
 }
 
 /** 목록의 영상 하나. 같은 영상이 두 선수 몫으로 오면 선수마다 따로 센다 */

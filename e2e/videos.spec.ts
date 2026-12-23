@@ -1,6 +1,50 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seenCode, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
+import type { VideoItem } from "@/lib/api";
 
 // 영상 메뉴 순서: 이 기기에서 안 본 영상이 먼저다(이슈 #642). 3초 본 영상만 뒤로 가고, 공유 주소로 연 영상은 이미 봤어도 맨 앞이다
+
+// 시험 브라우저(Chromium)에는 MLB 영상 코덱(H.264)이 없고 CI가 MLB에 기대지 않게, 틀면 재생 위치만 흐르는 가짜 영상으로 바꾼다
+test.beforeEach(async ({ page }) => {
+  await page.route(/\.(m3u8|mp4)(\?|$)/, (route) => route.abort());
+  await page.addInitScript(() => {
+    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number }>();
+    const of = (el: HTMLMediaElement) => {
+      let s = state.get(el);
+      if (!s) state.set(el, (s = { time: 0 }));
+      return s;
+    };
+    const proto = HTMLMediaElement.prototype;
+    Object.defineProperty(proto, "currentTime", {
+      configurable: true,
+      get(this: HTMLMediaElement) {
+        return of(this).time;
+      },
+      set(this: HTMLMediaElement, value: number) {
+        of(this).time = value;
+      },
+    });
+    proto.play = function () {
+      const s = of(this);
+      if (s.timer === undefined) {
+        this.dispatchEvent(new Event("play"));
+        this.dispatchEvent(new Event("playing"));
+        s.timer = window.setInterval(() => {
+          s.time += 0.25;
+          this.dispatchEvent(new Event("timeupdate"));
+        }, 250);
+      }
+      return Promise.resolve();
+    };
+    proto.pause = function () {
+      const s = of(this);
+      if (s.timer === undefined) return;
+      window.clearInterval(s.timer);
+      s.timer = undefined;
+      this.dispatchEvent(new Event("pause"));
+    };
+  });
+});
 
 /** 지금 목록의 제목(위에서부터) */
 async function titles(page: Page) {
@@ -9,7 +53,7 @@ async function titles(page: Page) {
 }
 
 const seenCookie = async (page: Page) =>
-  (await page.context().cookies(new URL("/videos", page.url()).href)).find((c) => c.name === "kl_videos_seen")?.value ?? "";
+  (await page.context().cookies(new URL("/videos", page.url()).href)).find((c) => c.name === VIDEOS_SEEN_COOKIE)?.value ?? "";
 
 test("3초 본 영상은 다음에 열면 맨 뒤로 간다", async ({ page }) => {
   await page.goto("/videos");
@@ -78,4 +122,39 @@ test("다른 화면에 갔다가 메뉴로 다시 열면 안 본 영상부터, �
   await page.locator('[data-site-header] a[href="/videos"]').click();
   await page.waitForURL(/\/videos$/);
   await expect(shownFirst).toHaveText(before[1]);
+});
+
+test("틀지 않은 영상은 본 것으로 남기지 않는다", async ({ page }) => {
+  // 동작 줄이기 설정이면 누를 때까지 틀지 않는다
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/videos");
+  await titles(page);
+  await page.waitForTimeout(4500);
+  expect(await seenCookie(page)).toBe("");
+  await page.locator('[data-index="0"]').getByRole("button", { name: "재생", exact: true }).click();
+  await expect.poll(() => seenCookie(page), { timeout: 8000 }).toHaveLength(3);
+});
+
+test("영상을 멈추고 선수 버튼을 눌러 같은 경기의 다음 영상이 앞에 오면 저절로 튼다", async ({ page, request }) => {
+  const { videos } = (await (await request.get("http://localhost:18555/api/videos")).json()) as { videos: VideoItem[] };
+  const sameGame = (v: VideoItem) =>
+    videos.filter((o) => o.game.gameId === v.game.gameId && o.game.playerId === v.game.playerId);
+  const [a, b] = sameGame(videos.find((v) => sameGame(v).length > 1) as VideoItem);
+  // 그 경기의 두 영상만 안 본 것으로 둔다
+  const mine = videos.filter((v) => v.game.playerId === a.game.playerId && v !== a && v !== b);
+  await page.context().addCookies([
+    { name: VIDEOS_SEEN_COOKIE, value: mine.map((v) => seenCode(v.highlight)).join(""), domain: "localhost", path: "/videos" },
+  ]);
+  await page.goto(`/videos?player=${a.game.playerId}`);
+  const first = page.locator('[data-index="0"]');
+  await expect(first.locator("h2")).toHaveText(a.highlight.titleKo ?? "");
+  const before = await seenCookie(page);
+  await expect.poll(() => seenCookie(page), { timeout: 8000 }).not.toBe(before);
+  await first.getByRole("button", { name: "일시 정지" }).click();
+  await expect(first.getByRole("button", { name: "재생", exact: true })).toBeVisible();
+
+  await page.getByRole("group", { name: "선수 고르기" }).getByRole("button", { name: a.game.nameKo }).click();
+
+  await expect(first.locator("h2")).toHaveText(b.highlight.titleKo ?? "");
+  await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });
