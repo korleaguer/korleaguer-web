@@ -1,7 +1,7 @@
 "use client"; // 보이는 영상을 찾고(IntersectionObserver) 선수로 거르는 상태를 브라우저에서 다뤄서 클라이언트 컴포넌트다.
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
 import { videoShareId } from "@/lib/videoHosts";
 import { readVideosSeen, unseenFirst } from "@/lib/videosSeen";
@@ -136,6 +136,32 @@ function Feed({
     return () => root.classList.remove("overflow-hidden");
   }, []);
 
+  // 경기 기록 창이 열린 채 뒤로 오면 아이폰 사파리가 화면 위아래 띠(시계 줄·주소 막대)를 앞 화면의 밝은 회색으로 둔다(이슈 #644).
+  // 띠 색은 화면을 덮은 칸을 보고 고르는데, 창이 끼면 새로 덮은 칸을 다시 보지 않는다. 이 칸이 없는 화면을 한 번 그린 뒤 보이면
+  // 다시 고른다(iOS 27.2 실측). 첫 프레임은 이 칸을 뺀 화면이 그려지기 전에 불리므로 두 번째 프레임에 보인다.
+  // PC 폭은 영상 칸이 머리글 아래에 있어 하지 않는다. style.display는 Next가 화면을 숨길 때 쓰므로 hidden 속성으로 뺀다
+  const rootRef = useRef<HTMLDivElement>(null);
+  const visited = useRef(false);
+  useLayoutEffect(() => {
+    if (visited.current && !getWide()) rootRef.current!.hidden = true;
+    visited.current = true;
+  }, []);
+  // 앞 화면의 창은 useEffect 정리에서 닫힌다(useModalDialog). 그 뒤부터 프레임을 세려고 useEffect에서 다시 보인다
+  useEffect(() => {
+    const root = rootRef.current!;
+    if (!root.hidden) return;
+    const show = () => {
+      root.hidden = false;
+    };
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(show);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      show();
+    };
+  }, []);
+
   // 휴대폰 폭에서는 영상 칸이 머리글을 덮는다. 가려진 머리글 링크로 키보드 초점이 가지 않게 그동안 머리글을 잠근다(inert)
   useEffect(() => {
     const header = document.querySelector<HTMLElement>("[data-site-header]");
@@ -188,7 +214,7 @@ function Feed({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
+    <div ref={rootRef} className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
       <h1 className="sr-only">영상</h1>
       {/* PC는 영상 칸과 오른쪽 목록 사이에 이전·다음 단추 자리(lg:mr-24)를 비운다 */}
       <div className="relative h-full w-full max-w-[30rem] lg:mr-24">
