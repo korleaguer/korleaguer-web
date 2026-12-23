@@ -159,3 +159,27 @@ test("영상을 멈추고 선수 버튼을 눌러 같은 경기의 다음 영상
   await expect(first).toBeInViewport({ ratio: 0.9 });
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });
+
+test("영상을 잠깐 보다가 다른 화면으로 가면 멈추고, 전에 본 기록은 그대로다", async ({ page }) => {
+  await page.goto("/videos");
+  await titles(page);
+  await expect.poll(() => seenCookie(page), { timeout: 8000 }).toHaveLength(3);
+  await page.reload();
+  await titles(page);
+  const videosUrl = page.url();
+  const seen = async () =>
+    (await page.context().cookies(videosUrl)).find((c) => c.name === VIDEOS_SEEN_COOKIE)?.value ?? "";
+  const before = await seen();
+  const first = page.locator('[data-index="0"]');
+  await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
+
+  await first.locator('a[href^="/players/"]').click();
+  await page.waitForURL(/\/players\//);
+  const time = () =>
+    page.evaluate(() => Math.max(...[...document.querySelectorAll("video")].map((video) => video.currentTime)));
+  const left = await time();
+  await page.waitForTimeout(3500);
+
+  expect(await time()).toBe(left);
+  expect(await seen()).toBe(before);
+});

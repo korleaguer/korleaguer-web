@@ -1,7 +1,7 @@
 "use client"; // 영상 재생·멈춤과 진행 막대를 브라우저에서 다뤄야 해서 클라이언트 컴포넌트다.
 
 import Link from "next/link";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
 import { formatSummary } from "@/lib/format";
@@ -470,6 +470,13 @@ function Player({
     if (wantPlay) tryPlay(video);
     else video.pause();
   }, [wantPlay, mediaReady]);
+
+  // 다른 화면으로 가면 멈춘다. Next가 이 화면을 지우지 않고 display: none으로 숨겨 두는데, 사파리는 숨긴 영상을 계속 튼다.
+  // 돌아오면 위 effect가 다시 돌아 튼다
+  useLayoutEffect(() => {
+    const video = ref.current;
+    return () => video?.pause();
+  }, [mediaReady]);
 
   // 다시 지금 장이 되면 처음부터 튼다. 벗어날 때 되감지 않는다: 넘기는 도중(새 장이 60% 보일 때) 아직 보이는 이전 영상이
   // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531)

@@ -43,6 +43,8 @@ export function readVideosSeen(): string[] {
 
 /** 이 영상을 본 것으로 남긴다(브라우저에서만). 다시 본 영상은 가장 최근 자리로 옮긴다 */
 export function markVideoSeen(media: Media): void {
+  // 다른 주소에서는 이 쿠키(Path=/videos)가 보이지 않아, 여기서 쓰면 그동안의 기록을 이 영상 하나로 덮어쓴다
+  if (window.location.pathname !== "/videos") return;
   const code = seenCode(media);
   const seen = [...readVideosSeen().filter((c) => c !== code), code].slice(-MAX_SEEN);
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
