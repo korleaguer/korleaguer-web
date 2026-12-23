@@ -12,9 +12,10 @@ type NewerAskSubject =
 
 /**
  * MLB 물음 표시 종류(api domain.MlbAsk.Subject) → 화면 이름. 서버가 종류를 더할 때 옛 명세에서도 컴파일되게
- * 새 종류(팀 칸 korleaguer-server#573, 지난 시즌 #594, 공 기록 #601)는 열쇠에 직접 적는다
+ * 새 종류(팀 칸 korleaguer-server#573, 지난 시즌 #594, 공 기록 #601)는 열쇠에 직접 적는다.
+ * 밖에서는 mlbAskName으로만 꺼낸다. 표에서 바로 꺼내면 타입은 string인데 웹이 모르는 종류에서 undefined가 나온다
  */
-export const MLB_ASK_SUBJECT: Record<MlbAskRow["subject"] | NewerAskSubject, string> = {
+const MLB_ASK_SUBJECT: Record<MlbAskRow["subject"] | NewerAskSubject, string> = {
   SEASON_DATES: "시즌 날짜",
   LOOK_AHEAD: "앞으로 며칠 일정",
   KOREAN_RECORDS: "한국인 역대 기록",
