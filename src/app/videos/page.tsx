@@ -9,6 +9,7 @@ import { parseVideosSeen, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import PageSuspense from "@/components/PageSuspense";
 import StateNotice, { stateActionClass } from "@/components/StateNotice";
+import FeedFrame from "@/components/videos/FeedFrame";
 import VideoFeed from "@/components/videos/VideoFeed";
 import type { SlideVideo } from "@/components/videos/VideoSlide";
 
@@ -146,7 +147,7 @@ function toSlideVideo({ game, highlight }: VideoItem, season: number): SlideVide
 function FeedSkeleton() {
   const bar = "rounded-full bg-white/10";
   return (
-    <div aria-hidden className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
+    <FeedFrame skeleton>
       <div className="relative h-full w-full max-w-[30rem] bg-black animate-pulse motion-reduce:animate-none">
         <div className="flex gap-2 px-3 py-2">
           <div className={`size-11 shrink-0 in-app:hidden lg:hidden ${bar}`} />
@@ -175,6 +176,6 @@ function FeedSkeleton() {
       </div>
       {/* PC 오른쪽 영상 목록 칸. 비워 두면 화면이 뜰 때 가운데 영상 칸이 옆으로 밀린다 */}
       <div className="hidden w-80 shrink-0 border-l border-white/10 lg:block" />
-    </div>
+    </FeedFrame>
   );
 }
