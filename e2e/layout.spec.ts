@@ -68,3 +68,28 @@ for (const path of PAGES) {
     expect(result.scrollWidth).toBeLessThanOrEqual(result.width);
   });
 }
+
+test("아래 창 닫기 버튼은 앱 큰 글씨(2배)에서도 누르는 자리를 넘지 않고 화면 안에 있다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const mark = () => {
+      const root = document.documentElement;
+      if (!root) return false;
+      root.setAttribute("data-app", "android");
+      root.style.setProperty("--app-font-scale", "2");
+      return true;
+    };
+    if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
+  });
+  // 경기 상세 창. 닫기 버튼은 아래 창 네 곳이 함께 쓴다(SheetCloseButton)
+  await open(page, "/players/1");
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  await page.locator("button[data-day]").first().click();
+  const close = page.getByRole("button", { name: "닫기" });
+  await expect(close).toBeVisible();
+  const button = await close.boundingBox();
+  const circle = await close.locator("span").first().boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  // 창을 가로로 가리는 부모가 있어 위의 넘침 검사에는 잡히지 않는다. 동그라미의 자리를 직접 본다
+  expect(circle?.width).toBeLessThanOrEqual(button?.width ?? 0);
+  expect((circle?.x ?? 0) + (circle?.width ?? 0)).toBeLessThanOrEqual(width);
+});
