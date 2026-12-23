@@ -145,6 +145,11 @@ const FENCE_MARGIN = 6;
  * 떨어진 뒤 굴러가 잡힌 땅볼은 모두 24도 이하였다(2026-12-24)
  */
 const CAUGHT_ABOVE_DEG = 25;
+/**
+ * 홈 뒤쪽 타구(포수 뒤 파울 뜬공)를 두는 가장 먼 자리(피트). 타구 화면(atBatStage.ts의 FIELD_CAMERA)은 홈 뒤 27피트가
+ * 무대 아래 끝이라, 더 뒤에서 잡힌 공은 방향만 살려 이 안으로 당겨 그린다(점과 고리가 잘리지 않게)
+ */
+const BEHIND_HOME = 18;
 
 /**
  * 날아간 거리로 보일 비거리(m). 땅볼의 비거리는 홈 앞에서 처음 땅에 닿은 곳까지라 '2m' 같은 값이고,
@@ -179,11 +184,15 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
   const direction = Math.atan2(spot.x, spot.y);
   const launch = ((atBat.play.launchAngle ?? DEFAULT_LAUNCH_DEG) * Math.PI) / 180;
   const fielded = Math.hypot(spot.x, spot.y);
-  const reach = atBat.homeRun ? Math.max(fielded, fenceAt(direction) + 16) : Math.min(fielded, fenceAt(direction) - FENCE_MARGIN);
+  const behind = Math.cos(direction) < 0 ? BEHIND_HOME / -Math.cos(direction) : Infinity;
+  const reach = atBat.homeRun
+    ? Math.max(fielded, fenceAt(direction) + 16)
+    : Math.min(fielded, fenceAt(direction) - FENCE_MARGIN, behind);
   const carried = atBat.play.distanceM != null ? atBat.play.distanceM * FEET_PER_METER : null;
-  // 비거리를 모르는 기록(옛 응답)은 발사각 8도 아래를 땅볼로 본다
-  const grounder = !atBat.homeRun && (carried != null ? carried < GROUNDER_WITHIN : launch <= 0.14);
+  // 뜬 채 잡힌 공은 어느 갈래에서도 굴리지 않는다. 홈 근처에서 잡힌 뜬공(포수 뜬공, 번트 뜬공)은 비거리가 땅볼만큼 짧다
   const caught = !atBat.reached && (atBat.play.launchAngle ?? 0) >= CAUGHT_ABOVE_DEG;
+  // 비거리를 모르는 기록(옛 응답)은 발사각 8도 아래를 땅볼로 본다
+  const grounder = !atBat.homeRun && !caught && (carried != null ? carried < GROUNDER_WITHIN : launch <= 0.14);
   /** 처음 땅에 닿은(또는 뜬 채 잡힌) 자리까지 거리 */
   let land = reach;
   if (grounder) land = Math.min(reach, Math.max(6, Math.min(reach * 0.6, carried ?? from[1] / Math.max(0.1, Math.tan(-launch)))));
