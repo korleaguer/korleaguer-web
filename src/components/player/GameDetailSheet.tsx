@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import type { GameDetail, GameHighlight, GameLine, GamePlay, Role } from "@/lib/api";
-import { replayAtBats } from "@/lib/atbat";
+import { carryOf, replayAtBats } from "@/lib/atbat";
 import { lineOf, type CalendarDay, type LogGame } from "@/lib/gameLog";
 import { formatDate, formatLineup, formatStartTime, formatSummary } from "@/lib/format";
 import { haptic } from "@/lib/app";
@@ -702,9 +702,10 @@ function PlayRow({
     .filter(Boolean)
     .join(" ");
   const meta = [play.opponentName ? `vs ${play.opponentName}` : null, pitch || null].filter(Boolean).join(" · ");
+  const carry = carryOf(play);
   const batted =
     play.exitKmh != null
-      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, play.distanceM ? `${play.distanceM}m` : null]
+      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, carry ? `${carry}m` : null]
           .filter(Boolean)
           .join(" · ")
       : null;

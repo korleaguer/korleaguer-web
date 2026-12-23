@@ -5,6 +5,7 @@ import {
   HIGH_BALL_FEET,
   SWING_TIMES,
   batterUrl,
+  carryOf,
   fenceAt,
   hitPath,
   hitSeconds,
@@ -304,8 +305,7 @@ export function createStage(o: Options): Stage {
   const hitTime = hitSeconds(atBat);
   const anyFlight = pitches.find((pitch) => pitch.flight)?.flight ?? null;
   const lastKind: PitchKind | null = lastIndex >= 0 ? pitches[lastIndex].kind : null;
-  const launch = atBat.play.launchAngle;
-  const distance = launch != null && launch > 0 ? atBat.play.distanceM : null;
+  const distance = hit ? carryOf(atBat.play) : null;
   const runners = atBat.track ? [atBat.track.onFirst, atBat.track.onSecond, atBat.track.onThird] : [false, false, false];
   const clock = () => performance.now() / 1000;
 
@@ -500,7 +500,7 @@ export function createStage(o: Options): Stage {
     const points: Point[] = [];
     const ground: Point[] = [];
     for (let n = 0; n <= 48; n++) {
-      const q = hit((n / 48) * u);
+      const q = hit.at((n / 48) * u);
       points.push(project(...q));
       ground.push(project(q[0], 0, q[2]));
     }
@@ -530,33 +530,46 @@ export function createStage(o: Options): Stage {
     trace(points);
     x.stroke();
 
-    if (u < 1) {
-      drawBall(x, head[0], head[1], 5.4, s.hit * 30);
-    } else {
-      const z = ease(s.landed / 0.6);
-      if (s.landed < 0.6 && !o.calm) {
-        x.strokeStyle = rgba(color, 1 - z);
-        x.lineWidth = 2;
-        x.beginPath();
-        x.arc(head[0], head[1], mix(8, o.celebrate ? 46 : 30, z), 0, 7);
-        x.stroke();
-      }
+    // 고리와 비거리는 공이 처음 땅에 닿은(또는 뜬 채 잡힌) 자리에 붙인다. 떨어진 뒤 굴러간 타구는 그 자리가 끝점(야수가 잡은 자리)보다 앞이고,
+    // 땅볼과 떨어진 자리에서 잡힌 타구는 끝점이 그 자리다
+    const landing = hit.landing;
+    const rolledOn = landing != null && landing.u < 1;
+    const mark = rolledOn ? project(...landing.spot) : project(...hit.at(1));
+    const markAt = rolledOn ? landing.u : 1;
+    /** 그 자리에 닿은 뒤 지난 시간(초). 아직이면 음수 */
+    const since = u < markAt ? -1 : (u - markAt) * hitTime + s.landed;
+    const dot = (q: Point, outer: number, inner: number) => {
       x.fillStyle = "#fff";
       x.beginPath();
-      x.arc(head[0], head[1], 6.5, 0, 7);
+      x.arc(q[0], q[1], outer, 0, 7);
       x.fill();
       x.fillStyle = color;
       x.beginPath();
-      x.arc(head[0], head[1], 4.4, 0, 7);
+      x.arc(q[0], q[1], inner, 0, 7);
       x.fill();
+    };
+    if (u < 1) drawBall(x, head[0], head[1], 5.4, s.hit * 30);
+    else if (rolledOn) dot(head, 6.5, 4.4);
+    if (since >= 0) {
+      const z = ease(since / 0.6);
+      if (since < 0.6 && !o.calm) {
+        x.strokeStyle = rgba(color, 1 - z);
+        x.lineWidth = 2;
+        x.beginPath();
+        x.arc(mark[0], mark[1], mix(8, o.celebrate ? 46 : 30, z), 0, 7);
+        x.stroke();
+      }
+      if (rolledOn) dot(mark, 4.8, 3.1);
+      else dot(mark, 6.5, 4.4);
       if (distance) {
-        // 떨어진 자리 옆에 비거리
-        x.globalAlpha = clamp(s.landed / 0.25);
+        x.globalAlpha = clamp(since / 0.25);
         const text = `${distance}m`;
         x.font = `700 14px ${FONT}`;
         const w = x.measureText(text).width + 16;
-        const cx = clamp(head[0], w / 2 + 6, b.width - w / 2 - 6);
-        const cy = head[1] + (head[1] < 70 ? 24 : -22);
+        // 굴러간 타구는 길이 떨어진 자리를 지나 이어지므로 이름표를 옆(바깥쪽)에 두고, 끝점이면 위에 둔다
+        const side = mark[0] >= b.width / 2 ? 1 : -1;
+        const cx = clamp(rolledOn ? mark[0] + side * (w / 2 + 12) : mark[0], w / 2 + 6, b.width - w / 2 - 6);
+        const cy = rolledOn ? mark[1] : mark[1] + (mark[1] < 70 ? 24 : -22);
         x.fillStyle = "rgba(10,14,22,.82)";
         x.beginPath();
         x.arc(cx - w / 2 + 12, cy, 12, Math.PI / 2, (Math.PI * 3) / 2);

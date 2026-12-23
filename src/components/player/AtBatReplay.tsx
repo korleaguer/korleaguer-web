@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { GameLine, GamePlay } from "@/lib/api";
-import { batterOf, batterUrls, lightOf, parkUrl, runnersOn, type PitchKind, type ReplayAtBat } from "@/lib/atbat";
+import { batterOf, batterUrls, carryOf, lightOf, parkUrl, runnersOn, type PitchKind, type ReplayAtBat } from "@/lib/atbat";
 import LoadingDots from "@/components/LoadingDots";
 import { INITIAL_STAGE, KIND_COLOR, KIND_INK, STAGE_HEIGHT, createStage, preload, type Stage, type StageState, type StageView } from "./atBatStage";
 
@@ -224,9 +224,10 @@ export default function AtBatReplay({
   const result = resultOf(play, pitcher);
   const title = `${play.inning}회 ${result}`;
   const bigCall = !pitcher && atBat.homeRun;
+  const carry = carryOf(play);
   const batted =
     play.exitKmh != null
-      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, play.distanceM ? `${play.distanceM}m` : null]
+      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, carry ? `${carry}m` : null]
           .filter(Boolean)
           .join(" · ")
       : null;
@@ -296,8 +297,9 @@ export default function AtBatReplay({
               ].map((team, j) => (
                 <span key={j} className="flex items-baseline gap-1">
                   {team.name}
-                  {/* 타석이 끝나 점수가 바뀌면 숫자가 한 번 커졌다 돌아온다(key로 다시 그려 움직임을 다시 튼다) */}
-                  <b key={team.score} className={`atbat-figure font-bold text-white tabular-nums ${team.score !== team.before ? "atbat-score-pop" : ""}`}>
+                  {/* 타석이 끝나 점수가 바뀌면 숫자가 한 번 커졌다 돌아온다(key로 다시 그려 움직임을 다시 튼다).
+                      투수 경기의 타석은 모두 상대 타자라 점수가 바뀌는 때는 실점뿐이다. 못한 순간은 꾸미지 않고 숫자만 바꾼다 */}
+                  <b key={team.score} className={`atbat-figure font-bold text-white tabular-nums ${!pitcher && team.score !== team.before ? "atbat-score-pop" : ""}`}>
                     {team.score}
                   </b>
                 </span>

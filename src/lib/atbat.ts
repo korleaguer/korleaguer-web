@@ -134,34 +134,74 @@ export function fenceAt(angle: number): number {
 
 /** 발사각을 모르는 타구는 낮은 직선타로 그린다 */
 const DEFAULT_LAUNCH_DEG = 12;
+const FEET_PER_METER = 3.281;
+/** 처음 땅에 닿은 자리가 이보다 가까우면(피트) 땅볼로 그린다. 더 멀리 떠서 간 공은 발사각이 낮아도 직선타다 */
+const GROUNDER_WITHIN = 40;
+/** 홈런이 아닌 타구를 그림 속 담장 앞에 두는 여유(피트) */
+const FENCE_MARGIN = 6;
 
 /**
- * 친 공이 맞은 자리(u = 0)에서 떨어지거나 잡힌 자리(u = 1)까지의 길. 끝 자리와 발사각은 기록이고 사이의 곡선은 어림이다.
- * 땅볼(발사각 8도 아래)은 튀며 굴러가고, 홈런은 담장 밖까지 간다
+ * 날아간 거리로 보일 비거리(m). 땅볼의 비거리는 홈 앞에서 처음 땅에 닿은 곳까지라 '2m' 같은 값이고,
+ * 외야까지 굴러간 안타 옆에 두면 틀린 숫자로 읽힌다. 그런 값은 보이지 않는다(null)
  */
-export function hitPath(atBat: ReplayAtBat): ((u: number) => Vec3) | null {
+export function carryOf(play: GamePlay): number | null {
+  const meters = play.distanceM;
+  if (meters == null) return null;
+  return play.eventType === "home_run" || meters * FEET_PER_METER >= GROUNDER_WITHIN ? meters : null;
+}
+
+export type HitPath = {
+  /** 맞은 자리(u = 0)에서 야수가 잡은 자리(u = 1)까지 */
+  at: (u: number) => Vec3;
+  /** 뜬 타구가 처음 땅에 닿은(또는 뜬 채 잡힌) 때와 자리. 비거리는 이 자리까지다. 땅볼은 null */
+  landing: { u: number; spot: Vec3 } | null;
+};
+
+/**
+ * 친 공의 길. MLB가 주는 타구 자리(hitSpot)는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고,
+ * 비거리(distanceM)는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다. 그래서 뜬 타구는 같은 방향의 비거리 지점에 먼저 떨어뜨리고
+ * 거기서 잡은 자리까지 굴린다(둘을 같은 자리로 그리면 40m 날아가 73m에서 잡힌 안타가 73m 날아간 것이 된다).
+ * 잡은 자리·비거리·발사각은 기록이고 사이의 곡선은 어림이다. 땅볼은 튀며 굴러가고 홈런은 담장 밖까지 간다.
+ * 구장 그림은 보통 구장 하나라, 홈런이 아닌 타구는 실제 담장이 더 깊은 곳에서 잡혔어도 그림 담장 안에 둔다
+ */
+export function hitPath(atBat: ReplayAtBat): HitPath | null {
   const spot = atBat.track?.hitSpot;
   if (!atBat.hasHitPath || !spot) return null;
   const lastFlight = atBat.pitches.at(-1)?.flight;
   const from: Vec3 = lastFlight ? pitchPath(lastFlight)(1) : [0, 2.5, PLATE_FRONT];
   const direction = Math.atan2(spot.x, spot.y);
   const launch = ((atBat.play.launchAngle ?? DEFAULT_LAUNCH_DEG) * Math.PI) / 180;
-  const reach = atBat.homeRun ? Math.max(Math.hypot(spot.x, spot.y), fenceAt(direction) + 16) : Math.hypot(spot.x, spot.y);
-  const grounder = launch <= 0.14;
-  return (u) => {
-    const r = reach * (grounder ? 1 - (1 - u) ** 1.5 : u * (1.12 - 0.12 * u));
+  const fielded = Math.hypot(spot.x, spot.y);
+  const reach = atBat.homeRun ? Math.max(fielded, fenceAt(direction) + 16) : Math.min(fielded, fenceAt(direction) - FENCE_MARGIN);
+  const carried = atBat.play.distanceM != null ? atBat.play.distanceM * FEET_PER_METER : null;
+  // 비거리를 모르는 기록(옛 응답)은 발사각 8도 아래를 땅볼로 본다
+  const grounder = !atBat.homeRun && (carried != null ? carried < GROUNDER_WITHIN : launch <= 0.14);
+  /** 처음 땅에 닿은(또는 뜬 채 잡힌) 자리까지 거리 */
+  let land = reach;
+  if (grounder) land = Math.min(reach, Math.max(6, Math.min(reach * 0.6, carried ?? from[1] / Math.max(0.1, Math.tan(-launch)))));
+  // 잡은 자리와 비거리가 거의 같으면(7% 안) 뜬 채 잡혔거나 떨어진 자리에서 잡은 것이다
+  else if (!atBat.homeRun && carried != null && carried < reach * 0.93) land = carried;
+  const rolls = land < reach;
+  const lift = Math.tan(launch) * (launch < 0.7 ? 1.95 : 1.45);
+  // 굴러가는 공은 갈수록 느려지고, 떠서 끝까지 간 공은 거의 같은 빠르기로 간다
+  const reachAt = (u: number) => reach * (rolls ? 1 - (1 - u) ** 1.5 : u * (1.12 - 0.12 * u));
+  const at = (u: number): Vec3 => {
+    const r = reachAt(u);
     let height: number;
-    if (grounder) {
-      const firstBounce = Math.max(6, Math.min(reach * 0.6, from[1] / Math.max(0.1, Math.tan(-launch))));
-      height =
-        r < firstBounce
-          ? from[1] * (1 - r / firstBounce)
-          : Math.abs(Math.sin(((r - firstBounce) / (reach / 4)) * Math.PI)) * 7 * Math.exp(-(r - firstBounce) / 60);
+    if (rolls && r >= land) {
+      const rolled = r - land;
+      height = Math.abs(Math.sin((rolled / Math.max(18, reach / 4)) * Math.PI)) * (grounder ? 7 : 5) * Math.exp(-rolled / 60);
+    } else if (grounder) {
+      height = from[1] * (1 - r / land);
     } else {
-      height = mix(from[1], atBat.homeRun ? 15 : 0, u) + Math.tan(launch) * reach * u * (1 - u) * (launch < 0.7 ? 1.95 : 1.45);
+      const v = r / land;
+      height = mix(from[1], atBat.homeRun ? 15 : 0, v) + lift * land * v * (1 - v);
     }
     return [from[0] + Math.sin(direction) * r, Math.max(0, height), Math.cos(direction) * r];
   };
+  if (grounder) return { at, landing: null };
+  const landedAt = rolls ? 1 - (1 - land / reach) ** (2 / 3) : 1;
+  return { at, landing: { u: landedAt, spot: at(landedAt) } };
 }
 
 /** 타구 화면에서 공이 날아가는 시간(초). 높이 뜬 공일수록 길다 */
