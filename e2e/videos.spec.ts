@@ -46,3 +46,36 @@ test("이미 본 영상도 경기 주소로 열면 맨 앞에 나온다", async 
   await page.goto(`/videos?player=${player}&game=${game}`);
   expect((await titles(page))[0]).toBe(first);
 });
+
+test("앱을 내렸다가 돌아와 3초 보면 본 것으로 남는다", async ({ page }) => {
+  await page.goto("/videos");
+  await titles(page);
+  const setVisible = (state: "hidden" | "visible") =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await setVisible("hidden");
+  await page.waitForTimeout(3500);
+  expect(await seenCookie(page)).toBe("");
+  await setVisible("visible");
+  await expect.poll(() => seenCookie(page), { timeout: 8000 }).toHaveLength(3);
+});
+
+test("다른 화면에 갔다가 메뉴로 다시 열면 안 본 영상부터, 뒤로 가기로 돌아오면 보던 영상 그대로다", async ({ page }) => {
+  await page.goto("/videos");
+  const before = await titles(page);
+  await expect.poll(() => seenCookie(page), { timeout: 8000 }).toHaveLength(3);
+  const shownFirst = page.locator('[data-index="0"] h2').filter({ visible: true });
+
+  await page.locator('[data-index="0"] a[href^="/players/"]').click();
+  await page.waitForURL(/\/players\//);
+  await page.goBack();
+  await expect(shownFirst).toHaveText(before[0]);
+
+  await page.locator('[data-index="0"] a[href^="/players/"]').filter({ visible: true }).click();
+  await page.waitForURL(/\/players\//);
+  await page.locator('[data-site-header] a[href="/videos"]').click();
+  await page.waitForURL(/\/videos$/);
+  await expect(shownFirst).toHaveText(before[1]);
+});

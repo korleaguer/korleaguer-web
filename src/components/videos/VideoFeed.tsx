@@ -35,16 +35,17 @@ const getWideOnServer = () => false;
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
  * - 순서는 이 기기에서 안 본 영상 먼저, 그 안에서는 서버가 준 순서(장면 순, 시즌 중은 날짜 먼저)다(이슈 #642). 보는 동안에는 순서를
  *   바꾸지 않고, 선수 알약을 누르면 그때까지 본 것을 다시 뒤로 보낸다.
+ * - 다른 화면에 갔다가 메뉴로 다시 들어오면 새 순서로 처음부터, 뒤로 가기로 돌아오면 떠날 때 보던 영상 그대로다. Next가 화면을 상태째
+ *   숨겨 두므로 bfcacheId로 가른다(SeasonReportRows와 같다).
  * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 영상을 맨 앞에 둔다(이슈 #563, 주소 ?player=&game=).
  * - initialVideo(공유 번호, 주소 ?v=, 이슈 #626)면 거르지 않은 '전체'에서 그 영상을 맨 앞에 둔다. 넘기면 안 본 영상으로 이어진다.
  */
-export default function VideoFeed({
-  videos,
-  seen,
-  initialPlayer = null,
-  initialGame = null,
-  initialVideo = null,
-}: {
+export default function VideoFeed(props: VideoFeedProps) {
+  const { bfcacheId } = useRouter();
+  return <Feed key={bfcacheId} {...props} />;
+}
+
+interface VideoFeedProps {
   /** 서버가 준 순서 그대로 */
   videos: SlideVideo[];
   /** 이 기기가 본 영상(lib/videosSeen, 쿠키) */
@@ -52,7 +53,15 @@ export default function VideoFeed({
   initialPlayer?: number | null;
   initialGame?: number | null;
   initialVideo?: string | null;
-}) {
+}
+
+function Feed({
+  videos,
+  seen,
+  initialPlayer = null,
+  initialGame = null,
+  initialVideo = null,
+}: VideoFeedProps) {
   const [player, setPlayer] = useState<number | null>(initialPlayer);
   // 보이는 순서. 주소로 고른 영상(?v= 또는 ?player=&game=)이 맨 앞이고, 나머지는 안 본 영상 먼저다
   const [ordered, setOrdered] = useState(() => {
@@ -156,14 +165,21 @@ export default function VideoFeed({
     return () => observer.disconnect();
   }, [shown]);
 
-  // 지금 영상을 3초 보면 본 것으로 남긴다. 화면이 숨은 동안(다른 탭, 앱을 내림)은 본 것이 아니다
+  // 지금 영상을 3초 보면 본 것으로 남긴다. 화면이 숨은 동안(다른 탭, 앱을 내림)은 세지 않고, 돌아오면 처음부터 다시 센다
   const current = shown.at(active)?.highlight;
   useEffect(() => {
     if (!current) return;
-    const timer = setTimeout(() => {
-      if (document.visibilityState === "visible") markVideoSeen(current);
-    }, SEEN_AFTER_MS);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout>;
+    const watch = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") timer = setTimeout(() => markVideoSeen(current), SEEN_AFTER_MS);
+    };
+    watch();
+    document.addEventListener("visibilitychange", watch);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", watch);
+    };
   }, [current]);
 
   function choose(id: number | null) {
