@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getHome, getRecords, getTeamAbbrById, type RecordNext, type RecordsResponse } from "@/lib/api";
-import { shareMeta, SITE_NAME } from "@/lib/share";
+import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import AppShape, { type RecordsOrder } from "@/components/AppShape";
 import DataBanners from "@/components/DataBanners";
@@ -23,14 +23,18 @@ const TITLE = "한국인 메이저리거 역대 기록";
 // 설명은 공유 카드에 제목(TITLE)과 함께 나오므로 제목의 말을 되풀이하지 않는다
 const DESCRIPTION = "박찬호부터 이정후까지 통산 순위와 한 시즌 최다, 지금 선수가 넘은 기록과 다음에 넘을 기록.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  // 공유 주소(og:url)는 두지 않는다. 고른 순위표(?stat=홈런 등)를 보낸 링크가 '/records'의 첫 순위표로 열린다
-  ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
-};
-
 type Props = PageProps<"/records">;
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { stat, best } = await searchParams;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    ...canonicalMeta("/records", stat, best),
+    // 공유 주소(og:url)는 두지 않는다. 고른 순위표(?stat=홈런 등)를 보낸 링크가 '/records'의 첫 순위표로 열린다
+    ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
+  };
+}
 
 /** 순위표에서 처음 보이는 줄 수. 전체는 '전체 보기' 창(휴대폰 아래 창·PC 옆 칸)에 */
 const TOP = 10;

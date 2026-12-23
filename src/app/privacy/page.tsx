@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { shareMeta, SITE_NAME } from "@/lib/share";
+import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 
 // 개인정보 처리방침. 로그인 창과 계정 창에서 잇는다. 적은 사실은 korleaguer-server의 회원 표(account, account_player,
 // SPRING_SESSION)와 로그인 설정, 서버 접속 기록(deploy/Caddyfile, compose.yaml의 VictoriaLogs 30일), DB 백업 보관(deploy/korleaguer-backup)에
@@ -9,6 +9,7 @@ const DESCRIPTION = "KOR Leaguer가 받는 정보와 보관 기간을 적었어�
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
+  ...canonicalMeta("/privacy"),
   ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/privacy"),
 };
 

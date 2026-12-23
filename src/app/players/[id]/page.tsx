@@ -5,7 +5,7 @@ import { isHitterSaber } from "@/lib/saber";
 import { pickDefaultOpponent } from "@/lib/compare";
 import { formatAsOf } from "@/lib/format";
 import { parseId } from "@/lib/ids";
-import { playerShareImage, shareMeta } from "@/lib/share";
+import { canonicalMeta, playerShareImage, shareMeta } from "@/lib/share";
 import { pickRankRows } from "@/lib/koreanRank";
 import { readMyPlayers } from "@/lib/myPlayers";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
@@ -73,7 +73,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // 선수 화면으로 열린다(og:url을 따르는 페이스북 등). 화면을 바꾸지 않는 다른 ?값(utm 등)은 넣지 않는다
   const game = parseGame((await searchParams).game);
   const path = game ? `/players/${player.id}?game=${game}` : `/players/${player.id}`;
-  return { title, description, ...shareMeta(title, description, path, playerShareImage(result.data)) };
+  return {
+    title,
+    description,
+    ...canonicalMeta(path, game),
+    ...shareMeta(title, description, path, playerShareImage(result.data)),
+  };
 }
 
 export default function PlayerPage({ params }: Props) {
