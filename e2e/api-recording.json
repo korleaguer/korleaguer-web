@@ -10737,6 +10737,658 @@
    ]
   }
  },
+ "/api/players/1/games/823471": {
+  "status": 200,
+  "body": {
+   "playerId": 1,
+   "gamePk": 823471,
+   "role": "HITTER",
+   "available": true,
+   "clips": true,
+   "plays": [
+    {
+     "inning": 2,
+     "top": true,
+     "resultKo": "우전 안타",
+     "eventType": "single",
+     "rbi": 0,
+     "opponentName": "Tim Mayza",
+     "balls": 1,
+     "strikes": 2,
+     "pitches": 4,
+     "pitchKo": "슬라이더",
+     "pitchKmh": 140,
+     "exitKmh": 147,
+     "launchAngle": -17,
+     "distanceM": 2,
+     "playId": "1bbc7392-9996-33ff-bb6d-3e16adf68d66",
+     "track": {
+      "batSide": "L",
+      "pitchHand": "L",
+      "onFirst": true,
+      "onSecond": false,
+      "onThird": false,
+      "outsBefore": 1,
+      "outsAfter": 1,
+      "awayScoreBefore": 0,
+      "homeScoreBefore": 2,
+      "awayScoreAfter": 0,
+      "homeScoreAfter": 2,
+      "hitSpot": {
+       "x": 144.7,
+       "y": 217.0
+      },
+      "pitches": [
+       {
+        "call": "CALLED_STRIKE",
+        "callKo": "스트라이크",
+        "pitchKo": "싱커",
+        "pitchKmh": 151,
+        "balls": 0,
+        "strikes": 1,
+        "flight": {
+         "x0": 1.374,
+         "y0": 50.002,
+         "z0": 6.232,
+         "vx0": -5.34,
+         "vy0": -136.072,
+         "vz0": -4.596,
+         "ax": 16.828,
+         "ay": 33.822,
+         "az": -25.093,
+         "plateTime": 0.405,
+         "extension": 6.855,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "CALLED_STRIKE",
+        "callKo": "스트라이크",
+        "pitchKo": "싱커",
+        "pitchKmh": 154,
+        "balls": 0,
+        "strikes": 2,
+        "flight": {
+         "x0": 1.299,
+         "y0": 50.0,
+         "z0": 6.141,
+         "vx0": -8.814,
+         "vy0": -138.658,
+         "vz0": -7.508,
+         "ax": 18.861,
+         "ay": 32.814,
+         "az": -25.036,
+         "plateTime": 0.396,
+         "extension": 6.859,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "싱커",
+        "pitchKmh": 153,
+        "balls": 1,
+        "strikes": 2,
+        "flight": {
+         "x0": 1.344,
+         "y0": 50.005,
+         "z0": 6.068,
+         "vx0": -6.385,
+         "vy0": -137.839,
+         "vz0": -8.233,
+         "ax": 19.432,
+         "ay": 32.944,
+         "az": -22.212,
+         "plateTime": 0.399,
+         "extension": 7.071,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "IN_PLAY",
+        "callKo": "타격",
+        "pitchKo": "슬라이더",
+        "pitchKmh": 140,
+        "balls": 1,
+        "strikes": 2,
+        "flight": {
+         "x0": 1.473,
+         "y0": 50.003,
+         "z0": 6.188,
+         "vx0": -4.667,
+         "vy0": -127.052,
+         "vz0": -4.534,
+         "ax": 0.409,
+         "ay": 28.473,
+         "az": -33.497,
+         "plateTime": 0.433,
+         "extension": 6.981,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       }
+      ]
+     }
+    },
+    {
+     "inning": 4,
+     "top": true,
+     "resultKo": "유격수 뜬공",
+     "eventType": "field_out",
+     "rbi": 0,
+     "opponentName": "Nolan Hoffman",
+     "balls": 2,
+     "strikes": 0,
+     "pitches": 3,
+     "pitchKo": "직구",
+     "pitchKmh": 149,
+     "exitKmh": 130,
+     "launchAngle": 66,
+     "distanceM": 42,
+     "playId": "6fbd968f-a935-3e6c-a394-9d2b36306cc2",
+     "track": {
+      "batSide": "L",
+      "pitchHand": "R",
+      "onFirst": false,
+      "onSecond": false,
+      "onThird": false,
+      "outsBefore": 0,
+      "outsAfter": 1,
+      "awayScoreBefore": 0,
+      "homeScoreBefore": 2,
+      "awayScoreAfter": 0,
+      "homeScoreAfter": 2,
+      "hitSpot": {
+       "x": -48.0,
+       "y": 116.9
+      },
+      "pitches": [
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "직구",
+        "pitchKmh": 150,
+        "balls": 1,
+        "strikes": 0,
+        "flight": {
+         "x0": -2.17,
+         "y0": 50.005,
+         "z0": 4.003,
+         "vx0": 6.16,
+         "vy0": -135.163,
+         "vz0": 1.72,
+         "ax": -20.029,
+         "ay": 29.677,
+         "az": -24.847,
+         "plateTime": 0.405,
+         "extension": 6.414,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "직구",
+        "pitchKmh": 150,
+        "balls": 2,
+        "strikes": 0,
+        "flight": {
+         "x0": -2.253,
+         "y0": 50.005,
+         "z0": 4.006,
+         "vx0": 6.831,
+         "vy0": -135.391,
+         "vz0": 1.111,
+         "ax": -20.678,
+         "ay": 30.9,
+         "az": -26.626,
+         "plateTime": 0.405,
+         "extension": 6.415,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "IN_PLAY",
+        "callKo": "타격",
+        "pitchKo": "직구",
+        "pitchKmh": 149,
+        "balls": 2,
+        "strikes": 0,
+        "flight": {
+         "x0": -2.16,
+         "y0": 50.002,
+         "z0": 4.05,
+         "vx0": 9.695,
+         "vy0": -134.851,
+         "vz0": 1.392,
+         "ax": -20.248,
+         "ay": 29.009,
+         "az": -23.9,
+         "plateTime": 0.406,
+         "extension": 6.575,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       }
+      ]
+     }
+    },
+    {
+     "inning": 6,
+     "top": true,
+     "resultKo": "볼넷",
+     "eventType": "walk",
+     "rbi": 0,
+     "opponentName": "Jonathan Bowlan",
+     "balls": 4,
+     "strikes": 1,
+     "pitches": 5,
+     "pitchKo": "직구",
+     "pitchKmh": 152,
+     "exitKmh": null,
+     "launchAngle": null,
+     "distanceM": null,
+     "playId": "4f510ffe-1f2e-34a8-bb93-c09a5a52c448",
+     "track": {
+      "batSide": "L",
+      "pitchHand": "R",
+      "onFirst": false,
+      "onSecond": false,
+      "onThird": false,
+      "outsBefore": 0,
+      "outsAfter": 0,
+      "awayScoreBefore": 2,
+      "homeScoreBefore": 4,
+      "awayScoreAfter": 2,
+      "homeScoreAfter": 4,
+      "hitSpot": null,
+      "pitches": [
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "직구",
+        "pitchKmh": 153,
+        "balls": 1,
+        "strikes": 0,
+        "flight": {
+         "x0": -2.568,
+         "y0": 50.006,
+         "z0": 6.417,
+         "vx0": 6.547,
+         "vy0": -138.27,
+         "vz0": -4.963,
+         "ax": -13.099,
+         "ay": 32.8,
+         "az": -9.367,
+         "plateTime": 0.397,
+         "extension": 6.226,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "직구",
+        "pitchKmh": 154,
+        "balls": 2,
+        "strikes": 0,
+        "flight": {
+         "x0": -2.556,
+         "y0": 50.006,
+         "z0": 6.331,
+         "vx0": 7.56,
+         "vy0": -139.206,
+         "vz0": -4.751,
+         "ax": -15.918,
+         "ay": 33.187,
+         "az": -9.951,
+         "plateTime": 0.394,
+         "extension": 6.498,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "CALLED_STRIKE",
+        "callKo": "스트라이크",
+        "pitchKo": "직구",
+        "pitchKmh": 153,
+        "balls": 2,
+        "strikes": 1,
+        "flight": {
+         "x0": -2.378,
+         "y0": 50.004,
+         "z0": 6.275,
+         "vx0": 9.922,
+         "vy0": -138.3,
+         "vz0": -6.095,
+         "ax": -14.377,
+         "ay": 32.466,
+         "az": -7.444,
+         "plateTime": 0.397,
+         "extension": 6.626,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "슬라이더",
+        "pitchKmh": 136,
+        "balls": 3,
+        "strikes": 1,
+        "flight": {
+         "x0": -2.737,
+         "y0": 50.004,
+         "z0": 6.373,
+         "vx0": 3.334,
+         "vy0": -123.277,
+         "vz0": -0.074,
+         "ax": 2.173,
+         "ay": 23.231,
+         "az": -32.499,
+         "plateTime": 0.443,
+         "extension": 6.314,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "직구",
+        "pitchKmh": 152,
+        "balls": 4,
+        "strikes": 1,
+        "flight": {
+         "x0": -2.45,
+         "y0": 50.0,
+         "z0": 6.295,
+         "vx0": 8.611,
+         "vy0": -137.612,
+         "vz0": -3.207,
+         "ax": -12.929,
+         "ay": 27.422,
+         "az": -12.216,
+         "plateTime": 0.396,
+         "extension": 6.538,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       }
+      ]
+     }
+    },
+    {
+     "inning": 7,
+     "top": true,
+     "resultKo": "우익수 직선타",
+     "eventType": "field_out",
+     "rbi": 0,
+     "opponentName": "Trevor Richards",
+     "balls": 1,
+     "strikes": 2,
+     "pitches": 6,
+     "pitchKo": "체인지업",
+     "pitchKmh": 129,
+     "exitKmh": 138,
+     "launchAngle": 18,
+     "distanceM": 85,
+     "playId": "c68b3973-9530-381c-ae48-68b2f6ef1047",
+     "track": {
+      "batSide": "L",
+      "pitchHand": "R",
+      "onFirst": false,
+      "onSecond": false,
+      "onThird": false,
+      "outsBefore": 2,
+      "outsAfter": 3,
+      "awayScoreBefore": 4,
+      "homeScoreBefore": 4,
+      "awayScoreAfter": 4,
+      "homeScoreAfter": 4,
+      "hitSpot": {
+       "x": 128.9,
+       "y": 245.8
+      },
+      "pitches": [
+       {
+        "call": "CALLED_STRIKE",
+        "callKo": "스트라이크",
+        "pitchKo": "직구",
+        "pitchKmh": 147,
+        "balls": 0,
+        "strikes": 1,
+        "flight": {
+         "x0": -1.976,
+         "y0": 50.007,
+         "z0": 6.314,
+         "vx0": 6.911,
+         "vy0": -132.917,
+         "vz0": -6.363,
+         "ax": -11.09,
+         "ay": 30.527,
+         "az": -9.249,
+         "plateTime": 0.413,
+         "extension": 6.639,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "FOUL",
+        "callKo": "파울",
+        "pitchKo": "직구",
+        "pitchKmh": 147,
+        "balls": 0,
+        "strikes": 2,
+        "flight": {
+         "x0": -2.001,
+         "y0": 50.002,
+         "z0": 6.236,
+         "vx0": 4.971,
+         "vy0": -132.588,
+         "vz0": -8.615,
+         "ax": -10.569,
+         "ay": 30.144,
+         "az": -9.583,
+         "plateTime": 0.414,
+         "extension": 6.274,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "FOUL",
+        "callKo": "파울",
+        "pitchKo": "직구",
+        "pitchKmh": 150,
+        "balls": 0,
+        "strikes": 2,
+        "flight": {
+         "x0": -1.78,
+         "y0": 50.002,
+         "z0": 6.237,
+         "vx0": 8.548,
+         "vy0": -134.995,
+         "vz0": -7.854,
+         "ax": -12.211,
+         "ay": 30.599,
+         "az": -8.327,
+         "plateTime": 0.406,
+         "extension": 6.407,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "BALL",
+        "callKo": "볼",
+        "pitchKo": "체인지업",
+        "pitchKmh": 129,
+        "balls": 1,
+        "strikes": 2,
+        "flight": {
+         "x0": -2.279,
+         "y0": 50.004,
+         "z0": 6.158,
+         "vx0": 7.693,
+         "vy0": -116.75,
+         "vz0": -7.12,
+         "ax": -13.541,
+         "ay": 22.127,
+         "az": -31.945,
+         "plateTime": 0.469,
+         "extension": 6.35,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "FOUL",
+        "callKo": "파울",
+        "pitchKo": "직구",
+        "pitchKmh": 147,
+        "balls": 1,
+        "strikes": 2,
+        "flight": {
+         "x0": -2.002,
+         "y0": 50.005,
+         "z0": 6.229,
+         "vx0": 4.869,
+         "vy0": -133.125,
+         "vz0": -6.847,
+         "ax": -12.831,
+         "ay": 30.377,
+         "az": -12.205,
+         "plateTime": 0.412,
+         "extension": 6.657,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       },
+       {
+        "call": "IN_PLAY",
+        "callKo": "타격",
+        "pitchKo": "체인지업",
+        "pitchKmh": 129,
+        "balls": 1,
+        "strikes": 2,
+        "flight": {
+         "x0": -2.224,
+         "y0": 50.001,
+         "z0": 6.257,
+         "vx0": 7.665,
+         "vy0": -116.514,
+         "vz0": -4.197,
+         "ax": -13.336,
+         "ay": 21.056,
+         "az": -33.019,
+         "plateTime": 0.469,
+         "extension": 6.318,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       }
+      ]
+     }
+    },
+    {
+     "inning": 9,
+     "top": true,
+     "resultKo": "중전 안타",
+     "eventType": "single",
+     "rbi": 1,
+     "opponentName": "José Alvarado",
+     "balls": 0,
+     "strikes": 0,
+     "pitches": 1,
+     "pitchKo": "싱커",
+     "pitchKmh": 161,
+     "exitKmh": 134,
+     "launchAngle": 10,
+     "distanceM": 40,
+     "playId": "a44a0d16-f36a-3cd4-b50d-e85a690602d3",
+     "track": {
+      "batSide": "L",
+      "pitchHand": "L",
+      "onFirst": true,
+      "onSecond": false,
+      "onThird": true,
+      "outsBefore": 2,
+      "outsAfter": 2,
+      "awayScoreBefore": 4,
+      "homeScoreBefore": 4,
+      "awayScoreAfter": 5,
+      "homeScoreAfter": 4,
+      "hitSpot": {
+       "x": -2.3,
+       "y": 240.1
+      },
+      "pitches": [
+       {
+        "call": "IN_PLAY",
+        "callKo": "타격",
+        "pitchKo": "싱커",
+        "pitchKmh": 161,
+        "balls": 0,
+        "strikes": 0,
+        "flight": {
+         "x0": 1.49,
+         "y0": 50.004,
+         "z0": 6.374,
+         "vx0": -4.883,
+         "vy0": -145.419,
+         "vz0": -5.815,
+         "ax": 14.642,
+         "ay": 32.25,
+         "az": -16.497,
+         "plateTime": 0.376,
+         "extension": 7.108,
+         "zoneTop": 3.224,
+         "zoneBottom": 1.627
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "highlights": [
+    {
+     "title": "Strike confirmed after ABS challenge",
+     "titleKo": "ABS 챌린지 끝에 스트라이크 판정 유지",
+     "durationSec": 26,
+     "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/89ada928-61a77abf-5f0ba737-csvm-diamondgcp-asset-4000K.mp4",
+     "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/89ada928-61a77abf-5f0ba737-csvm-diamondgcp-asset.m3u8",
+     "imageUrl": null
+    },
+    {
+     "title": "Strike 3 overturned after ABS challenge",
+     "titleKo": "ABS 챌린지로 삼진 번복",
+     "durationSec": 25,
+     "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/b2d61902-5bea250f-9686e867-csvm-diamondgcp-asset-4000K.mp4",
+     "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/b2d61902-5bea250f-9686e867-csvm-diamondgcp-asset.m3u8",
+     "imageUrl": null
+    },
+    {
+     "title": "Jung Hoo Lee's go-ahead single",
+     "titleKo": "결승 적시타",
+     "durationSec": 22,
+     "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/b6a19b48-ce5742e5-d6cc1391-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+     "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-04/30/b6a19b48-ce5742e5-d6cc1391-csvm-diamondgcp-asset.m3u8",
+     "imageUrl": null
+    }
+   ]
+  }
+ },
  "/api/players/1/same-games": {
   "status": 200,
   "body": {

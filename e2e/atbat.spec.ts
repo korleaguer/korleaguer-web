@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// 경기 상세 창의 '타석 다시 보기'(AtBatReplay, 이슈 #650). 녹화 자료의 이정후 5월 1일 2차전(823471)에 공 궤적 기록이 있다.
+// 그림(캔버스) 자체는 보지 않는다. 무대 위 글자와 아래 공 목록이 기록대로 나오는지, 휴대폰 폭에서 넘치지 않는지 본다
+
+const GAME = "/players/1?game=823471";
+
+async function open(page: Page) {
+  // 하이라이트 영상·사진은 MLB 서버 주소라 시험에서는 받지 않는다
+  await page.route(
+    (url) => url.hostname !== "localhost",
+    (route) => route.abort(),
+  );
+  await page.goto(GAME);
+  // 더블헤더 날이라 창이 1차전으로 열린다
+  await page.getByRole("button", { name: "2차전" }).click();
+  await expect(page.getByRole("group", { name: "타석" })).toBeVisible();
+}
+
+const tabs = (page: Page) => page.getByRole("group", { name: "타석" }).getByRole("button");
+const pitches = (page: Page) => page.getByRole("list", { name: "들어온 공" }).getByRole("button");
+
+/** 다시 보기(타석 탭부터 공 목록까지) 안에서 화면 오른쪽 밖으로 나간 것. 가로로 미는 타석 탭 안은 뺀다 */
+async function overflowing(page: Page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const root = document.querySelector('[role="group"][aria-label="타석"]')?.parentElement;
+    if (!root) return ["다시 보기가 없다"];
+    const scroller = root.querySelector('[role="group"][aria-label="타석"]');
+    const out: string[] = [];
+    for (const el of root.querySelectorAll("*")) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.right <= width + 1 || scroller?.contains(el)) continue;
+      out.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 20)}" 오른쪽 끝 ${Math.round(rect.right)}px`);
+      if (out.length >= 5) break;
+    }
+    return out;
+  });
+}
+
+test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("가장 멀리 간 안타 타석이 먼저 보이고, 무대와 공 목록이 그 타석 기록이다", async ({ page }) => {
+    await open(page);
+    await expect(tabs(page)).toHaveCount(5);
+    await expect(tabs(page).first()).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("img", { name: "2회 우전 안타 투구 그림" })).toBeVisible();
+    // 타석이 끝난 장면: 1볼 2스트라이크에서 쳤고, 아웃은 그대로 1
+    await expect(page.getByRole("img", { name: "볼 1 스트라이크 2 아웃 1" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "주자 1루" })).toBeVisible();
+    await expect(pitches(page)).toHaveCount(4);
+    await expect(pitches(page).nth(0)).toContainText("스트라이크");
+    await expect(pitches(page).nth(0)).toContainText("151");
+    await expect(pitches(page).nth(3)).toHaveAttribute("aria-current", "true");
+    // 친 공이라 타구 화면으로 바꿀 수 있다
+    await expect(page.getByRole("group", { name: "보는 화면" })).toBeVisible();
+  });
+
+  test("타석을 바꾸면 그 타석의 공이 나오고, 볼넷에는 타구 화면이 없다", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: /6회\s*볼넷/ }).click();
+    await expect(page.getByRole("img", { name: "6회 볼넷 투구 그림" })).toBeVisible();
+    await expect(pitches(page)).toHaveCount(5);
+    await expect(page.getByRole("img", { name: "볼 3 스트라이크 1 아웃 0" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "보는 화면" })).toHaveCount(0);
+  });
+
+  test("공을 누르면 그 공까지의 볼카운트가 보인다", async ({ page }) => {
+    await open(page);
+    await pitches(page).nth(1).click();
+    await expect(pitches(page).nth(1)).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("img", { name: "볼 0 스트라이크 2 아웃 1" })).toBeVisible();
+  });
+
+  test("하이라이트를 누르면 무대 자리에서 영상이 뜨고, '공 보기'로 돌아온다", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: /결승 적시타/ }).click();
+    await expect(page.getByRole("figure", { name: "결승 적시타 영상" })).toBeFocused();
+    await page.getByRole("button", { name: "‹ 공 보기" }).click();
+    await expect(page.getByRole("figure", { name: "결승 적시타 영상" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "2회 우전 안타 처음부터 다시 보기" })).toBeVisible();
+  });
+
+  test("영상이 없는 타석은 버튼 옆에서 알린다", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "2회 우전 안타 영상 보기" }).click();
+    await expect(page.getByRole("button", { name: "2회 우전 안타 영상 보기" })).toHaveAccessibleDescription("이 장면 영상은 아직 없어요.");
+  });
+
+  test("휴대폰 폭에서 가로로 넘치지 않는다", async ({ page }) => {
+    await open(page);
+    expect(await overflowing(page)).toEqual([]);
+  });
+
+  test("앱 큰 글씨(2배)에서 가로로 넘치지 않는다", async ({ page }) => {
+    // 앱(korleaguer-app)이 문서를 그리기 전에 넣는 것과 같다(layout.spec.ts)
+    await page.addInitScript(() => {
+      const mark = () => {
+        const root = document.documentElement;
+        if (!root) return false;
+        root.setAttribute("data-app", "android");
+        root.style.setProperty("--app-font-scale", "2");
+        return true;
+      };
+      if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
+    });
+    await open(page);
+    await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+    expect(await overflowing(page)).toEqual([]);
+  });
+});
+
+test("공이 차례로 들어오고, 아직 안 던진 공은 가려 둔다", async ({ page }) => {
+  await open(page);
+  // 첫 공이 닿기 전: 목록은 번호만 보인다
+  await expect(pitches(page).nth(3)).toHaveAccessibleName("4구");
+  // 다 보고 나면 마지막 공까지 드러나고 타구 화면으로 바꿀 수 있다
+  await expect(page.getByRole("group", { name: "보는 화면" })).toBeVisible({ timeout: 30_000 });
+  await expect(pitches(page).nth(3)).toContainText("타격");
+});
