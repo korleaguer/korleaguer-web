@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
         ],
         headers: [{ key: "Strict-Transport-Security", value: "max-age=2592000" }],
       },
+      {
+        // 타석 다시 보기 그림(public/atbat/v1, 구장 배경과 타자 스윙 그림). 그림을 다시 뽑으면 폴더 이름(v1)을 올리므로
+        // 같은 주소의 내용은 바뀌지 않는다. 한 번 받은 그림은 다시 묻지 않게 한다(타석을 바꿀 때마다 30장쯤을 쓴다).
+        source: "/atbat/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   cacheComponents: true,
