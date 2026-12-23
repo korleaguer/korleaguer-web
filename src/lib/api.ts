@@ -146,7 +146,8 @@ export type GamePlay = S["GameDetailGamePlay"];
 export type GameHighlight = S["GameDetailGameHighlight"];
 
 /**
- * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 시즌 한국인 선수가 나온 메이저 경기의 하이라이트, 최신 경기부터.
+ * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 선수들이 나온 메이저 경기의 하이라이트를 지난 시즌(2019년부터,
+ * korleaguer-server#594)까지 준다. 장면 순이고 시즌 중에는 이번 시즌이 날짜순으로 먼저다. season은 지금 시즌이다.
  * 영상마다 그 선수의 경기 한 줄 기록이 붙는다. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
  */
 type VideosResponse = S["VideosResponse"];
