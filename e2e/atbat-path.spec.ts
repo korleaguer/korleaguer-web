@@ -12,7 +12,6 @@ function atBat(ball: Ball): ReplayAtBat {
     play: { launchAngle: ball.launchAngle, distanceM: ball.distanceM, eventType: ball.homeRun ? "home_run" : ball.out ? "field_out" : "single" },
     track: { hitSpot: { x: ball.x, y: ball.y } },
     pitches: [],
-    ended: true,
     reached: !ball.out,
     homeRun: ball.homeRun ?? false,
     hasHitPath: true,

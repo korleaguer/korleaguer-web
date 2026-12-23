@@ -28,8 +28,6 @@ export type ReplayAtBat = {
   play: GamePlay;
   track: PlayTrack | null;
   pitches: ReplayPitch[];
-  /** 타석이 끝났는지(이닝이 주루사로 끝나 타석이 중간에 끊기면 false) */
-  ended: boolean;
   /** 안타·볼넷·몸에 맞는 공 */
   reached: boolean;
   homeRun: boolean;
@@ -92,6 +90,7 @@ export function replayAtBats(plays: GamePlay[]): ReplayAtBat[] | null {
   return plays.map((play) => {
     const track = play.track ?? null;
     const lastCall = track?.pitches.at(-1)?.call;
+    // 타석이 끝났는지(이닝이 주루사로 끝나 타석이 중간에 끊기면 false)
     const ended =
       lastCall === "IN_PLAY" || lastCall === "HIT_BY_PITCH" || WALKS.has(play.eventType) || STRIKEOUTS.has(play.eventType);
     const reached = HITS.has(play.eventType) || WALKS.has(play.eventType);
@@ -101,7 +100,6 @@ export function replayAtBats(plays: GamePlay[]): ReplayAtBat[] | null {
       play,
       track,
       pitches: track?.pitches.map((pitch, i) => toPitch(pitch, i === count - 1, ended, reached, out)) ?? [],
-      ended,
       reached,
       homeRun: play.eventType === "home_run",
       hasHitPath: lastCall === "IN_PLAY" && track?.hitSpot != null,
@@ -294,10 +292,10 @@ export function batterUrl(uniform: string, light: Light, high: boolean, frame: n
   return `${ASSETS}/${uniform}-${light}/${variant}${String(frame).padStart(2, "0")}.webp`;
 }
 
-/** 한 타석에 필요한 타자 그림 주소 모두(높은 공이 있으면 높은 스윙 그림까지) */
-export function batterUrls(uniform: string, light: Light, withHigh: boolean): string[] {
+/** 한 타석에 필요한 타자 그림 주소 모두(높은 스윙 그림까지) */
+export function batterUrls(uniform: string, light: Light): string[] {
   const urls = SWING_TIMES.map((_, frame) => batterUrl(uniform, light, false, frame));
-  if (withHigh) for (let frame = HIGH_SWING_FROM; frame < SWING_TIMES.length; frame++) urls.push(batterUrl(uniform, light, true, frame));
+  for (let frame = HIGH_SWING_FROM; frame < SWING_TIMES.length; frame++) urls.push(batterUrl(uniform, light, true, frame));
   return urls;
 }
 
