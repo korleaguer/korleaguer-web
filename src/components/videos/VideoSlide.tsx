@@ -331,6 +331,12 @@ function Player({
   // HLS 플레이어 부품. 받기 전에는 대표 사진만 둔다(<video>가 없어 틀지 않는다)
   const [Hls, setHls] = useState(() => hlsVideo);
   const mediaReady = !highlight.hlsUrl || Hls != null;
+  // 다른 화면에 갔다가 돌아온 횟수. hls.js 플레이어는 이 값이 바뀌면 새로 만든다
+  const [visit, setVisit] = useState(0);
+  // 다른 화면으로 가서 숨어 있으면 true
+  const hidden = useRef(false);
+  // 지금 <video>를 가리키는 값. 플레이어가 늦게 오거나 새로 만들어지면 바뀌어, 영상을 다루는 effect들이 새 <video>에 맞춘다
+  const media = mediaReady ? visit : null;
   // 지금 장이 된 뒤 실제로 튼 시간(초)과 마지막 재생 위치. 다시 그리지 않게 ref에 둔다
   const watched = useRef({ sec: 0, at: 0 });
   const wantPlay = active && !held;
@@ -463,20 +469,33 @@ function Player({
     };
   }, [mediaReady, loadTry]);
 
-  // 플레이어 부품이 늦게 오면(mediaReady) 그때 다시 맞춘다
+  // Next는 다른 화면으로 가도 이 화면을 지우지 않고 숨겨 두었다가(display: none) 뒤로 가기로 돌아오면 다시 보인다.
+  // hls.js 플레이어는 숨을 때 스스로 없어지고 돌아와도 영상을 다시 붙이지 않아, 새로 만든다.
+  // 기기 내장 HLS는 영상이 그대로 남아 새로 만들지 않는다(새 <video>면 아이폰이 소리 켠 영상을 저절로 틀지 못하게 막는다)
+  useLayoutEffect(() => {
+    if (hidden.current && highlight.hlsUrl && hlsPlayback() !== "native") {
+      setVisit((n) => n + 1);
+      setFailed(false);
+    }
+    hidden.current = false;
+    return () => {
+      hidden.current = true;
+    };
+  }, [highlight.hlsUrl]);
+
+  // 플레이어가 늦게 오거나 새로 만들어지면(media) 그때 다시 맞춘다
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     if (wantPlay) tryPlay(video);
     else video.pause();
-  }, [wantPlay, mediaReady]);
+  }, [wantPlay, media]);
 
-  // 다른 화면으로 가면 멈춘다. Next가 이 화면을 지우지 않고 display: none으로 숨겨 두는데, 사파리는 숨긴 영상을 계속 튼다.
-  // 돌아오면 위 effect가 다시 돌아 튼다
+  // 다른 화면으로 가면 멈춘다. 사파리는 숨긴 영상을 계속 튼다. 돌아오면 위 effect가 다시 돌아 튼다
   useLayoutEffect(() => {
     const video = ref.current;
     return () => video?.pause();
-  }, [mediaReady]);
+  }, [media]);
 
   // 다시 지금 장이 되면 처음부터 튼다. 벗어날 때 되감지 않는다: 넘기는 도중(새 장이 60% 보일 때) 아직 보이는 이전 영상이
   // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531)
@@ -484,14 +503,14 @@ function Player({
     const video = ref.current;
     watched.current = { sec: 0, at: 0 };
     if (active && video && video.currentTime > 0) video.currentTime = 0;
-  }, [active, mediaReady]);
+  }, [active, media]);
 
   // 지금 장이 첫 장면을 받으면 목록에 알린다. 그때부터 다음 장을 받기 시작해, 첫 영상과 다음 영상이 회선을 나눠 쓰지 않는다.
   // 미리 받아 둔 장이 지금 장이 되면 첫 장면이 이미 있어 바로 알린다. 받지 못한 장(failed)도 알려 다음 장이 기다리지만 않게 한다
   useEffect(() => {
     if (!active) return;
     if (failed || (ref.current?.readyState ?? 0) >= HAVE_CURRENT_DATA) onReady(key);
-  }, [active, failed, mediaReady, key, onReady]);
+  }, [active, failed, media, key, onReady]);
 
   // 아이폰·아이패드·맥 사파리(기기 내장 HLS)는 preload="auto"를 따르지 않아, 틀기 전에는 영상 길이만 받는다(이슈 #551, 시뮬레이터 iOS 18.7에서 확인).
   // 그래서 다음 장이 되면 직접 받기를 시작한다. 끝까지면 load()를 다시 부르고(틀지 않아도 끝까지 받는다),
@@ -520,7 +539,7 @@ function Player({
       .finally(() => {
         video.muted = mutedRef.current;
       });
-  }, [ahead, active, amount, mediaReady]);
+  }, [ahead, active, amount, media]);
 
   // 끄는 도중 플레이어가 사라지면(대표 사진으로 바뀜) 숨겨 둔 정보 칸을 되살린다
   useEffect(() => () => onSeekingChange(false), [onSeekingChange]);
@@ -553,7 +572,7 @@ function Player({
       tracks.removeEventListener("addtrack", apply);
       tracks.removeEventListener("change", apply);
     };
-  }, [captions, mediaReady]);
+  }, [captions, media]);
 
   // 진행 막대는 트는 동안 화면을 새로 그릴 때마다 옮긴다. timeupdate(초당 4번쯤)에만 옮기면 뚝뚝 끊겨 보였다(이슈 #531).
   // 그리지 않고 막대 모양만 바로 고친다(이슈 #518)
@@ -605,7 +624,8 @@ function Player({
     onError: () => setFailed(true),
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       if (active) onReady(key);
-      if (wantPlay) tryPlay(e.currentTarget);
+      // 받는 도중 다른 화면으로 갔으면 틀지 않는다(기기 내장 HLS는 숨어도 계속 받는다)
+      if (wantPlay && !hidden.current) tryPlay(e.currentTarget);
     },
     onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       countWatched(e.currentTarget);
@@ -620,7 +640,7 @@ function Player({
       {!highlight.hlsUrl ? (
         <video {...common} src={highlight.mp4Url ?? undefined} />
       ) : (
-        Hls && <Hls {...common} source={source} />
+        Hls && <Hls key={visit} {...common} source={source} />
       )}
       <button
         type="button"

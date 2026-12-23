@@ -178,8 +178,27 @@ test("영상을 잠깐 보다가 다른 화면으로 가면 멈추고, 전에 �
   const time = () =>
     page.evaluate(() => Math.max(...[...document.querySelectorAll("video")].map((video) => video.currentTime)));
   const left = await time();
+  // 사파리는 숨은 영상도 계속 받아, 첫 장면이 뒤늦게 올 수 있다. 그래도 틀지 않는다
+  await page.evaluate(() => document.querySelectorAll("video").forEach((v) => v.dispatchEvent(new Event("loadeddata"))));
   await page.waitForTimeout(3500);
 
   expect(await time()).toBe(left);
   expect(await seen()).toBe(before);
+});
+
+test("뒤로 가기로 돌아오면 보던 영상을 다시 붙여 튼다", async ({ page }) => {
+  await page.goto("/videos");
+  await titles(page);
+  const first = page.locator('[data-index="0"]').filter({ visible: true });
+  // hls.js가 영상을 붙이면 src가 blob: 주소가 된다
+  await expect(first.locator("video")).toHaveAttribute("src", /^blob:/);
+
+  await first.locator('a[href^="/players/"]').click();
+  await page.waitForURL(/\/players\//);
+  // 플레이어가 없어지면 src가 빠진다
+  await expect(page.locator('[data-index="0"] video')).not.toHaveAttribute("src", /./);
+  await page.goBack();
+
+  await expect(first.locator("video")).toHaveAttribute("src", /^blob:/);
+  await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });
