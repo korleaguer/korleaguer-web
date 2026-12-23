@@ -1,9 +1,10 @@
 "use client"; // 보이는 영상을 찾고(IntersectionObserver) 선수로 거르는 상태를 브라우저에서 다뤄서 클라이언트 컴포넌트다.
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect, preload } from "react-dom";
 import { videoShareId } from "@/lib/videoHosts";
+import { readVideosSeen, unseenFirst } from "@/lib/videosSeen";
 import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
 /**
@@ -29,32 +30,60 @@ const getWideOnServer = () => false;
  *   아래 탭 막대 밑까지 영상을 깔고, 정보·진행 막대만 그 위로 띄운다. 앱 밖 휴대폰 브라우저는 머리글 메뉴가 가려지므로 왼쪽 위 '‹'로 나간다.
  * - PC(1024px 이상): 머리글은 두고 가운데 세로 칸에 영상, 오른쪽에 영상 목록. 목록을 누르면 그 영상으로 넘어간다.
  * - 위 선수 알약으로 거른다. '전체'에서는 같은 영상이 두 선수 몫으로 연달아 오면 하나만 둔다.
- * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 첫 영상부터 보인다(이슈 #563, 주소 ?player=&game=).
- * - initialVideo(공유 번호, 주소 ?v=, 이슈 #626)면 거르지 않은 '전체'에서 그 영상부터 보인다. 넘기면 다음 영상으로 이어진다.
+ * - 순서는 이 기기에서 안 본 영상 먼저, 그 안에서는 서버가 준 순서(장면 순, 시즌 중은 날짜 먼저)다(이슈 #642). 보는 동안에는 순서를
+ *   바꾸지 않고, 선수 알약을 누르면 그때까지 본 것을 다시 뒤로 보낸다.
+ * - 다른 화면에 갔다가 메뉴로 다시 들어오면 새 순서로 처음부터, 뒤로 가기로 돌아오면 떠날 때 보던 영상 그대로다. Next가 화면을 상태째
+ *   숨겨 두므로 bfcacheId로 가른다(SeasonReportRows와 같다).
+ * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 영상을 맨 앞에 둔다(이슈 #563, 주소 ?player=&game=).
+ * - initialVideo(공유 번호, 주소 ?v=, 이슈 #626)면 거르지 않은 '전체'에서 그 영상을 맨 앞에 둔다. 넘기면 안 본 영상으로 이어진다.
  */
-export default function VideoFeed({
-  videos,
-  initialPlayer = null,
-  initialGame = null,
-  initialVideo = null,
-}: {
+export default function VideoFeed(props: VideoFeedProps) {
+  const { bfcacheId } = useRouter();
+  return <Feed key={bfcacheId} {...props} />;
+}
+
+interface VideoFeedProps {
+  /** 서버가 준 순서 그대로 */
   videos: SlideVideo[];
+  /** 이 기기가 본 영상(lib/videosSeen, 쿠키) */
+  seen: string[];
   initialPlayer?: number | null;
   initialGame?: number | null;
   initialVideo?: string | null;
-}) {
+}
+
+function Feed({
+  videos,
+  seen,
+  initialPlayer = null,
+  initialGame = null,
+  initialVideo = null,
+}: VideoFeedProps) {
   const [player, setPlayer] = useState<number | null>(initialPlayer);
-  // 처음 보일 장. 거른 목록(아래 shown과 같은 거르기) 안에서 그 경기의 첫 영상이다. 없으면 맨 앞.
-  // 알약으로 다시 거르면 맨 앞(0)으로 돌린다(그 장의 사진을 먼저 받는다, eager)
-  const [start, setStart] = useState(() => {
-    // '전체'는 같은 영상을 하나만 둔다(아래 shown). 같은 영상의 공유 번호는 같아서 남은 첫 것이 그 자리다
-    if (initialVideo != null) return Math.max(0, unique(videos).findIndex((v) => videoShareId(v.highlight) === initialVideo));
-    if (initialPlayer == null || initialGame == null) return 0;
-    const mine = videos.filter((v) => v.game.playerId === initialPlayer);
-    return Math.max(0, mine.findIndex((v) => v.game.gameId === initialGame));
+  // 보이는 순서. 주소로 고른 영상(?v= 또는 ?player=&game=)이 맨 앞이고, 나머지는 안 본 영상 먼저다
+  const [ordered, setOrdered] = useState(() => {
+    const picked = (v: SlideVideo) =>
+      initialVideo != null
+        ? videoShareId(v.highlight) === initialVideo
+        : v.game.playerId === initialPlayer && v.game.gameId === initialGame;
+    return [...videos.filter(picked), ...unseenFirst(videos.filter((v) => !picked(v)), seen)];
   });
-  const [active, setActive] = useState(start);
-  const [initialStart] = useState(start);
+  const shown = useMemo(() => {
+    return player != null ? ordered.filter((v) => v.game.playerId === player) : unique(ordered);
+  }, [ordered, player]);
+  const [active, setActive] = useState(0);
+  // 선수 알약을 누른 횟수. 누를 때마다 목록 칸을 새로 그린다. 장만 옮기면 브라우저가 보던 장을 따라 스크롤해(스크롤 스냅)
+  // 방금 본 영상이 맨 뒤로 가면서 화면도 그리로 간다
+  const [round, setRound] = useState(0);
+  // 앱이 화면으로 돌아와 목록을 다시 받으면(router.refresh) 지금 영상까지는 그대로 두고 그 뒤만 새 목록의 안 본 영상부터 잇는다.
+  // 보던 영상이 다른 영상으로 바뀌지 않는다
+  const [received, setReceived] = useState(videos);
+  if (received !== videos) {
+    setReceived(videos);
+    const kept = ordered.slice(0, ordered.indexOf(shown[active]) + 1);
+    const keptKeys = new Set(kept.map(itemKey));
+    setOrdered([...kept, ...unseenFirst(videos.filter((v) => !keptKeys.has(itemKey(v))), seen)]);
+  }
   const [muted, setMuted] = useState(true);
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
   // 영어 자막은 기본으로 끈다. 한 번 켜면 다음 영상도 켜진 채로 본다(이슈 #547)
@@ -72,7 +101,7 @@ export default function VideoFeed({
 
   // MLB 영상·사진 서버와의 연결(DNS·TLS)을 미리 열어 둔다. 첫 영상과 넘긴 뒤 영상의 첫 조각이 그만큼 빨리 온다(이슈 #531).
   // 영상 조각은 hls.js가 다른 사이트 요청(CORS)으로 받아서 crossOrigin 연결을 연다. React가 같은 주소는 한 번만 넣는다
-  const first = (initialPlayer != null ? videos.filter((v) => v.game.playerId === initialPlayer) : unique(videos))[initialStart]?.highlight;
+  const [first] = useState(() => shown.at(0)?.highlight);
   if (first) {
     const media = first.hlsUrl ?? first.mp4Url;
     if (media) preconnect(new URL(media).origin, { crossOrigin: "anonymous" });
@@ -91,18 +120,14 @@ export default function VideoFeed({
   useEffect(() => {
     const urls = new Set<string>();
     for (const p of players) {
-      const url = videos.find((v) => v.game.playerId === p.id)?.highlight.imageUrl;
+      const url = ordered.find((v) => v.game.playerId === p.id)?.highlight.imageUrl;
       if (url) urls.add(url);
     }
     const timer = setTimeout(() => {
       for (const url of urls) new Image().src = url;
     }, 2000);
     return () => clearTimeout(timer);
-  }, [players, videos]);
-
-  const shown = useMemo(() => {
-    return player != null ? videos.filter((v) => v.game.playerId === player) : unique(videos);
-  }, [videos, player]);
+  }, [players, ordered]);
 
   // 이 화면은 목록 칸 안에서만 스크롤한다. 문서까지 함께 스크롤되면 머리글이 밀려 올라간다
   useEffect(() => {
@@ -120,14 +145,6 @@ export default function VideoFeed({
       header.inert = false;
     };
   }, [wide]);
-
-  // 주소로 고른 영상이 첫 장이 아니면 그리기 전에 그 장으로 옮긴다(움직임 없이). 아래 '지금 영상' 찾기보다 먼저 돈다
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const target = list?.children[initialStart] as HTMLElement | undefined;
-    if (list && target && initialStart > 0) list.scrollTop = target.offsetTop;
-    // initialStart는 바뀌지 않아 처음 한 번만 돈다. 알약으로 다시 거를 때는 choose가 맨 위로 올린다
-  }, [initialStart]);
 
   // 화면의 60% 넘게 보이는 장이 지금 영상이다
   useEffect(() => {
@@ -150,12 +167,12 @@ export default function VideoFeed({
 
   function choose(id: number | null) {
     setPlayer(id);
+    setOrdered(unseenFirst(videos, readVideosSeen()));
     setActive(0);
-    setStart(0);
+    setRound((n) => n + 1);
     target.current = 0;
     // 거른 목록의 첫 장은 새로 그린 플레이어라 아직 받지 않았다. 같은 영상 주소여도 다시 받은 뒤에 다음 장을 받는다
     setReadyKey(null);
-    listRef.current?.scrollTo({ top: 0 });
   }
 
   function step(delta: number) {
@@ -203,6 +220,7 @@ export default function VideoFeed({
           )}
         </div>
         <div
+          key={round}
           ref={listRef}
           tabIndex={0}
           aria-label="영상 목록. 위아래 화살표로 넘긴다"
@@ -210,7 +228,7 @@ export default function VideoFeed({
         >
           {shown.map((v, i) => (
             <div
-              key={`${v.game.playerId}-${v.game.gameId}-${i}`}
+              key={slideKey(v)}
               data-index={i}
               className="h-full snap-start snap-always bg-black"
             >
@@ -226,7 +244,7 @@ export default function VideoFeed({
                   captions={captions}
                   onToggleCaptions={toggleCaptions}
                   reducedMotion={reducedMotion}
-                  eager={i === start}
+                  eager={i === 0}
                 />
               ) : (
                 // 빈 칸에도 제목만 남긴다. 화면 낭독기가 모든 영상을 훑고, 이 제목으로 옮기면 그 장으로 스크롤돼 내용이 그려진다
@@ -266,7 +284,7 @@ export default function VideoFeed({
         {wide && (
           <ol className="space-y-1 px-3">
             {shown.map((v, i) => (
-              <li key={`${v.game.playerId}-${v.game.gameId}-${i}`}>
+              <li key={slideKey(v)}>
                 <button
                   type="button"
                   aria-current={i === active ? "true" : undefined}
@@ -286,7 +304,9 @@ export default function VideoFeed({
                   )}
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-label">{v.highlight.titleKo || v.highlight.title}</span>
-                    <span className="block text-caption text-neutral-300">{v.game.nameKo}</span>
+                    <span className="block text-caption text-neutral-300">
+                      {v.game.pastYear == null ? v.game.nameKo : `${v.game.nameKo} · ${v.game.pastYear}`}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -296,6 +316,19 @@ export default function VideoFeed({
       </nav>
     </div>
   );
+}
+
+/**
+ * 그려진 장을 가리키는 값. 자리 번호를 넣지 않는다: 순서가 바뀌면 그 자리에 온 다른 영상이 앞 영상의 멈춤·실패 표시를 물려받는다.
+ * 경기 번호를 넣어 같은 영상이 두 경기에 붙어 와도 겹치지 않는다
+ */
+function slideKey(v: SlideVideo): string {
+  return `${v.game.gameId} ${itemKey(v)}`;
+}
+
+/** 목록의 영상 하나. 같은 영상이 두 선수 몫으로 오면 선수마다 따로 센다 */
+function itemKey(v: SlideVideo): string {
+  return `${v.game.playerId} ${mediaKey(v)}`;
 }
 
 /** '전체' 목록: 같은 영상이 두 선수 몫으로 오면(같은 경기에 함께 나온 장면) 앞의 것 하나만 둔다 */

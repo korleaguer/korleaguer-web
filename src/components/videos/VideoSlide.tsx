@@ -1,13 +1,14 @@
 "use client"; // 영상 재생·멈춤과 진행 막대를 브라우저에서 다뤄야 해서 클라이언트 컴포넌트다.
 
 import Link from "next/link";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
-import { formatDate, formatSummary } from "@/lib/format";
+import { formatSummary } from "@/lib/format";
 import { type PreloadAmount, usePreloadAmount } from "@/lib/network";
 import { shareLink } from "@/lib/shareLink";
 import { videoShareId } from "@/lib/videoHosts";
+import { markVideoSeen } from "@/lib/videosSeen";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import ScoreText from "@/components/ScoreText";
 import Words from "@/components/Words";
@@ -39,15 +40,22 @@ export interface SlideVideo {
     | "photoUrl"
     | "teamAbbr"
     | "photoTeamAbbr"
-    | "startTimeKst"
     | "opponentKo"
     | "summary"
     | "teamScore"
     | "opponentScore"
     | "result"
-  >;
+  > & {
+    /** 경기 날짜 "9월 19일(토)". 지난 시즌이면 연도를 붙인다 "2025년 9월 9일(화)"(이슈 #642) */
+    date: string;
+    /** 지난 시즌 경기면 그 연도, 이번 시즌이면 null */
+    pastYear: number | null;
+  };
   highlight: GameHighlight;
 }
+
+/** 이만큼(초) 튼 영상을 본 것으로 남긴다(이슈 #642). 휙 넘긴 영상은 다음에 다시 앞에 나온다 */
+const SEEN_AFTER_SEC = 3;
 
 type HlsVideo = typeof import("@videojs/react/media/hlsjs-video").HlsJsVideo;
 /** 받아 둔 HLS 플레이어 부품. hls.js가 커서(약 640KB) 첫 로딩에 넣지 않고 영상을 띄울 때 받는다(이슈 #518) */
@@ -118,7 +126,6 @@ export default memo(function VideoSlide({
   const [seeking, setSeeking] = useState(false);
   const title = highlight.titleKo || highlight.title || "";
   const result = game.result ? RESULT_WORD[game.result] : null;
-  const date = formatDate(game.startTimeKst);
   const opponent = game.opponentKo ? `vs ${game.opponentKo}` : null;
 
   return (
@@ -162,7 +169,7 @@ export default memo(function VideoSlide({
               />
               <div className="min-w-0">
                 <p className="text-heading">{game.nameKo}</p>
-                <p className="text-meta text-neutral-300">{[date, opponent].filter(Boolean).join(" · ")}</p>
+                <p className="text-meta text-neutral-300">{[game.date, opponent].filter(Boolean).join(" · ")}</p>
               </div>
             </div>
             {title && <h2 className="text-title">{title}</h2>}
@@ -176,15 +183,18 @@ export default memo(function VideoSlide({
                 </>
               )}
             </p>
-            <p className="flex flex-wrap items-center gap-x-1 text-meta text-neutral-300">
+            <p className="flex min-h-11 flex-wrap items-center gap-x-1 text-meta text-neutral-300">
               {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
-              <span>MLB 영상 ·</span>
-              <Link
-                href={`/players/${game.playerId}?game=${game.gameId}`}
-                className="pointer-events-auto inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
-              >
-                경기 기록 ›
-              </Link>
+              <span>{game.pastYear == null ? "MLB 영상 ·" : "MLB 영상"}</span>
+              {/* 선수 페이지에는 이번 시즌 경기만 있어 지난 시즌 영상에는 링크를 두지 않는다 */}
+              {game.pastYear == null && (
+                <Link
+                  href={`/players/${game.playerId}?game=${game.gameId}`}
+                  className="pointer-events-auto inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
+                >
+                  경기 기록 ›
+                </Link>
+              )}
             </p>
           </div>
           <div className="pointer-events-auto flex shrink-0 flex-col gap-1 pb-1">
@@ -321,6 +331,14 @@ function Player({
   // HLS 플레이어 부품. 받기 전에는 대표 사진만 둔다(<video>가 없어 틀지 않는다)
   const [Hls, setHls] = useState(() => hlsVideo);
   const mediaReady = !highlight.hlsUrl || Hls != null;
+  // 다른 화면에 갔다가 돌아온 횟수. hls.js 플레이어는 이 값이 바뀌면 새로 만든다
+  const [visit, setVisit] = useState(0);
+  // 다른 화면으로 가서 숨어 있으면 true
+  const hidden = useRef(false);
+  // 지금 <video>를 가리키는 값. 플레이어가 늦게 오거나 새로 만들어지면 바뀌어, 영상을 다루는 effect들이 새 <video>에 맞춘다
+  const media = mediaReady ? visit : null;
+  // 지금 장이 된 뒤 실제로 튼 시간(초)과 마지막 재생 위치. 다시 그리지 않게 ref에 둔다
+  const watched = useRef({ sec: 0, at: 0 });
   const wantPlay = active && !held;
 
   // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
@@ -374,6 +392,20 @@ function Player({
     if (seekRatio.current != null) return;
     const total = totalSec();
     paint(total > 0 ? v.currentTime / total : 0, document.activeElement !== sliderRef.current);
+  }
+
+  /**
+   * 튼 시간을 더해 SEEN_AFTER_SEC가 되면 본 것으로 남긴다. 멈춰 둔 동안, 받는 동안, 화면이 숨은 동안(다른 탭, 앱을 내림)은 세지 않는다.
+   * 막대로 옮기거나 되풀이로 처음에 돌아가 위치가 크게 뛰면 그만큼은 더하지 않는다
+   */
+  function countWatched(v: HTMLVideoElement) {
+    const w = watched.current;
+    const step = v.currentTime - w.at;
+    w.at = v.currentTime;
+    if (!active || document.visibilityState !== "visible" || step <= 0 || step > 1) return;
+    const before = w.sec;
+    w.sec += step;
+    if (before < SEEN_AFTER_SEC && w.sec >= SEEN_AFTER_SEC) markVideoSeen(highlight);
   }
 
   /** 그 초로 옮긴다. 끝(duration)까지 가면 되풀이(loop)로 곧장 처음이 되므로 마지막 1초 앞까지만 간다 */
@@ -437,27 +469,48 @@ function Player({
     };
   }, [mediaReady, loadTry]);
 
-  // 플레이어 부품이 늦게 오면(mediaReady) 그때 다시 맞춘다
+  // Next는 다른 화면으로 가도 이 화면을 지우지 않고 숨겨 두었다가(display: none) 뒤로 가기로 돌아오면 다시 보인다.
+  // hls.js 플레이어는 숨을 때 스스로 없어지고 돌아와도 영상을 다시 붙이지 않아, 새로 만든다.
+  // 기기 내장 HLS는 영상이 그대로 남아 새로 만들지 않는다(새 <video>면 아이폰이 소리 켠 영상을 저절로 틀지 못하게 막는다)
+  useLayoutEffect(() => {
+    if (hidden.current && highlight.hlsUrl && hlsPlayback() !== "native") {
+      setVisit((n) => n + 1);
+      setFailed(false);
+    }
+    hidden.current = false;
+    return () => {
+      hidden.current = true;
+    };
+  }, [highlight.hlsUrl]);
+
+  // 플레이어가 늦게 오거나 새로 만들어지면(media) 그때 다시 맞춘다
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     if (wantPlay) tryPlay(video);
     else video.pause();
-  }, [wantPlay, mediaReady]);
+  }, [wantPlay, media]);
+
+  // 다른 화면으로 가면 멈춘다. 사파리는 숨긴 영상을 계속 튼다. 돌아오면 위 effect가 다시 돌아 튼다
+  useLayoutEffect(() => {
+    const video = ref.current;
+    return () => video?.pause();
+  }, [media]);
 
   // 다시 지금 장이 되면 처음부터 튼다. 벗어날 때 되감지 않는다: 넘기는 도중(새 장이 60% 보일 때) 아직 보이는 이전 영상이
   // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531)
   useEffect(() => {
     const video = ref.current;
+    watched.current = { sec: 0, at: 0 };
     if (active && video && video.currentTime > 0) video.currentTime = 0;
-  }, [active, mediaReady]);
+  }, [active, media]);
 
   // 지금 장이 첫 장면을 받으면 목록에 알린다. 그때부터 다음 장을 받기 시작해, 첫 영상과 다음 영상이 회선을 나눠 쓰지 않는다.
   // 미리 받아 둔 장이 지금 장이 되면 첫 장면이 이미 있어 바로 알린다. 받지 못한 장(failed)도 알려 다음 장이 기다리지만 않게 한다
   useEffect(() => {
     if (!active) return;
     if (failed || (ref.current?.readyState ?? 0) >= HAVE_CURRENT_DATA) onReady(key);
-  }, [active, failed, mediaReady, key, onReady]);
+  }, [active, failed, media, key, onReady]);
 
   // 아이폰·아이패드·맥 사파리(기기 내장 HLS)는 preload="auto"를 따르지 않아, 틀기 전에는 영상 길이만 받는다(이슈 #551, 시뮬레이터 iOS 18.7에서 확인).
   // 그래서 다음 장이 되면 직접 받기를 시작한다. 끝까지면 load()를 다시 부르고(틀지 않아도 끝까지 받는다),
@@ -486,7 +539,7 @@ function Player({
       .finally(() => {
         video.muted = mutedRef.current;
       });
-  }, [ahead, active, amount, mediaReady]);
+  }, [ahead, active, amount, media]);
 
   // 끄는 도중 플레이어가 사라지면(대표 사진으로 바뀜) 숨겨 둔 정보 칸을 되살린다
   useEffect(() => () => onSeekingChange(false), [onSeekingChange]);
@@ -519,7 +572,7 @@ function Player({
       tracks.removeEventListener("addtrack", apply);
       tracks.removeEventListener("change", apply);
     };
-  }, [captions, mediaReady]);
+  }, [captions, media]);
 
   // 진행 막대는 트는 동안 화면을 새로 그릴 때마다 옮긴다. timeupdate(초당 4번쯤)에만 옮기면 뚝뚝 끊겨 보였다(이슈 #531).
   // 그리지 않고 막대 모양만 바로 고친다(이슈 #518)
@@ -571,9 +624,13 @@ function Player({
     onError: () => setFailed(true),
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       if (active) onReady(key);
-      if (wantPlay) tryPlay(e.currentTarget);
+      // 받는 도중 다른 화면으로 갔으면 틀지 않는다(기기 내장 HLS는 숨어도 계속 받는다)
+      if (wantPlay && !hidden.current) tryPlay(e.currentTarget);
     },
-    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => paintFromVideo(e.currentTarget),
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      countWatched(e.currentTarget);
+      paintFromVideo(e.currentTarget);
+    },
   } as const;
 
   return (
@@ -583,7 +640,7 @@ function Player({
       {!highlight.hlsUrl ? (
         <video {...common} src={highlight.mp4Url ?? undefined} />
       ) : (
-        Hls && <Hls {...common} source={source} />
+        Hls && <Hls key={visit} {...common} source={source} />
       )}
       <button
         type="button"
