@@ -116,6 +116,48 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(page.getByRole("img", { name: "주자 없음", exact: true })).toBeVisible();
   });
 
+  test("타점을 올린 타석은 바뀐 점수를 강조하고, 투수가 점수를 내준 타석은 숫자만 바꾼다", async ({ page }) => {
+    // 동작 줄이기라 타석을 고르자마자 끝난 장면이 나온다(강조 class는 그대로 붙고 움직임만 없다)
+    const scores = page.locator("b.atbat-figure");
+    await open(page);
+    // 9회 적시타: 원정 4 → 5. 점수판의 숫자 둘이 원정 · 홈 점수다
+    await page.getByRole("button", { name: /9회\s*중전 안타/ }).click();
+    await expect(scores.nth(0)).toHaveText("5");
+    await expect(scores.nth(1)).toHaveText("4");
+    await expect(page.locator(".atbat-score-pop")).toHaveText("5");
+
+    // 같은 기록을 투수 경기로 바꾸면 그 타석은 실점이다
+    await page.route("**/players/1/games/823471*", async (route) => {
+      const detail = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...detail, role: "PITCHER" } });
+    });
+    await page.goto(GAME);
+    await page.getByRole("button", { name: "2차전" }).click();
+    await page.getByRole("group", { name: "상대 타자" }).getByRole("button", { name: /9회\s*중전 안타/ }).click();
+    await expect(scores.nth(0)).toHaveText("5");
+    await expect(scores.nth(1)).toHaveText("4");
+    await expect(page.locator(".atbat-score-pop")).toHaveCount(0);
+  });
+
+  test("비거리는 떠서 간 타구에만 나오고, 땅볼의 '2m'는 보이지 않는다", async ({ page }) => {
+    // 2회 안타는 발사각 -17도 땅볼이다. 기록의 비거리 2m는 홈 앞에서 처음 땅에 닿은 곳이라 날아간 거리가 아니다
+    await open(page);
+    await expect(page.getByText("타구 147km/h · 발사각 -17°", { exact: true })).toBeVisible();
+    // 9회 안타는 40m 날아가 떨어진 뒤 굴러갔다
+    await page.getByRole("button", { name: /9회\s*중전 안타/ }).click();
+    await expect(page.getByText("타구 134km/h · 발사각 10° · 40m", { exact: true })).toBeVisible();
+
+    // 공 기록이 없는 경기의 타석 목록도 같은 규칙이다
+    await page.route("**/players/1/games/823471*", async (route) => {
+      const detail = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...detail, plays: detail.plays.map((play: object) => ({ ...play, track: null })) } });
+    });
+    await page.goto(GAME);
+    await page.getByRole("button", { name: "2차전" }).click();
+    await expect(page.getByText("타구 147km/h · 발사각 -17°", { exact: true })).toBeVisible();
+    await expect(page.getByText("타구 134km/h · 발사각 10° · 40m", { exact: true })).toBeVisible();
+  });
+
   test("하이라이트를 누르면 무대 자리에서 영상이 뜨고, '공 보기'로 돌아온다", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: /결승 적시타/ }).click();
