@@ -70,6 +70,13 @@ function Lamps({ name, lit, of, color }: { name: string; lit: number; of: number
 }
 
 /** 주자: 1·2·3루 마름모 */
+/** 주자를 글자로: '주자 없음', '1루', '1·3루', '만루' */
+function basesText(on: boolean[]) {
+  const bases = on.flatMap((runner, j) => (runner ? [j + 1] : []));
+  if (bases.length === 0) return "주자 없음";
+  return bases.length === 3 ? "만루" : `${bases.join("·")}루`;
+}
+
 function Bases({ on }: { on: boolean[] }) {
   const names = on.flatMap((runner, j) => (runner ? [`${j + 1}루`] : []));
   const spots: [number, number][] = [
@@ -115,6 +122,9 @@ export default function AtBatReplay({
   const fieldRef = useRef<HTMLCanvasElement>(null);
   const fieldLayerRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const replayRef = useRef<HTMLButtonElement>(null);
+  /** '‹ 공 보기'로 영상에서 나왔는지. 그 버튼은 영상과 함께 사라지므로 포커스를 무대로 옮긴다 */
+  const cameBack = useRef(false);
   const control = useRef<Pick<Stage, "play" | "show" | "pause" | "resume"> | null>(null);
   const noticeId = useId();
 
@@ -131,7 +141,7 @@ export default function AtBatReplay({
     const fieldLayer = fieldLayerRef.current;
     if (!zone || !field || !fieldLayer) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const made = createStage({ zone, field, fieldLayer, atBat, bats, uniform, light, calm, onChange: setStage });
+    const made = createStage({ zone, field, fieldLayer, atBat, bats, uniform, light, celebrate: !pitcher && atBat.homeRun, calm, onChange: setStage });
     let started = false;
     const start = () => {
       if (started) return;
@@ -163,12 +173,20 @@ export default function AtBatReplay({
       made.destroy();
       control.current = null;
     };
-  }, [atBat, bats, uniform, light]);
+  }, [atBat, bats, uniform, light, pitcher]);
 
   // 영상이 무대를 덮는 동안은 멈췄다가, 돌아오면 멈춘 곳부터 잇는다
   useEffect(() => {
-    if (showingVideo) control.current?.pause();
-    else control.current?.resume();
+    if (showingVideo) {
+      cameBack.current = false;
+      control.current?.pause();
+      return;
+    }
+    control.current?.resume();
+    if (cameBack.current) {
+      cameBack.current = false;
+      replayRef.current?.focus({ preventScroll: true });
+    }
   }, [showingVideo]);
 
   // 고른 타석 칸이 가로 목록 가운데에 오게(투수 경기는 상대 타자가 스물을 넘는다)
@@ -219,6 +237,15 @@ export default function AtBatReplay({
   const awayName = (line.home ? line.opponentAbbr : line.teamAbbr) ?? "원정";
   const homeName = (line.home ? line.teamAbbr : line.opponentAbbr) ?? "홈";
   const panel = "bg-[rgba(10,14,22,.74)] text-white backdrop-blur-md";
+  // 점수판과 같은 내용(이닝 · 아웃 · 주자 · 점수)의 글자판. 큰 글씨에서만 무대 아래에 보인다
+  const bases = runnersOn(atBat, ended);
+  const situation = track
+    ? [
+        `${play.inning}회${play.top ? "초" : "말"}`,
+        outs >= 3 ? "이닝 끝" : `${outs === 0 ? "무사" : `${outs}사`} ${basesText(bases)}`,
+        `${awayName} ${ended ? track.awayScoreAfter : track.awayScoreBefore} : ${ended ? track.homeScoreAfter : track.homeScoreBefore} ${homeName}`,
+      ].join(" · ")
+    : null;
 
   return (
     <div>
@@ -233,7 +260,7 @@ export default function AtBatReplay({
               // 하나만 고르는 탭이라 aria-pressed(켬·끔) 대신 '지금 보는 타석'으로 알린다
               aria-current={on ? "true" : undefined}
               onClick={() => select(k)}
-              className={`min-h-[3.125rem] min-w-[3.25rem] flex-[1_0_auto] border-b-[3px] px-1.5 py-1 text-label whitespace-nowrap ${on ? "border-accent text-foreground" : "border-transparent text-muted"}`}
+              className={`min-h-[max(3.125rem,44px)] min-w-[3.25rem] flex-[1_0_auto] border-b-[3px] px-1.5 py-1 text-label whitespace-nowrap ${on ? "border-accent text-foreground" : "border-transparent text-muted"}`}
             >
               <span className="block text-caption font-medium">{`${each.play.inning}회`}</span>
               <span className={`bold-reserve ${on ? "font-extrabold" : ""}`} data-text={label}>
@@ -251,6 +278,7 @@ export default function AtBatReplay({
         </div>
         {!showingVideo && (
           <button
+            ref={replayRef}
             type="button"
             aria-label={`${title} 처음부터 다시 보기`}
             onClick={() => replay(0, true)}
@@ -277,7 +305,7 @@ export default function AtBatReplay({
             </div>
             <div className="atbat-label mt-[7px] mb-1.5 flex items-center justify-between gap-2 border-t border-white/15 pt-1.5">
               <span>{`${play.inning}회${play.top ? "초" : "말"}`}</span>
-              <Bases on={runnersOn(atBat, ended)} />
+              <Bases on={bases} />
             </div>
             <div role="img" aria-label={`볼 ${balls} 스트라이크 ${strikes} 아웃 ${outs}`} className="atbat-micro grid gap-1">
               <Lamps name="B" lit={balls} of={3} color="#2fd573" />
@@ -329,7 +357,7 @@ export default function AtBatReplay({
             {(["zone", "field"] as const).map((view) => {
               const on = stage.view === view;
               return (
-                <button key={view} type="button" aria-current={on ? "true" : undefined} onClick={() => showView(view)} className="flex h-11 items-center">
+                <button key={view} type="button" aria-current={on ? "true" : undefined} onClick={() => showView(view)} className="flex h-[44px] items-center">
                   <span
                     className={`atbat-label px-3 py-[7px] ${view === "zone" ? "rounded-l-2xl" : "rounded-r-2xl"} ${on ? "bg-white font-bold text-[#14181f]" : "bg-[rgba(10,14,22,.78)] font-semibold text-white"}`}
                   >
@@ -343,7 +371,15 @@ export default function AtBatReplay({
 
         {showingVideo && (
           <div className="absolute inset-0 z-10 flex flex-col bg-[#0b0f17]">
-            <button type="button" onClick={onLeaveVideo} className="flex h-11 shrink-0 items-center self-start px-1.5">
+            {/* 무대 높이가 px라 버튼 높이도 px로 묶는다(rem이면 큰 글씨에서 영상 아래 한 줄이 무대 밖으로 밀린다) */}
+            <button
+              type="button"
+              onClick={() => {
+                cameBack.current = true;
+                onLeaveVideo();
+              }}
+              className="flex h-[44px] shrink-0 items-center self-start px-1.5"
+            >
               <span className="atbat-label rounded-full bg-white/15 px-[11px] py-[7px] font-semibold text-white">‹ 공 보기</span>
             </button>
             {/* 영상(16:9)과 아래 한 줄이 무대 높이를 넘지 않게 폭을 묶는다 */}
@@ -361,6 +397,12 @@ export default function AtBatReplay({
             {play.opponentName && <span className="text-meta text-muted">{`vs ${play.opponentName}`}</span>}
           </p>
           {batted && <p className="mt-0.5 text-meta text-muted tabular-nums">{batted}</p>}
+          {situation && (
+            // 무대 위 점수판은 px에 묶여 커지지 않는다. 큰 글씨에서는 같은 내용을 여기에 글자 크기 설정대로 보인다(낭독기는 점수판을 읽는다)
+            <div aria-hidden className="atbat-large-text">
+              <p className="pt-0.5 text-meta text-muted tabular-nums">{situation}</p>
+            </div>
+          )}
           {/* 영상을 못 받았을 때(없음·오류): 누른 버튼 옆에서 알린다. 흐린 기록 줄과 구분되게 본문색 */}
           {clipNotice && (
             <p id={noticeId} className="mt-1 text-meta text-pretty text-foreground">
@@ -395,7 +437,7 @@ export default function AtBatReplay({
                   aria-current={on ? "true" : undefined}
                   aria-label={waiting ? `${j + 1}구` : undefined}
                   onClick={() => replay(j, false)}
-                  className={`flex min-h-[2.875rem] w-full items-center gap-x-2.5 rounded-none px-4 py-2 text-left focus-visible:-outline-offset-2 ${on ? "bg-accent-soft/60" : ""}`}
+                  className={`flex min-h-[max(2.875rem,44px)] w-full items-center gap-x-2.5 rounded-none px-4 py-2 text-left focus-visible:-outline-offset-2 ${on ? "bg-accent-soft/60" : ""}`}
                 >
                   <Dot number={j + 1} kind={pitch.kind} waiting={waiting} />
                   <span className={`flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 ${waiting ? "invisible" : ""}`}>

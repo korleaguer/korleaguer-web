@@ -93,6 +93,8 @@ type Options = {
   bats: "L" | "R";
   uniform: string;
   light: Light;
+  /** 홈런을 축하 연출(금색 타구 길 · 큰 착지 고리 · 관중석 불빛)로 그릴지. 투수가 맞은 홈런은 꾸미지 않는다(UX-DIRECTION §3 분위기) */
+  celebrate: boolean;
   /** 동작 줄이기: 움직임 없이 결과 장면만 그린다 */
   calm: boolean;
   onChange: (state: StageState) => void;
@@ -305,8 +307,6 @@ export function createStage(o: Options): Stage {
   const launch = atBat.play.launchAngle;
   const distance = launch != null && launch > 0 ? atBat.play.distanceM : null;
   const runners = atBat.track ? [atBat.track.onFirst, atBat.track.onSecond, atBat.track.onThird] : [false, false, false];
-  const zoneBg = image(parkUrl("zone", o.light));
-  const fieldBg = image(parkUrl("field", o.light));
   const clock = () => performance.now() / 1000;
 
   let ratio = 1;
@@ -391,6 +391,8 @@ export function createStage(o: Options): Stage {
     x.setTransform(ratio, 0, 0, ratio, 0, 0);
     x.clearRect(0, 0, b.width, STAGE_HEIGHT);
     mirrored(x, b, () => {
+      // 그릴 때마다 찾는다. 만들 때 잡아 두면, 못 받았던 배경을 preload가 다시 받아도 옛 그림만 보게 된다
+      const zoneBg = image(parkUrl("zone", o.light));
       if (loaded(zoneBg))
         x.drawImage(zoneBg, b.cx - ZONE_ART.x * b.scale, b.hy - ZONE_ART.y * b.scale, ZONE_ART.width * b.scale, ZONE_ART.height * b.scale);
     });
@@ -465,6 +467,7 @@ export function createStage(o: Options): Stage {
     const project = fieldProject(b);
     x.setTransform(ratio, 0, 0, ratio, 0, 0);
     x.clearRect(0, 0, b.width, STAGE_HEIGHT);
+    const fieldBg = image(parkUrl("field", o.light));
     if (loaded(fieldBg))
       x.drawImage(fieldBg, b.cx - FIELD_ART.x * b.scale, b.hy - FIELD_ART.y * b.scale, FIELD_ART.width * b.scale, FIELD_ART.height * b.scale);
     shade(x, b.width);
@@ -493,7 +496,7 @@ export function createStage(o: Options): Stage {
     if (!hit || s.hit <= 0) return;
 
     const u = clamp(s.hit);
-    const color = atBat.homeRun ? "#ffd23f" : lastKind === "reach" ? "#6db3ff" : "#ff8377";
+    const color = o.celebrate ? "#ffd23f" : lastKind === "reach" ? "#6db3ff" : "#ff8377";
     const points: Point[] = [];
     const ground: Point[] = [];
     for (let n = 0; n <= 48; n++) {
@@ -535,7 +538,7 @@ export function createStage(o: Options): Stage {
         x.strokeStyle = rgba(color, 1 - z);
         x.lineWidth = 2;
         x.beginPath();
-        x.arc(head[0], head[1], mix(8, atBat.homeRun ? 46 : 30, z), 0, 7);
+        x.arc(head[0], head[1], mix(8, o.celebrate ? 46 : 30, z), 0, 7);
         x.stroke();
       }
       x.fillStyle = "#fff";
@@ -566,8 +569,8 @@ export function createStage(o: Options): Stage {
         x.globalAlpha = 1;
       }
     }
-    // 홈런이면 관중석에서 카메라 불빛이 터진다
-    if (atBat.homeRun && s.hit > 0.7 && !o.calm) {
+    // 타자의 홈런이면 관중석에서 카메라 불빛이 터진다
+    if (o.celebrate && s.hit > 0.7 && !o.calm) {
       const random = seeded(Math.floor(s.now * 11) * 7 + 3);
       for (let j = 0; j < 12; j++) {
         const angle = (random() - 0.5) * 1.5;

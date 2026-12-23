@@ -17,6 +17,30 @@ async function open(page: Page) {
   await expect(page.getByRole("group", { name: "타석" })).toBeVisible();
 }
 
+/** 앱(korleaguer-app)이 문서를 그리기 전에 기기 글자 배율을 넣는 것과 같다(layout.spec.ts) */
+async function appFontScale(page: Page, scale: number) {
+  await page.addInitScript((value) => {
+    const mark = () => {
+      const root = document.documentElement;
+      if (!root) return false;
+      root.setAttribute("data-app", "android");
+      root.style.setProperty("--app-font-scale", String(value));
+      return true;
+    };
+    if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
+  }, scale);
+}
+
+/** 투구 화면 왼쪽 가운데 한 점의 불투명도(0~255). 구장 그림이 그려지면 255다(그림이 없으면 어둡게 덮는 층만 있어 그보다 낮다) */
+async function zoneBackdropAlpha(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[role="img"]');
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return -1;
+    return context.getImageData(Math.round(canvas.width * 0.08), Math.round(canvas.height * 0.5), 1, 1).data[3];
+  });
+}
+
 const tabs = (page: Page) => page.getByRole("group", { name: "타석" }).getByRole("button");
 const pitches = (page: Page) => page.getByRole("list", { name: "들어온 공" }).getByRole("button");
 
@@ -98,7 +122,22 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(page.getByRole("figure", { name: "결승 적시타 영상" })).toBeFocused();
     await page.getByRole("button", { name: "‹ 공 보기" }).click();
     await expect(page.getByRole("figure", { name: "결승 적시타 영상" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "2회 우전 안타 처음부터 다시 보기" })).toBeVisible();
+    // 누른 버튼이 영상과 함께 사라지므로 포커스가 무대로 간다(키보드·낭독기가 자리를 잃지 않게)
+    await expect(page.getByRole("button", { name: "2회 우전 안타 처음부터 다시 보기" })).toBeFocused();
+  });
+
+  test("처음에 못 받은 구장 그림은 타석을 바꾸면 다시 받아 바로 그린다", async ({ page }) => {
+    let failedOnce = false;
+    await page.route("**/atbat/v1/bg-*.jpg", (route) => {
+      if (failedOnce) return route.fallback();
+      failedOnce = true;
+      return route.abort();
+    });
+    await open(page);
+    await expect.poll(() => failedOnce).toBe(true);
+    await expect.poll(() => zoneBackdropAlpha(page)).toBeLessThan(255);
+    await page.getByRole("button", { name: /7회\s*우익수 직선타/ }).click();
+    await expect.poll(() => zoneBackdropAlpha(page)).toBe(255);
   });
 
   test("영상이 없는 타석은 버튼 옆에서 알린다", async ({ page }) => {
@@ -110,23 +149,30 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
   test("휴대폰 폭에서 가로로 넘치지 않는다", async ({ page }) => {
     await open(page);
     expect(await overflowing(page)).toEqual([]);
+    // 보통 글자 크기에서는 점수판이 읽히므로 같은 내용을 무대 아래에 다시 쓰지 않는다
+    await expect(page.locator(".atbat-large-text")).toBeHidden();
   });
 
-  test("앱 큰 글씨(2배)에서 가로로 넘치지 않는다", async ({ page }) => {
-    // 앱(korleaguer-app)이 문서를 그리기 전에 넣는 것과 같다(layout.spec.ts)
-    await page.addInitScript(() => {
-      const mark = () => {
-        const root = document.documentElement;
-        if (!root) return false;
-        root.setAttribute("data-app", "android");
-        root.style.setProperty("--app-font-scale", "2");
-        return true;
-      };
-      if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
-    });
+  test("앱 큰 글씨(2배)에서 가로로 넘치지 않고, 점수판 내용이 무대 아래에 글자로도 나온다", async ({ page }) => {
+    await appFontScale(page, 2);
     await open(page);
     await expect(page.locator("html")).toHaveCSS("font-size", "32px");
     expect(await overflowing(page)).toEqual([]);
+    // 무대 위 점수판은 px에 묶여 커지지 않는다. 이닝 · 아웃 · 주자 · 점수를 글자 크기 설정대로 한 번 더 보인다
+    await expect(page.locator(".atbat-large-text")).toBeVisible();
+    await expect(page.locator(".atbat-large-text")).toHaveText(/^2회[초말] · (무사|[12]사) 1·3루 · \S+ \d+ : \d+ \S+$/);
+    // 무대 안 버튼은 무대 높이(px)에 맞춰 글자 배율과 상관없이 44px다
+    await page.getByRole("button", { name: /결승 적시타/ }).click();
+    expect((await page.getByRole("button", { name: "‹ 공 보기" }).boundingBox())?.height).toBe(44);
+  });
+
+  test("앱 작은 글씨(0.85배)에서도 타석 탭과 공 줄이 44px보다 낮아지지 않는다", async ({ page }) => {
+    await appFontScale(page, 0.85);
+    await open(page);
+    await expect(page.locator("html")).toHaveCSS("font-size", "13.6px");
+    for (const button of [...(await tabs(page).all()), ...(await pitches(page).all())]) {
+      expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
   });
 });
 
