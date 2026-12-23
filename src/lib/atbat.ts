@@ -139,6 +139,12 @@ const FEET_PER_METER = 3.281;
 const GROUNDER_WITHIN = 40;
 /** 홈런이 아닌 타구를 그림 속 담장 앞에 두는 여유(피트) */
 const FENCE_MARGIN = 6;
+/**
+ * 안타가 아닌데 발사각이 이보다 높으면(도) 뜬 채 잡힌 타구로 본다. 잡은 자리는 구장 그림 좌표에서 어림한 값이라
+ * 뜬공도 비거리보다 8~34% 길게 찍힐 때가 있다. 서버 기록 768타석에서 그렇게 어긋난 뜬공은 모두 52도 이상,
+ * 떨어진 뒤 굴러가 잡힌 땅볼은 모두 24도 이하였다(2026-12-24)
+ */
+const CAUGHT_ABOVE_DEG = 25;
 
 /**
  * 날아간 거리로 보일 비거리(m). 땅볼의 비거리는 홈 앞에서 처음 땅에 닿은 곳까지라 '2m' 같은 값이고,
@@ -162,6 +168,7 @@ export type HitPath = {
  * 비거리(distanceM)는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다. 그래서 뜬 타구는 같은 방향의 비거리 지점에 먼저 떨어뜨리고
  * 거기서 잡은 자리까지 굴린다(둘을 같은 자리로 그리면 40m 날아가 73m에서 잡힌 안타가 73m 날아간 것이 된다).
  * 잡은 자리·비거리·발사각은 기록이고 사이의 곡선은 어림이다. 땅볼은 튀며 굴러가고 홈런은 담장 밖까지 간다.
+ * 안타가 아닌 높이 뜬 공은 뜬 채 잡힌 것이라, 잡은 자리가 비거리보다 길게 찍혀도 떨어뜨려 굴리지 않는다.
  * 구장 그림은 보통 구장 하나라, 홈런이 아닌 타구는 실제 담장이 더 깊은 곳에서 잡혔어도 그림 담장 안에 둔다
  */
 export function hitPath(atBat: ReplayAtBat): HitPath | null {
@@ -176,11 +183,12 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
   const carried = atBat.play.distanceM != null ? atBat.play.distanceM * FEET_PER_METER : null;
   // 비거리를 모르는 기록(옛 응답)은 발사각 8도 아래를 땅볼로 본다
   const grounder = !atBat.homeRun && (carried != null ? carried < GROUNDER_WITHIN : launch <= 0.14);
+  const caught = !atBat.reached && (atBat.play.launchAngle ?? 0) >= CAUGHT_ABOVE_DEG;
   /** 처음 땅에 닿은(또는 뜬 채 잡힌) 자리까지 거리 */
   let land = reach;
   if (grounder) land = Math.min(reach, Math.max(6, Math.min(reach * 0.6, carried ?? from[1] / Math.max(0.1, Math.tan(-launch)))));
   // 잡은 자리와 비거리가 거의 같으면(7% 안) 뜬 채 잡혔거나 떨어진 자리에서 잡은 것이다
-  else if (!atBat.homeRun && carried != null && carried < reach * 0.93) land = carried;
+  else if (!atBat.homeRun && !caught && carried != null && carried < reach * 0.93) land = carried;
   const rolls = land < reach;
   const lift = Math.tan(launch) * (launch < 0.7 ? 1.95 : 1.45);
   // 굴러가는 공은 갈수록 느려지고, 떠서 끝까지 간 공은 거의 같은 빠르기로 간다
