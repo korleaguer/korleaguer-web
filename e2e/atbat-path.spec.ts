@@ -5,15 +5,15 @@ import { carryOf, fenceAt, hitPath, type ReplayAtBat } from "../src/lib/atbat";
 // MLB의 타구 자리는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고, 비거리는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다.
 // 둘을 같은 자리로 그리면 40m 날아가 73m 지점에서 잡힌 안타가 73m 날아간 것처럼 보인다(이슈 #650 2차 리뷰)
 
-type Ball = { x: number; y: number; launchAngle: number | null; distanceM: number | null; homeRun?: boolean };
+type Ball = { x: number; y: number; launchAngle: number | null; distanceM: number | null; homeRun?: boolean; out?: boolean };
 
 function atBat(ball: Ball): ReplayAtBat {
   return {
-    play: { launchAngle: ball.launchAngle, distanceM: ball.distanceM, eventType: ball.homeRun ? "home_run" : "single" },
+    play: { launchAngle: ball.launchAngle, distanceM: ball.distanceM, eventType: ball.homeRun ? "home_run" : ball.out ? "field_out" : "single" },
     track: { hitSpot: { x: ball.x, y: ball.y } },
     pitches: [],
     ended: true,
-    reached: true,
+    reached: !ball.out,
     homeRun: ball.homeRun ?? false,
     hasHitPath: true,
   } as unknown as ReplayAtBat;
@@ -53,6 +53,24 @@ test("뜬 채 잡힌 타구는 잡힌 자리가 곧 떨어진 자리다", () => 
   expect(path!.landing!.u).toBe(1);
   expect(reach(path!.landing!.spot)).toBeCloseTo(Math.hypot(130.3, 245), 1);
   expect(reach(path!.at(1))).toBeCloseTo(Math.hypot(130.3, 245), 1);
+});
+
+test("안타가 아닌 높이 뜬 공은 잡은 자리가 비거리보다 길게 찍혀도 떨어져 굴러간 것으로 그리지 않는다", () => {
+  // 잡은 자리는 구장 그림 좌표에서 어림한 값이라 뜬공도 비거리와 어긋난다.
+  // 발사각 67도, 비거리 45m(148피트), 3루수가 171피트에서 잡은 뜬공(서버 기록에서 본 타구)
+  const popUp = hitPath(atBat({ x: -120, y: 122, launchAngle: 67, distanceM: 45, out: true }));
+  expect(popUp!.landing!.u).toBe(1);
+  expect(reach(popUp!.landing!.spot)).toBeCloseTo(Math.hypot(120, 122), 1);
+  // 끝까지 떠서 간다: 길의 4분의 3 지점에서도 공이 높이 떠 있다
+  expect(popUp!.at(0.75)[1]).toBeGreaterThan(20);
+  // 같은 자리 · 같은 비거리의 안타는 떨어진 뒤 굴러가 잡힌 것이다
+  const hit = hitPath(atBat({ x: -120, y: 122, launchAngle: 67, distanceM: 45 }));
+  expect(hit!.landing!.u).toBeLessThan(1);
+  expect(reach(hit!.landing!.spot)).toBeCloseTo(45 * 3.281, 0);
+  // 낮게 떠서 한 번 튄 뒤 잡힌 땅볼 아웃(발사각 5도, 비거리 36m, 181피트에서 잡힘)은 그대로 떨어져 굴러간다
+  const hopper = hitPath(atBat({ x: 40, y: 176.5, launchAngle: 5, distanceM: 36, out: true }));
+  expect(hopper!.landing!.u).toBeLessThan(1);
+  expect(reach(hopper!.landing!.spot)).toBeCloseTo(36 * 3.281, 0);
 });
 
 test("땅볼은 떨어진 자리가 따로 없고 야수가 잡은 자리까지 굴러간다", () => {
