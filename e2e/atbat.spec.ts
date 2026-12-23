@@ -119,3 +119,11 @@ test("공이 차례로 들어오고, 아직 안 던진 공은 가려 둔다", as
   await expect(page.getByRole("group", { name: "보는 화면" })).toBeVisible({ timeout: 30_000 });
   await expect(pitches(page).nth(3)).toContainText("타격");
 });
+
+test("마지막 공만 다시 보면 결과 글자가 잠깐 떴다가 사라진다", async ({ page }) => {
+  await open(page);
+  await pitches(page).nth(3).click();
+  const call = page.locator("div[aria-hidden]").filter({ has: page.locator(".atbat-call") });
+  await expect(call).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  await expect(call).toHaveCSS("opacity", "0", { timeout: 10_000 });
+});

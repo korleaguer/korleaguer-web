@@ -41,6 +41,32 @@ const HITS = new Set(["single", "double", "triple", "home_run"]);
 const WALKS = new Set(["walk", "intent_walk", "hit_by_pitch"]);
 const STRIKEOUTS = new Set(["strikeout", "strikeout_double_play", "strikeout_triple_play"]);
 
+/** 손을 떠날 때 홈플레이트까지 거리: 투수판(60.5피트)에서 내디딘 만큼 뺀다. 내디딘 거리를 모르면 평균 6피트 */
+const RELEASE_FROM = 60.5;
+const DEFAULT_EXTENSION = 6;
+/** 홈플레이트 앞 끝(17인치) */
+const PLATE_FRONT = 17 / 12;
+
+/** 손을 떠나는 때와 홈플레이트 앞 끝에 닿는 때(초). 앞으로 간 거리 y(t) = y0 + vy0·t + ay·t²/2 를 t로 푼다 */
+function flightTimes(f: PitchFlight): [number, number] {
+  const timeAt = (y: number) =>
+    // 가속도가 0에 가까우면 나눌 수 없어 같은 빠르기로 온다고 본다
+    Math.abs(f.ay) < 1e-6 ? (y - f.y0) / f.vy0 : (-f.vy0 - Math.sqrt(Math.max(0, f.vy0 ** 2 - 2 * f.ay * (f.y0 - y)))) / f.ay;
+  return [timeAt(RELEASE_FROM - (f.extension ?? DEFAULT_EXTENSION)), timeAt(PLATE_FRONT)];
+}
+
+/**
+ * 그릴 수 있는 궤적만 남긴다. 값이 이상해(공이 홈 쪽으로 가지 않음, 숫자가 아님) 시간을 풀 수 없으면 궤적 없는 공으로 다룬다.
+ * 그러지 않으면 자리가 NaN이 되어 그리다가 멈추고, 그 타석의 공 목록이 가려진 채 남는다
+ */
+function usableFlight(f: PitchFlight | null): PitchFlight | null {
+  if (!f) return null;
+  const values = [f.x0, f.y0, f.z0, f.vx0, f.vy0, f.vz0, f.ax, f.ay, f.az, f.plateTime, f.zoneTop, f.zoneBottom];
+  if (!values.every(Number.isFinite) || f.vy0 >= 0 || f.plateTime <= 0) return null;
+  const [start, end] = flightTimes(f);
+  return Number.isFinite(start) && Number.isFinite(end) && end > start ? f : null;
+}
+
 function toPitch(pitch: TrackPitch, last: boolean, ended: boolean, reached: boolean, out: boolean): ReplayPitch {
   const final = last && ended;
   return {
@@ -53,7 +79,7 @@ function toPitch(pitch: TrackPitch, last: boolean, ended: boolean, reached: bool
     balls: pitch.balls,
     strikes: pitch.strikes,
     swing: pitch.call === "SWINGING_STRIKE" ? "miss" : pitch.call === "IN_PLAY" || pitch.call === "FOUL" ? "hit" : null,
-    flight: pitch.flight,
+    flight: usableFlight(pitch.flight),
   };
 }
 
@@ -62,7 +88,7 @@ function toPitch(pitch: TrackPitch, last: boolean, ended: boolean, reached: bool
  * 그때 창은 글자 타석 목록을 그대로 보인다
  */
 export function replayAtBats(plays: GamePlay[]): ReplayAtBat[] | null {
-  if (!plays.some((play) => play.track?.pitches.some((pitch) => pitch.flight))) return null;
+  if (!plays.some((play) => play.track?.pitches.some((pitch) => usableFlight(pitch.flight)))) return null;
   return plays.map((play) => {
     const track = play.track ?? null;
     const lastCall = track?.pitches.at(-1)?.call;
@@ -85,21 +111,13 @@ export function replayAtBats(plays: GamePlay[]): ReplayAtBat[] | null {
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** 손을 떠날 때 홈플레이트까지 거리: 투수판(60.5피트)에서 내디딘 만큼 뺀다. 내디딘 거리를 모르면 평균 6피트 */
-const RELEASE_FROM = 60.5;
-const DEFAULT_EXTENSION = 6;
-/** 홈플레이트 앞 끝(17인치) */
-const PLATE_FRONT = 17 / 12;
-
 const paths = new WeakMap<PitchFlight, (u: number) => Vec3>();
 
 /** 공이 손을 떠나(u = 0) 홈플레이트 앞 끝에 닿을 때(u = 1)까지의 자리. 처음 위치·속도·가속도로 계산한다 */
 export function pitchPath(f: PitchFlight): (u: number) => Vec3 {
   const known = paths.get(f);
   if (known) return known;
-  const timeAt = (y: number) => (-f.vy0 - Math.sqrt(Math.max(0, f.vy0 ** 2 - 2 * f.ay * (f.y0 - y)))) / f.ay;
-  const start = timeAt(RELEASE_FROM - (f.extension ?? DEFAULT_EXTENSION));
-  const end = timeAt(PLATE_FRONT);
+  const [start, end] = flightTimes(f);
   const path = (u: number): Vec3 => {
     const t = mix(start, end, u);
     return [f.x0 + f.vx0 * t + (f.ax * t * t) / 2, f.z0 + f.vz0 * t + (f.az * t * t) / 2, f.y0 + f.vy0 * t + (f.ay * t * t) / 2];

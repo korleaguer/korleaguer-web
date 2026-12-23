@@ -154,10 +154,16 @@ function image(src: string): HTMLImageElement {
 }
 const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 
-/** 그림들을 미리 받는다. 한 장 받을 때마다 onEach를 부르고, 모두 끝나면(못 받은 것은 건너뛴다) 끝난다 */
+/**
+ * 그림들을 미리 받는다. 한 장 받을 때마다 onEach를 부르고, 모두 끝나면(못 받은 것은 건너뛴다) 끝난다.
+ * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 그리는 쪽(image)은 받아 둔 것만 보므로, 계속 못 받는
+ * 동안에도 프레임마다 다시 요청하지 않는다
+ */
 export function preload(urls: string[], onEach: () => void): Promise<void> {
   return Promise.all(
     urls.map((url) => {
+      const before = images.get(url);
+      if (before?.complete && before.naturalWidth === 0) images.delete(url);
       const img = image(url);
       return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
     }),
@@ -647,7 +653,8 @@ export function createStage(o: Options): Stage {
       t0 = now;
       said = -1;
       emit({ pitch: i, arrived: false, call: false });
-    } else if (after > (chain && last ? finish + 1.1 : 1.3)) {
+      // 공 하나만 다시 볼 때 마지막 공이면 결과 글자가 꺼진 뒤(1.7초)에 멈춘다. 먼저 멈추면 글자가 켜진 채 남는다
+    } else if (after > (chain && last ? finish + 1.1 : last ? 1.8 : 1.3)) {
       running = false;
       emit({ stopped: true });
       return;
