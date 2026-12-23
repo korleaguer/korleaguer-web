@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { GameLine, GamePlay } from "@/lib/api";
-import { batterOf, batterUrls, lightOf, parkUrl, type PitchKind, type ReplayAtBat } from "@/lib/atbat";
+import { batterOf, batterUrls, lightOf, parkUrl, runnersOn, type PitchKind, type ReplayAtBat } from "@/lib/atbat";
 import LoadingDots from "@/components/LoadingDots";
 import { INITIAL_STAGE, KIND_COLOR, KIND_INK, STAGE_HEIGHT, createStage, preload, type Stage, type StageState, type StageView } from "./atBatStage";
 
@@ -196,7 +196,7 @@ export default function AtBatReplay({
 
   const lastPitch = pitches.length - 1;
   const current = stage.pitch >= 0 && stage.pitch <= lastPitch ? pitches[stage.pitch] : null;
-  /** 타석이 끝났는지(마지막 공이 닿았다). 그때부터 점수·아웃은 타석 뒤 값이다 */
+  /** 타석이 끝났는지(마지막 공이 닿았다). 그때부터 점수·아웃·주자는 타석 뒤 값이다 */
   const ended = stage.arrived && stage.pitch >= lastPitch;
   // 볼카운트: 닿은 공까지. 날아오는 중이면 그 앞 공까지
   const counted = stage.arrived ? current : stage.pitch > 0 && stage.pitch <= lastPitch ? pitches[stage.pitch - 1] : null;
@@ -277,7 +277,7 @@ export default function AtBatReplay({
             </div>
             <div className="atbat-label mt-[7px] mb-1.5 flex items-center justify-between gap-2 border-t border-white/15 pt-1.5">
               <span>{`${play.inning}회${play.top ? "초" : "말"}`}</span>
-              <Bases on={[track.onFirst, track.onSecond, track.onThird]} />
+              <Bases on={runnersOn(atBat, ended)} />
             </div>
             <div role="img" aria-label={`볼 ${balls} 스트라이크 ${strikes} 아웃 ${outs}`} className="atbat-micro grid gap-1">
               <Lamps name="B" lit={balls} of={3} color="#2fd573" />

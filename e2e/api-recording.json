@@ -10774,6 +10774,11 @@
       "homeScoreBefore": 2,
       "awayScoreAfter": 0,
       "homeScoreAfter": 2,
+      "runnersAfter": {
+       "first": true,
+       "second": false,
+       "third": true
+      },
       "hitSpot": {
        "x": 144.7,
        "y": 217.0
@@ -10902,6 +10907,11 @@
       "homeScoreBefore": 2,
       "awayScoreAfter": 0,
       "homeScoreAfter": 2,
+      "runnersAfter": {
+       "first": false,
+       "second": false,
+       "third": false
+      },
       "hitSpot": {
        "x": -48.0,
        "y": 116.9
@@ -11007,6 +11017,11 @@
       "homeScoreBefore": 4,
       "awayScoreAfter": 2,
       "homeScoreAfter": 4,
+      "runnersAfter": {
+       "first": true,
+       "second": false,
+       "third": false
+      },
       "hitSpot": null,
       "pitches": [
        {
@@ -11155,6 +11170,11 @@
       "homeScoreBefore": 4,
       "awayScoreAfter": 4,
       "homeScoreAfter": 4,
+      "runnersAfter": {
+       "first": false,
+       "second": false,
+       "third": false
+      },
       "hitSpot": {
        "x": 128.9,
        "y": 245.8
@@ -11329,6 +11349,11 @@
       "homeScoreBefore": 4,
       "awayScoreAfter": 5,
       "homeScoreAfter": 4,
+      "runnersAfter": {
+       "first": true,
+       "second": true,
+       "third": false
+      },
       "hitSpot": {
        "x": -2.3,
        "y": 240.1

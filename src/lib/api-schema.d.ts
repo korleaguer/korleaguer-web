@@ -1558,6 +1558,7 @@ export interface components {
             awayScoreAfter: number;
             /** Format: int32 */
             homeScoreAfter: number;
+            runnersAfter: components["schemas"]["PlayTrackRunners"] | null;
             hitSpot: components["schemas"]["PlayTrackHitSpot"] | null;
             pitches: components["schemas"]["PlayTrackPitch"][];
         };
@@ -1607,6 +1608,11 @@ export interface components {
             /** Format: int32 */
             strikes: number;
             flight: components["schemas"]["PlayTrackFlight"] | null;
+        };
+        PlayTrackRunners: {
+            first: boolean;
+            second: boolean;
+            third: boolean;
         };
         PlayerPageResponse: {
             /** @enum {string} */

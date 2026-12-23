@@ -193,6 +193,21 @@ export function lightOf(startTimeKst: string): Light {
  * 지금 메이저 팀 유니폼 그림이 있는 우리 타자(이름 → 팀·그림 묶음·서는 쪽). 그 팀 경기가 아니면(지난 팀·마이너) 이름 없는 그림을 쓴다.
  * 우타자 그림은 좌타자 그림을 좌우로 뒤집어 쓰므로 등 글씨를 미리 뒤집어 만들었다. 그래서 묶음마다 서는 쪽이 정해져 있다
  */
+/**
+ * 점수판에 켤 주자(1·2·3루). 타석이 끝나기 전(ended = false)에는 시작할 때 주자, 끝난 뒤에는 타석 뒤 주자다.
+ * 타석 뒤 주자를 모르는 기록(그 값이 생기기 전에 받은 경기, 옛 서버)은 홈런·이닝 끝이면 비우고 그 밖에는 시작할 때 그대로 둔다
+ */
+export function runnersOn(atBat: ReplayAtBat, ended: boolean): [boolean, boolean, boolean] {
+  const track = atBat.track;
+  if (!track) return [false, false, false];
+  if (ended) {
+    const after = track.runnersAfter;
+    if (after) return [after.first, after.second, after.third];
+    if (atBat.homeRun || track.outsAfter >= 3) return [false, false, false];
+  }
+  return [track.onFirst, track.onSecond, track.onThird];
+}
+
 const UNIFORMS = new Map<string, { team: string; set: string; bats: "L" | "R" }>([
   ["이정후", { team: "SF", set: "sf51", bats: "L" }],
   ["송성문", { team: "SD", set: "sd24", bats: "L" }],

@@ -46,9 +46,9 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(tabs(page)).toHaveCount(5);
     await expect(tabs(page).first()).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("img", { name: "2회 우전 안타 투구 그림" })).toBeVisible();
-    // 타석이 끝난 장면: 1볼 2스트라이크에서 쳤고, 아웃은 그대로 1
+    // 타석이 끝난 장면: 1볼 2스트라이크에서 쳤고, 아웃은 그대로 1. 1루 주자가 3루로 가 1·3루가 됐다
     await expect(page.getByRole("img", { name: "볼 1 스트라이크 2 아웃 1" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "주자 1루" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "주자 1루 3루", exact: true })).toBeVisible();
     await expect(pitches(page)).toHaveCount(4);
     await expect(pitches(page).nth(0)).toContainText("스트라이크");
     await expect(pitches(page).nth(0)).toContainText("151");
@@ -63,6 +63,7 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(page.getByRole("img", { name: "6회 볼넷 투구 그림" })).toBeVisible();
     await expect(pitches(page)).toHaveCount(5);
     await expect(page.getByRole("img", { name: "볼 3 스트라이크 1 아웃 0" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "주자 1루", exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: "보는 화면" })).toHaveCount(0);
   });
 
@@ -71,6 +72,24 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await pitches(page).nth(1).click();
     await expect(pitches(page).nth(1)).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("img", { name: "볼 0 스트라이크 2 아웃 1" })).toBeVisible();
+    // 타석이 끝나기 전이라 주자는 시작할 때 그대로(1루)다
+    await expect(page.getByRole("img", { name: "주자 1루", exact: true })).toBeVisible();
+  });
+
+  test("타석 뒤 주자를 모르는 기록은 이닝이 끝났을 때만 주자를 비운다", async ({ page }) => {
+    // 타석 뒤 주자가 생기기 전에 받은 경기처럼 그 값을 뺀다. 7회 타석은 주자 1루에서 시작한 것으로 바꾼다
+    await page.route("**/players/1/games/823471*", async (route) => {
+      const detail = await (await route.fetch()).json();
+      for (const play of detail.plays) delete play.track.runnersAfter;
+      detail.plays[3].track.onFirst = true;
+      await route.fulfill({ json: detail });
+    });
+    await open(page);
+    // 2회 안타: 타석 뒤를 몰라 시작할 때 주자(1루)를 그대로 둔다
+    await expect(page.getByRole("img", { name: "주자 1루", exact: true })).toBeVisible();
+    // 7회 직선타로 3아웃: 이닝이 끝나 주자가 없다
+    await page.getByRole("button", { name: /7회\s*우익수 직선타/ }).click();
+    await expect(page.getByRole("img", { name: "주자 없음", exact: true })).toBeVisible();
   });
 
   test("하이라이트를 누르면 무대 자리에서 영상이 뜨고, '공 보기'로 돌아온다", async ({ page }) => {
