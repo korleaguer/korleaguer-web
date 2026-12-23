@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { getVideos, type VideoItem } from "@/lib/api";
 import { formatDate, formatSummary } from "@/lib/format";
 import { shareMeta, SITE_NAME } from "@/lib/share";
 import { videoShareId } from "@/lib/videoHosts";
+import { parseVideosSeen, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import PageSuspense from "@/components/PageSuspense";
 import StateNotice, { stateActionClass } from "@/components/StateNotice";
@@ -16,19 +18,20 @@ const DESCRIPTION = "해외파 한국 선수 MLB 하이라이트를 세로 화�
 
 /**
  * 공유 미리보기. ?v=영상 번호(공유 단추가 만든 주소, 이슈 #626)면 그 영상의 사진·선수·장면 제목을 카드로 붙인다.
- * 그 영상이 목록에 없으면(시즌이 바뀌어 빠짐, 잘못된 번호) 영상 메뉴 카드다
+ * 그 영상이 목록에 없으면(영상이 내려감, 잘못된 번호) 영상 메뉴 카드다
  */
 export async function generateMetadata({ searchParams }: PageProps<"/videos">): Promise<Metadata> {
   const v = (await searchParams).v;
   const result = typeof v === "string" ? await getVideos() : null;
-  const video = result?.ok ? result.data.videos.find((item) => videoShareId(item.highlight) === v) : undefined;
-  if (!video) {
+  const data = result?.ok ? result.data : null;
+  const video = data?.videos.find((item) => videoShareId(item.highlight) === v);
+  if (!data || !video) {
     return { title: TITLE, description: DESCRIPTION, ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION, "/videos") };
   }
-  const { game, highlight } = video;
+  const { game, highlight } = toSlideVideo(video, data.season);
   const scene = highlight.titleKo || highlight.title || "하이라이트";
   const title = scene.includes(game.nameKo) ? scene : `${game.nameKo} · ${scene}`;
-  const description = [formatDate(game.startTimeKst), game.opponentKo ? `vs ${game.opponentKo}` : null, formatSummary(game.summary)]
+  const description = [game.date, game.opponentKo ? `vs ${game.opponentKo}` : null, formatSummary(game.summary)]
     .filter(Boolean)
     .join(" · ");
   // 사진은 MLB 대표 사진(960×540 JPG) 그대로다. 그림을 새로 만들지 않는다
@@ -39,7 +42,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/videos">): 
 }
 
 /**
- * 영상 메뉴(이슈 #479, 사용자 12-08 메뉴 4칸 'A'). 이번 시즌 한국인 선수가 나온 메이저 경기의 하이라이트를 최신 경기부터 한 장씩 넘긴다.
+ * 영상 메뉴(이슈 #479, 사용자 12-08 메뉴 4칸 'A'). 지금 선수들이 나온 메이저 경기의 하이라이트를 한 장씩 넘긴다.
+ * 이번 시즌만이 아니라 2019년 뒤 지난 시즌도 있고, 이 기기에서 안 본 영상이 먼저 나온다(이슈 #642, UX-DIRECTION.md §4).
  * 영상은 MLB 서버에서 브라우저가 바로 받는다(우리 서버를 거치지 않고 저장하지도 않는다).
  * 주소로 처음 모습을 고를 수 있다(이슈 #563): ?player=선수 번호면 그 선수로 거른 채로 열고, &game=경기 번호를 더하면 그 경기 영상부터 보인다.
  * 홈 '최근 폼' 창의 '마지막 경기 영상'이 이 주소로 온다. ?v=영상 번호(공유 주소, 이슈 #626)면 거르지 않은 전체에서 그 영상부터 보인다
@@ -59,7 +63,7 @@ function positiveInt(value: string | string[] | undefined): number | null {
 }
 
 async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searchParams">) {
-  const [result, query] = await Promise.all([getVideos(), searchParams]);
+  const [result, query, cookieStore] = await Promise.all([getVideos(), searchParams, cookies()]);
   if (!result.ok) return <ApiErrorNotice level={1} failure={result.failure} />;
   if (result.data.videos.length === 0) {
     return (
@@ -78,15 +82,16 @@ async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searc
   }
   // 떠오르는 움직임(PageSuspense .content-in)을 걸지 않는다. 어두운 영상 화면이 투명에서 시작하면 어두운 뼈대가 빠진 자리에
   // 밝은 페이지 바탕이 잠깐 비친다. display: contents 상자는 그려지지 않아 움직임이 걸리지 않는다
-  // 목록에 없는 선수(지난 시즌 선수, 잘못된 번호)면 거르지 않고 전체를 보인다. 경기는 그 선수 영상 안에서 찾는다(VideoFeed)
-  // 공유 주소(?v=)가 목록에 있으면 그 영상이 먼저다. 없으면(시즌이 바뀌어 빠진 영상 등) 처음부터
+  // 목록에 없는 선수(명단에서 빠진 선수, 잘못된 번호)면 거르지 않고 전체를 보인다. 경기는 그 선수 영상 안에서 찾는다(VideoFeed)
+  // 공유 주소(?v=)가 목록에 있으면 그 영상이 먼저다. 없으면(내려간 영상 등) 처음부터
   const shared = typeof query.v === "string" && result.data.videos.some((v) => videoShareId(v.highlight) === query.v) ? query.v : null;
   const player = shared == null ? positiveInt(query.player) : null;
   const initialPlayer = player != null && result.data.videos.some((v) => v.game.playerId === player) ? player : null;
   return (
     <div className="contents">
       <VideoFeed
-        videos={result.data.videos.map(toSlideVideo)}
+        videos={result.data.videos.map((v) => toSlideVideo(v, result.data.season))}
+        seen={parseVideosSeen(cookieStore.get(VIDEOS_SEEN_COOKIE)?.value)}
         initialPlayer={initialPlayer}
         initialGame={initialPlayer != null ? positiveInt(query.game) : null}
         initialVideo={shared}
@@ -100,7 +105,11 @@ async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searc
  * 타격·투구 기록 같은 다른 칸까지 넘기면 그만큼 받고 읽는 데 오래 걸린다.
  * HLS 주소가 있으면 mp4 주소는 쓰지 않고, 한글 제목이 있으면 영어 제목은 쓰지 않아 비운다.
  */
-function toSlideVideo({ game, highlight }: VideoItem): SlideVideo {
+function toSlideVideo({ game, highlight }: VideoItem, season: number): SlideVideo {
+  // MLB 시즌은 한 해 안에 끝나 연도로 견준다(formatSeasonDay와 같다)
+  const year = Number(game.startTimeKst.slice(0, 4));
+  const pastYear = year === season ? null : year;
+  const day = formatDate(game.startTimeKst);
   return {
     game: {
       playerId: game.playerId,
@@ -109,12 +118,13 @@ function toSlideVideo({ game, highlight }: VideoItem): SlideVideo {
       photoUrl: game.photoUrl,
       teamAbbr: game.teamAbbr,
       photoTeamAbbr: game.photoTeamAbbr,
-      startTimeKst: game.startTimeKst,
       opponentKo: game.opponentKo,
       summary: game.summary,
       teamScore: game.teamScore,
       opponentScore: game.opponentScore,
       result: game.result,
+      date: pastYear == null ? day : `${pastYear}년 ${day}`,
+      pastYear,
     },
     highlight: {
       ...highlight,

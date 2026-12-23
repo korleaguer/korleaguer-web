@@ -210,7 +210,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
               <PlayerNews id="news-title" news={news} photoUrl={player.photoUrl} player={player.nameKo} />
             </div>
           )}
-          <PlayerVideos playerId={player.id} videos={videos} />
+          <PlayerVideos playerId={player.id} season={season} videos={videos} />
           {team && <PlayerTeam id="team-title" team={team} />}
           <SeasonSummary
             season={season}

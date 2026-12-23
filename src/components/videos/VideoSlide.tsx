@@ -4,7 +4,7 @@ import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
-import { formatDate, formatSummary } from "@/lib/format";
+import { formatSummary } from "@/lib/format";
 import { type PreloadAmount, usePreloadAmount } from "@/lib/network";
 import { shareLink } from "@/lib/shareLink";
 import { videoShareId } from "@/lib/videoHosts";
@@ -39,13 +39,17 @@ export interface SlideVideo {
     | "photoUrl"
     | "teamAbbr"
     | "photoTeamAbbr"
-    | "startTimeKst"
     | "opponentKo"
     | "summary"
     | "teamScore"
     | "opponentScore"
     | "result"
-  >;
+  > & {
+    /** 경기 날짜 "9월 19일(토)". 지난 시즌이면 연도를 붙인다 "2025년 9월 9일(화)"(이슈 #642) */
+    date: string;
+    /** 지난 시즌 경기면 그 연도, 이번 시즌이면 null */
+    pastYear: number | null;
+  };
   highlight: GameHighlight;
 }
 
@@ -118,7 +122,6 @@ export default memo(function VideoSlide({
   const [seeking, setSeeking] = useState(false);
   const title = highlight.titleKo || highlight.title || "";
   const result = game.result ? RESULT_WORD[game.result] : null;
-  const date = formatDate(game.startTimeKst);
   const opponent = game.opponentKo ? `vs ${game.opponentKo}` : null;
 
   return (
@@ -162,7 +165,7 @@ export default memo(function VideoSlide({
               />
               <div className="min-w-0">
                 <p className="text-heading">{game.nameKo}</p>
-                <p className="text-meta text-neutral-300">{[date, opponent].filter(Boolean).join(" · ")}</p>
+                <p className="text-meta text-neutral-300">{[game.date, opponent].filter(Boolean).join(" · ")}</p>
               </div>
             </div>
             {title && <h2 className="text-title">{title}</h2>}
@@ -176,15 +179,18 @@ export default memo(function VideoSlide({
                 </>
               )}
             </p>
-            <p className="flex flex-wrap items-center gap-x-1 text-meta text-neutral-300">
+            <p className="flex min-h-11 flex-wrap items-center gap-x-1 text-meta text-neutral-300">
               {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
-              <span>MLB 영상 ·</span>
-              <Link
-                href={`/players/${game.playerId}?game=${game.gameId}`}
-                className="pointer-events-auto inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
-              >
-                경기 기록 ›
-              </Link>
+              <span>{game.pastYear == null ? "MLB 영상 ·" : "MLB 영상"}</span>
+              {/* 선수 페이지에는 이번 시즌 경기만 있어 지난 시즌 영상에는 링크를 두지 않는다 */}
+              {game.pastYear == null && (
+                <Link
+                  href={`/players/${game.playerId}?game=${game.gameId}`}
+                  className="pointer-events-auto inline-flex min-h-11 items-center font-semibold text-blue-300 hover:underline"
+                >
+                  경기 기록 ›
+                </Link>
+              )}
             </p>
           </div>
           <div className="pointer-events-auto flex shrink-0 flex-col gap-1 pb-1">

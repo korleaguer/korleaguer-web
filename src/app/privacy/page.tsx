@@ -3,7 +3,7 @@ import { shareMeta, SITE_NAME } from "@/lib/share";
 
 // 개인정보 처리방침. 로그인 창과 계정 창에서 잇는다. 적은 사실은 korleaguer-server의 회원 표(account, account_player,
 // SPRING_SESSION)와 로그인 설정, 서버 접속 기록(deploy/Caddyfile, compose.yaml의 VictoriaLogs 30일), DB 백업 보관(deploy/korleaguer-backup)에
-// 맞춘다. 서버가 바뀌면 함께 고친다. 웹 쿠키는 lib/myPlayers.ts, lib/newsSeen.ts, lib/visit.ts, lib/loginMark.ts와 같게 둔다.
+// 맞춘다. 서버가 바뀌면 함께 고친다. 웹 쿠키는 lib/myPlayers.ts, lib/newsSeen.ts, lib/videosSeen.ts, lib/visit.ts, lib/loginMark.ts와 같게 둔다.
 const TITLE = "개인정보 처리방침";
 const DESCRIPTION = "KOR Leaguer가 받는 정보와 보관 기간을 적었어요.";
 export const metadata: Metadata = {
@@ -69,6 +69,7 @@ export default function PrivacyPage() {
         <ul>
           <li>내 선수: 고른 선수 목록. 1년 동안 남아요</li>
           <li>뉴스 본 때: 선수마다 뉴스를 마지막으로 본 때. 새 기사 표시에 써요. 1년 동안 남아요</li>
+          <li>본 영상: 영상 메뉴에서 본 영상 목록. 안 본 영상을 먼저 보여 주는 데 써요. 1년 동안 남아요</li>
           <li>마지막 방문 때: 이 사이트에 마지막으로 온 때. 홈과 내 선수의 새 기사 수를 세는 데 써요. 1년 동안 남아요</li>
           <li>로그인 상태: 로그인했을 때만. 90일 동안 남아요</li>
           <li>로그인 진행 표시: 로그인하러 갔다 돌아오는 동안만. 10분 뒤 지워져요</li>
