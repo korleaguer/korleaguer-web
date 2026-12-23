@@ -203,34 +203,45 @@ test("뒤로 가기로 돌아오면 보던 영상을 다시 붙여 튼다", asyn
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });
 
-// 아이폰 사파리가 화면 위아래 띠 색을 다시 고르게, 돌아온 첫 화면은 영상 칸 없이 그린다(이슈 #644). 띠 색은 여기서 볼 수 없어
-// 영상 칸이 빠진 화면이 실제로 그려지는지(다음 프레임에도 빠져 있는지)와 보던 자리 그대로 다시 보이는지만 본다
-test("뒤로 가기로 돌아오면 영상 칸 없는 화면을 한 번 그린 뒤 보던 영상을 보인다", async ({ page }) => {
-  await page.goto("/videos");
-  await titles(page);
-  const second = page.locator('[data-index="1"]').filter({ visible: true });
-  await second.scrollIntoViewIfNeeded();
-  await expect(second).toBeInViewport({ ratio: 0.9 });
-  await second.locator('a[href^="/players/"]').click();
-  await page.waitForURL(/\/players\//);
-  await page.evaluate(() => {
-    const feed = document.querySelector('[data-index="1"]')!;
-    const path: HTMLElement[] = [];
-    for (let el = feed.parentElement; el; el = el.parentElement) path.push(el);
-    const frames: string[] = [];
-    Object.assign(window, { frames });
-    const look = () => {
-      // Next가 숨겨 둔 동안(style.display)은 세지 않는다
-      if (path.every((el) => el.style.display !== "none")) frames.push(feed.checkVisibility() ? "보임" : "빠짐");
-      if (frames.length < 10) requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  await page.goBack();
+// 아이폰 사파리가 화면 위아래 띠 색을 다시 고르게, 경기 기록 창이 열린 채 돌아온 첫 화면은 영상 칸 없이 그린다(이슈 #644). 띠 색은
+// 여기서 볼 수 없어 영상 칸이 두 프레임 빠지는지(한 프레임이면 그 화면이 그려지지 않는다)와 보던 자리 그대로 다시 보이는지만 본다
+for (const { name, sheet, first } of [
+  { name: "창이 열린 채 뒤로 오면 영상 칸 없는 화면을 한 번 그린 뒤 보던 영상을 보인다", sheet: true, first: ["빠짐", "빠짐"] },
+  { name: "창을 닫고 뒤로 오면 보던 영상을 바로 보인다", sheet: false, first: ["보임", "보임"] },
+]) {
+  test(name, async ({ page }) => {
+    // 녹화한 api에 선수 화면이 있는 이정후로 본다
+    await page.goto("/videos?player=1");
+    await titles(page);
+    const second = page.locator('[data-index="1"]').filter({ visible: true });
+    await second.scrollIntoViewIfNeeded();
+    await expect(second).toBeInViewport({ ratio: 0.9 });
+    await second.locator('a[href^="/players/"]').click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    if (!sheet) {
+      await dialog.getByRole("button", { name: "닫기" }).click();
+      await expect(dialog).toBeHidden();
+    }
+    await page.evaluate(() => {
+      const feed = document.querySelector('[data-index="1"]')!;
+      const path: HTMLElement[] = [];
+      for (let el = feed.parentElement; el; el = el.parentElement) path.push(el);
+      const frames: string[] = [];
+      Object.assign(window, { frames });
+      const look = () => {
+        // Next가 숨겨 둔 동안(style.display)은 세지 않는다
+        if (path.every((el) => el.style.display !== "none")) frames.push(feed.checkVisibility() ? "보임" : "빠짐");
+        if (frames.length < 10) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goBack();
 
-  const frames = () => page.evaluate(() => (window as unknown as { frames: string[] }).frames);
-  await expect.poll(async () => (await frames()).length).toBe(10);
-  expect((await frames()).at(0)).toBe("빠짐");
-  expect((await frames()).at(-1)).toBe("보임");
-  await expect(second).toBeInViewport({ ratio: 0.9 });
-});
+    const frames = () => page.evaluate(() => (window as unknown as { frames: string[] }).frames);
+    await expect.poll(async () => (await frames()).length).toBe(10);
+    expect((await frames()).slice(0, 2)).toEqual(first);
+    expect((await frames()).at(-1)).toBe("보임");
+    await expect(second).toBeInViewport({ ratio: 0.9 });
+  });
+}
