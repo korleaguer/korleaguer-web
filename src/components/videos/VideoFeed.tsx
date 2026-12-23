@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { preconnect, preload } from "react-dom";
 import { videoShareId } from "@/lib/videoHosts";
 import { readVideosSeen, unseenFirst } from "@/lib/videosSeen";
+import FeedFrame, { WIDE_QUERY } from "./FeedFrame";
 import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
 
 /**
@@ -13,8 +14,7 @@ import VideoSlide, { mediaKey, type SlideVideo } from "./VideoSlide";
  */
 const RENDER_AROUND = 2;
 
-/** 오른쪽 목록을 두는 폭(Tailwind lg, 1024px). 이보다 좁으면 목록을 그리지 않는다(CSS로 숨기기만 하면 휴대폰에서도 영상 수만큼 줄을 그린다) */
-const WIDE_QUERY = "(min-width: 64rem)";
+// 넓은 폭(PC)인지. 좁으면 오른쪽 목록을 그리지 않는다(CSS로 숨기기만 하면 휴대폰에서도 영상 수만큼 줄을 그린다)
 const subscribeWide = (onChange: () => void) => {
   const media = window.matchMedia(WIDE_QUERY);
   media.addEventListener("change", onChange);
@@ -188,7 +188,7 @@ function Feed({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-black lg:top-14 lg:z-30 lg:bg-neutral-950">
+    <FeedFrame>
       <h1 className="sr-only">영상</h1>
       {/* PC는 영상 칸과 오른쪽 목록 사이에 이전·다음 단추 자리(lg:mr-24)를 비운다 */}
       <div className="relative h-full w-full max-w-[30rem] lg:mr-24">
@@ -314,7 +314,7 @@ function Feed({
           </ol>
         )}
       </nav>
-    </div>
+    </FeedFrame>
   );
 }
 

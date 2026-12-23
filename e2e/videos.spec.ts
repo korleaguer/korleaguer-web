@@ -202,3 +202,77 @@ test("뒤로 가기로 돌아오면 보던 영상을 다시 붙여 튼다", asyn
   await expect(first.locator("video")).toHaveAttribute("src", /^blob:/);
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });
+
+// 아이폰 사파리가 화면 위아래 띠 색을 다시 고르게, 경기 기록 창이 열린 채 돌아온 첫 화면은 영상 칸 없이 그린다(이슈 #644). 띠 색은
+// 여기서 볼 수 없어 영상 칸이 두 프레임 빠지는지(한 프레임이면 그 화면이 그려지지 않는다)와 보던 자리 그대로 다시 보이는지만 본다
+for (const { name, sheet, first } of [
+  { name: "창이 열린 채 뒤로 오면 영상 칸 없는 화면을 한 번 그린 뒤 보던 영상을 보인다", sheet: true, first: ["빠짐", "빠짐"] },
+  { name: "창을 닫고 뒤로 오면 보던 영상을 바로 보인다", sheet: false, first: ["보임", "보임"] },
+]) {
+  test(name, async ({ page }) => {
+    // 녹화한 api에 선수 화면이 있는 이정후로 본다
+    await page.goto("/videos?player=1");
+    await titles(page);
+    const second = page.locator('[data-index="1"]').filter({ visible: true });
+    await second.scrollIntoViewIfNeeded();
+    await expect(second).toBeInViewport({ ratio: 0.9 });
+    await second.locator('a[href^="/players/"]').click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    if (!sheet) {
+      await dialog.getByRole("button", { name: "닫기" }).click();
+      await expect(dialog).toBeHidden();
+    }
+    await page.evaluate(() => {
+      const feed = document.querySelector('[data-index="1"]')!;
+      const path: HTMLElement[] = [];
+      for (let el = feed.parentElement; el; el = el.parentElement) path.push(el);
+      const frames: string[] = [];
+      Object.assign(window, { frames });
+      const look = () => {
+        // Next가 숨겨 둔 동안(style.display)은 세지 않는다
+        if (path.every((el) => el.style.display !== "none")) frames.push(feed.checkVisibility() ? "보임" : "빠짐");
+        if (frames.length < 10) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goBack();
+
+    const frames = () => page.evaluate(() => (window as unknown as { frames: string[] }).frames);
+    await expect.poll(async () => (await frames()).length).toBe(10);
+    expect((await frames()).slice(0, 2)).toEqual(first);
+    expect((await frames()).at(-1)).toBe("보임");
+    await expect(second).toBeInViewport({ ratio: 0.9 });
+  });
+}
+
+// 시즌 중 홈 '최근 폼' 창의 '마지막 경기 영상'처럼 창을 연 채 링크로 오는 길. 녹화한 api는 비시즌이라 그 창이 없어, 선수 화면의
+// 경기 창 뒤에 있는 '영상 모두' 링크를 스크립트로 누른다(FeedFrame에는 같은 상황이다). 화면 프레임을 붙잡아, 불러오는 동안의 칸이
+// 두 프레임을 채우기 전에 영상 화면으로 바뀌게 한다. 그때는 창이 이미 닫혀 있어 영상 화면의 칸이 이어서 기다려야 한다
+test("창 안 링크로 오면 불러오는 칸에 이어 영상 칸도 늦게 보인다", async ({ page }) => {
+  await page.goto("/videos?player=1");
+  await titles(page);
+  const game = await page.locator('[data-index="0"] a[href^="/players/"]').getAttribute("href");
+  await page.goto(game!);
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.evaluate(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    const held: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (callback) => held.push(callback);
+    Object.assign(window, {
+      release: () => {
+        window.requestAnimationFrame = real;
+        held.forEach((callback) => real(callback));
+      },
+    });
+    document.querySelector<HTMLAnchorElement>('a[href="/videos?player=1"]')!.click();
+  });
+  const first = page.locator('[data-index="0"]');
+  await expect(first).toBeAttached();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(first).toBeHidden();
+
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await expect(first).toBeVisible();
+});
