@@ -156,5 +156,6 @@ test("영상을 멈추고 선수 버튼을 눌러 같은 경기의 다음 영상
   await page.getByRole("group", { name: "선수 고르기" }).getByRole("button", { name: a.game.nameKo }).click();
 
   await expect(first.locator("h2")).toHaveText(b.highlight.titleKo ?? "");
+  await expect(first).toBeInViewport({ ratio: 0.9 });
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
 });

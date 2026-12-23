@@ -72,6 +72,9 @@ function Feed({
     return player != null ? ordered.filter((v) => v.game.playerId === player) : unique(ordered);
   }, [ordered, player]);
   const [active, setActive] = useState(0);
+  // 선수 알약을 누른 횟수. 누를 때마다 목록 칸을 새로 그린다. 장만 옮기면 브라우저가 보던 장을 따라 스크롤해(스크롤 스냅)
+  // 방금 본 영상이 맨 뒤로 가면서 화면도 그리로 간다
+  const [round, setRound] = useState(0);
   // 앱이 화면으로 돌아와 목록을 다시 받으면(router.refresh) 지금 영상까지는 그대로 두고 그 뒤만 새 목록의 안 본 영상부터 잇는다.
   // 보던 영상이 다른 영상으로 바뀌지 않는다
   const [received, setReceived] = useState(videos);
@@ -166,10 +169,10 @@ function Feed({
     setPlayer(id);
     setOrdered(unseenFirst(videos, readVideosSeen()));
     setActive(0);
+    setRound((n) => n + 1);
     target.current = 0;
     // 거른 목록의 첫 장은 새로 그린 플레이어라 아직 받지 않았다. 같은 영상 주소여도 다시 받은 뒤에 다음 장을 받는다
     setReadyKey(null);
-    listRef.current?.scrollTo({ top: 0 });
   }
 
   function step(delta: number) {
@@ -217,6 +220,7 @@ function Feed({
           )}
         </div>
         <div
+          key={round}
           ref={listRef}
           tabIndex={0}
           aria-label="영상 목록. 위아래 화살표로 넘긴다"
