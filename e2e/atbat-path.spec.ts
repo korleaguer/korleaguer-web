@@ -1,7 +1,21 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { BATTER_BOX, SWING_TIMES, TAKE_FRAME, TAKE_STEPS, UNIFORM_SETS, batterUrls, carryOf, fenceAt, hitPath, type ReplayAtBat, type ReplayPitch } from "../src/lib/atbat";
+import {
+  BATTER_BOX,
+  SWING_TIMES,
+  TAKE_FRAME,
+  TAKE_STEPS,
+  UNIFORM_SETS,
+  batterPick,
+  batterUrls,
+  carryOf,
+  fenceAt,
+  hitPath,
+  type BatterArt,
+  type ReplayAtBat,
+  type ReplayPitch,
+} from "../src/lib/atbat";
 
 // 타구 길 계산(src/lib/atbat.ts, 화면 없이 계산만 본다).
 // MLB의 타구 자리는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고, 비거리는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다.
@@ -156,14 +170,46 @@ test("타석에 든 공에 맞는 타자 그림만 받는다", () => {
     ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
   const low = batterUrls("plain", "day", [pitch("hit", 4.6)]).flat();
   const high = batterUrls("plain", "day", [pitch("miss", 6.2)]).flat();
-  const take = batterUrls("plain", "day", [pitch(null, 6.2)]).flat();
+  const both = batterUrls("plain", "day", [pitch(null, 6.2), pitch("hit", 4.6)]).flat();
+  const take = batterUrls("plain", "day", [pitch(null, 6.2), pitch(null, 4.6)]).flat();
   // 낮은 공 스윙은 장면마다 한 장, 높은 공 스윙은 낮은 공과 자세가 다른 장면만 더, 안 치는 공은 지켜보는 그림만 더 받는다
   expect(low).toHaveLength(SWING_TIMES.length);
   expect(low.every((url) => /\/a\d{3}\.webp$/.test(url))).toBe(true);
   expect(high.length).toBeGreaterThan(low.length);
   expect(high.filter((url) => /\/b\d{3}\.webp$/.test(url))).toHaveLength(high.length - low.length);
-  expect(take.filter((url) => /\/c\d{3}\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
-  expect(take).toHaveLength(low.length + TAKE_STEPS.length);
+  expect(both.filter((url) => /\/c\d{3}\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
+  expect(both).toHaveLength(low.length + TAKE_STEPS.length);
+  // 방망이를 내는 공이 없는 타석(볼넷, 서서 당한 삼진)은 앞발을 디딘 장면까지만 받는다. 그 뒤 스윙 장면은 그릴 일이 없다
+  const swings = take.flatMap((url) => /\/a(\d{3})\.webp$/.exec(url)?.[1] ?? []).map(Number);
+  expect(swings.sort((a, b) => a - b)).toEqual(Array.from({ length: TAKE_FRAME + 1 }, (_, frame) => frame));
+  expect(take).toHaveLength(TAKE_FRAME + 1 + TAKE_STEPS.length);
+});
+
+test("그림을 일부만 받은 동안 높은 공 스윙은 받은 높은 공 그림끼리 잇고, 낮은 공 그림과 번갈아 쓰지 않는다", () => {
+  // 묶음을 성긴 것부터 받으므로(8 → 4 → 2장에 한 장) 높은 공 그림은 한동안 일부 장면에만 있다. 못 받은 장면을 같은 장면의
+  // 낮은 공 그림으로 대신하면 두 자세가 장면마다 번갈아 나와, 스윙 내내 방망이가 두 겹으로 보인다(공이 닿는 순간 방망이 끝이 37px 다르다)
+  const pitch = { swing: "miss", flight: { x0: 0, y0: 50, z0: 6.2, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } } as ReplayPitch;
+  const high = batterUrls("plain", "day", [pitch])
+    .flat()
+    .flatMap((url) => /\/b(\d{3})\.webp$/.exec(url)?.[1] ?? [])
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const every of [8, 4, 2]) {
+    const has = (_: BatterArt, frame: number) => frame % every === 0;
+    for (const frame of high) {
+      const pick = batterPick("high", frame, has);
+      expect(pick?.[0], `${every}장에 한 장, 장면 ${frame}`).toBe("high");
+      expect(Math.abs(pick![1] - frame), `${every}장에 한 장, 장면 ${frame}`).toBeLessThan(every);
+    }
+  }
+  // 높은 공 그림을 하나도 못 받았으면 같은 장면의 낮은 공 그림으로 간다
+  expect(batterPick("high", high[10], (art) => art === "low")).toEqual(["low", high[10]]);
+  // 높은 공 스윙이 낮은 공과 같은 자세인 구간은 낮은 공 그림 그대로다
+  expect(batterPick("high", high[0] - 1, () => true)).toEqual(["low", high[0] - 1]);
+  // 지켜보는 그림을 하나도 못 받았으면 공이 지나가기 전은 디딘 장면, 지나간 뒤는 준비 자세다
+  expect(batterPick("take", 0, (art) => art === "low")).toEqual(["low", TAKE_FRAME]);
+  expect(batterPick("take", TAKE_STEPS.length - 1, (art) => art === "low")).toEqual(["low", 0]);
+  expect(batterPick("low", 5, () => false)).toBeNull();
 });
 
 test("타자 그림은 움직임 전체를 성기게 덮는 묶음부터 받는다", () => {

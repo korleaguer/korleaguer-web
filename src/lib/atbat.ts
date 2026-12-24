@@ -332,14 +332,36 @@ export function batterUrl(uniform: string, light: Light, art: BatterArt, frame: 
 }
 
 /**
+ * 그 장면에 그릴 타자 그림. 아직 못 받은 장면은 받은 것(has) 가운데 가장 가까운 장면으로 대신한다(느린 망에서 타자가 사라지지 않게).
+ * 높은 공 스윙이 따로인 구간은 받은 높은 공 그림 가운데서 먼저 찾는다: 못 받은 장면을 같은 장면의 낮은 공 그림으로 대신하면,
+ * 그림을 일부만 받은 동안 두 자세가 장면마다 번갈아 나와 겹쳐 보인다. 높은 공 그림이 하나도 없을 때만 낮은 공 그림으로 간다.
+ * 하나도 없으면 null
+ */
+export function batterPick(art: BatterArt, frame: number, has: (art: BatterArt, frame: number) => boolean): [BatterArt, number] | null {
+  const nearest = (kind: BatterArt, at: number, from: number, to: number): [BatterArt, number] | null => {
+    for (let d = 0; d < to - from; d++) {
+      for (const near of d === 0 ? [at] : [at - d, at + d]) if (near >= from && near < to && has(kind, near)) return [kind, near];
+    }
+    return null;
+  };
+  const low = (at: number) => nearest("low", at, 0, SWING_TIMES.length);
+  if (art === "high" && frame >= HIGH_SWING[0] && frame < HIGH_SWING[1]) return nearest("high", frame, HIGH_SWING[0], HIGH_SWING[1]) ?? low(frame);
+  // 지켜보는 그림을 하나도 못 받았으면 공이 지나가기 전은 디딘 장면, 지나간 뒤는 준비 자세로
+  if (art === "take") return nearest("take", frame, 0, TAKE_STEPS.length) ?? low(TAKE_STEPS[frame] <= 1 ? TAKE_FRAME : 0);
+  return low(frame);
+}
+
+/**
  * 한 타석에 필요한 타자 그림 주소 모두를 받을 차례대로 네 묶음으로 나눈 것. 높은 공 스윙·지켜보는 그림은 그런 공이 있는 타석만 받는다.
+ * 방망이를 내는 공이 없는 타석(볼넷, 서서 당한 삼진)은 앞발을 디딘 장면(TAKE_FRAME)까지만 받는다: 그 뒤 스윙 장면은 그릴 일이 없다.
  * 첫 묶음은 여덟 장에 한 장꼴로 움직임 전체를 덮고, 다음 묶음들이 그 사이를 채운다(네 장에 한 장 → 두 장에 한 장 → 나머지).
  * 느린 망에서 다 받기 전에 재생이 시작돼도 받은 그림이 움직임 전체에 고루 퍼져 있어, 타자가 성기게라도 끝까지 움직인다
  * (화면은 못 받은 장면을 가까운 장면으로 대신한다). 장면 번호 차례로 받으면 뒤쪽 장면이 없어 타자가 멈춰 있다
  */
 export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[]): string[][] {
   const arts = new Set(pitches.map(batterArtOf));
-  const frames: [BatterArt, number][] = SWING_TIMES.map((_, frame) => ["low", frame]);
+  const swings = arts.has("low") || arts.has("high") ? SWING_TIMES.length : TAKE_FRAME + 1;
+  const frames: [BatterArt, number][] = Array.from({ length: swings }, (_, frame) => ["low", frame]);
   if (arts.has("high")) for (let frame = HIGH_SWING[0]; frame < HIGH_SWING[1]; frame++) frames.push(["high", frame]);
   if (arts.has("take")) for (let frame = 0; frame < TAKE_STEPS.length; frame++) frames.push(["take", frame]);
   return [8, 4, 2, 1].map((every, n, steps) =>

@@ -7,6 +7,7 @@ import {
   TAKE_FRAME,
   TAKE_STEPS,
   batterArtOf,
+  batterPick,
   batterUrl,
   carryOf,
   fenceAt,
@@ -175,13 +176,14 @@ let preloading = 0;
  * 첫 묶음(움직임 전체를 성기게 덮는 그림)까지 다 같이 늦게 끝난다.
  * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 타자를 그리는 쪽(batterArt)은 받아 둔 것만 보고 새로
  * 요청하지 않는다. 다른 묶음(유니폼·낮밤) 폴더의 그림은 놓아준다: 한 묶음을 풀어 두면 많게는 약 230MB라, 여러 경기를
- * 이어 볼 때 쌓이지 않게 한다. 새로 부르면 앞서 받던 차례는 지금 묶음까지만 받고 그만둔다
+ * 이어 볼 때 쌓이지 않게 한다. 새로 부르면 앞서 받던 차례는 지금 묶음까지만 받고 그만둔다.
+ * 묶음 하나를 다 받을 때마다 onGroup에 지금까지 받은 묶음 수를 알린다(다 받기 전에 재생을 시작하려는 쪽이 쓴다)
  */
-export async function preload(groups: string[][], onEach: () => void): Promise<void> {
+export async function preload(groups: string[][], onEach: () => void, onGroup?: (received: number) => void): Promise<void> {
   const turn = ++preloading;
   const folders = new Set(groups.flat().map(folderOf));
   for (const url of images.keys()) if (!folders.has(folderOf(url))) images.delete(url);
-  for (const urls of groups) {
+  for (const [n, urls] of groups.entries()) {
     if (turn !== preloading) return;
     await Promise.all(
       urls.map((url) => {
@@ -191,6 +193,7 @@ export async function preload(groups: string[][], onEach: () => void): Promise<v
         return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
       }),
     );
+    onGroup?.(n + 1);
   }
 }
 
@@ -414,27 +417,14 @@ export function createStage(o: Options): Stage {
    * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다
    */
   function batterArt(s: Scene): [HTMLImageElement, number][] {
-    // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
     const got = (art: BatterArt, frame: number) => {
       const img = images.get(batterUrl(o.uniform, o.light, art, frame));
       return img && loaded(img) ? img : null;
     };
-    const nearest = (art: "low" | "take", frame: number): HTMLImageElement | null => {
-      const count = art === "take" ? TAKE_STEPS.length : SWING_TIMES.length;
-      for (let d = 0; d < count; d++) {
-        for (const near of d === 0 ? [frame] : [frame - d, frame + d]) {
-          const img = near >= 0 && near < count ? got(art, near) : null;
-          if (img) return img;
-        }
-      }
-      return null;
-    };
+    // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(고르는 규칙은 batterPick). 하나도 없으면 null
     const at = (art: BatterArt, frame: number): HTMLImageElement | null => {
-      // 높은 공 스윙 그림이 없으면 같은 장면의 낮은 공 그림으로
-      if (art === "high") return got("high", frame) ?? nearest("low", frame);
-      // 지켜보는 그림을 하나도 못 받았으면 공이 지나가기 전은 디딘 장면, 지나간 뒤는 준비 자세로
-      if (art === "take") return nearest("take", frame) ?? nearest("low", TAKE_STEPS[frame] <= 1 ? TAKE_FRAME : 0);
-      return nearest("low", frame);
+      const pick = batterPick(art, frame, (kind, near) => got(kind, near) !== null);
+      return pick && got(...pick);
     };
     const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
     let art: [HTMLImageElement | null, number][];
