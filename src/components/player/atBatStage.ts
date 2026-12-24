@@ -1,5 +1,5 @@
 // 타석 다시 보기의 무대(AtBatReplay가 쓴다). 캔버스 두 장에 그리고 시간을 돌린다: 타자 뒤에서 본 투구 화면과 위에서 본 타구 화면.
-// 구장과 타자는 미리 만든 그림(public/atbat/v2, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
+// 구장과 타자는 미리 만든 그림(public/atbat/v3, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
 // React 없이 돌고, 글자 판(점수·볼카운트·판정)에 필요한 상태만 onChange로 알린다
 import {
   BATTER_BOX,
@@ -7,6 +7,7 @@ import {
   TAKE_FRAME,
   TAKE_STEPS,
   batterArtOf,
+  batterPick,
   batterUrl,
   carryOf,
   fenceAt,
@@ -44,7 +45,10 @@ const ZONE_HALF_WIDTH = 0.83;
 const PLATE_FRONT = 17 / 12;
 /** 존 높이를 모를 때(궤적이 없는 타석) */
 const DEFAULT_ZONE = { top: 3.4, bottom: 1.6 };
-/** 공이 날아오는 시간을 실제의 2.7배로 늘려 보인다(약 0.4초 → 1.1초) */
+/**
+ * 공이 날아오는 시간을 실제의 2.7배로 늘려 보인다(약 0.4초 → 1.1초). 타자 그림을 어느 순간마다 뽑을지가 이 값과 RELEASE·던지기 전 뜸에
+ * 달려 있어서, 바꾸면 scripts/atbat/times.mjs로 장면을 다시 고르고 그림을 다시 뽑는다(e2e/atbat-path.spec.ts가 잡는다)
+ */
 const SLOW = 2.7;
 /** 궤적이 없는 공은 날아오는 장면 없이 판정만 보인다 */
 const NO_FLIGHT_SECONDS = 0.12;
@@ -163,20 +167,34 @@ function image(src: string): HTMLImageElement {
 }
 const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 
+const folderOf = (url: string) => url.slice(0, url.lastIndexOf("/"));
+let preloading = 0;
+
 /**
- * 그림들을 미리 받는다. 한 장 받을 때마다 onEach를 부르고, 모두 끝나면(못 받은 것은 건너뛴다) 끝난다.
- * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 그리는 쪽(image)은 받아 둔 것만 보므로, 계속 못 받는
- * 동안에도 프레임마다 다시 요청하지 않는다
+ * 그림들을 묶음 차례대로 미리 받는다(한 묶음을 다 받아야 다음 묶음을 요청한다). 한 장 받을 때마다 onEach를 부르고,
+ * 모두 끝나면(못 받은 것은 건너뛴다) 끝난다. 모든 그림을 한꺼번에 요청하면 서버가 대역을 고루 나눠 보내, 느린 망에서는
+ * 첫 묶음(움직임 전체를 성기게 덮는 그림)까지 다 같이 늦게 끝난다.
+ * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 타자를 그리는 쪽(batterArt)은 받아 둔 것만 보고 새로
+ * 요청하지 않는다. 다른 묶음(유니폼·낮밤) 폴더의 그림은 놓아준다: 한 묶음을 풀어 두면 많게는 약 230MB라, 여러 경기를
+ * 이어 볼 때 쌓이지 않게 한다. 새로 부르면 앞서 받던 차례는 지금 묶음까지만 받고 그만둔다.
+ * 묶음 하나를 다 받을 때마다 onGroup에 지금까지 받은 묶음 수를 알린다(다 받기 전에 재생을 시작하려는 쪽이 쓴다)
  */
-export function preload(urls: string[], onEach: () => void): Promise<void> {
-  return Promise.all(
-    urls.map((url) => {
-      const before = images.get(url);
-      if (before?.complete && before.naturalWidth === 0) images.delete(url);
-      const img = image(url);
-      return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
-    }),
-  ).then(() => undefined);
+export async function preload(groups: string[][], onEach: () => void, onGroup?: (received: number) => void): Promise<void> {
+  const turn = ++preloading;
+  const folders = new Set(groups.flat().map(folderOf));
+  for (const url of images.keys()) if (!folders.has(folderOf(url))) images.delete(url);
+  for (const [n, urls] of groups.entries()) {
+    if (turn !== preloading) return;
+    await Promise.all(
+      urls.map((url) => {
+        const before = images.get(url);
+        if (before?.complete && before.naturalWidth === 0) images.delete(url);
+        const img = image(url);
+        return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
+      }),
+    );
+    onGroup?.(n + 1);
+  }
 }
 
 const zoneProject =
@@ -399,27 +417,14 @@ export function createStage(o: Options): Stage {
    * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다
    */
   function batterArt(s: Scene): [HTMLImageElement, number][] {
-    // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
     const got = (art: BatterArt, frame: number) => {
-      const img = image(batterUrl(o.uniform, o.light, art, frame));
-      return loaded(img) ? img : null;
+      const img = images.get(batterUrl(o.uniform, o.light, art, frame));
+      return img && loaded(img) ? img : null;
     };
-    const nearest = (art: "low" | "take", frame: number): HTMLImageElement | null => {
-      const count = art === "take" ? TAKE_STEPS.length : SWING_TIMES.length;
-      for (let d = 0; d < count; d++) {
-        for (const near of d === 0 ? [frame] : [frame - d, frame + d]) {
-          const img = near >= 0 && near < count ? got(art, near) : null;
-          if (img) return img;
-        }
-      }
-      return null;
-    };
+    // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(고르는 규칙은 batterPick). 하나도 없으면 null
     const at = (art: BatterArt, frame: number): HTMLImageElement | null => {
-      // 높은 공 스윙 그림이 없으면 같은 장면의 낮은 공 그림으로
-      if (art === "high") return got("high", frame) ?? nearest("low", frame);
-      // 지켜보는 그림을 하나도 못 받았으면 공이 지나가기 전은 디딘 장면, 지나간 뒤는 준비 자세로
-      if (art === "take") return nearest("take", frame) ?? nearest("low", TAKE_STEPS[frame] <= 1 ? TAKE_FRAME : 0);
-      return nearest("low", frame);
+      const pick = batterPick(art, frame, (kind, near) => got(kind, near) !== null);
+      return pick && got(...pick);
     };
     const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
     let art: [HTMLImageElement | null, number][];

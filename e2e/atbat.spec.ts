@@ -170,7 +170,7 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
 
   test("처음에 못 받은 구장 그림은 타석을 바꾸면 다시 받아 바로 그린다", async ({ page }) => {
     let failedOnce = false;
-    await page.route("**/atbat/v2/bg-*.jpg", (route) => {
+    await page.route("**/atbat/v3/bg-*.jpg", (route) => {
       if (failedOnce) return route.fallback();
       failedOnce = true;
       return route.abort();
@@ -252,3 +252,48 @@ for (const scale of [0.85, 1, 2]) {
     expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
   });
 }
+
+test("타자 그림은 성긴 묶음(여덟 장에 한 장)을 다 받은 뒤에야 나머지를 요청한다", async ({ page }) => {
+  // 모두 한꺼번에 요청하면 서버가 대역을 고루 나눠 보내, 느린 망에서는 움직임 전체를 덮는 첫 묶음까지 다 같이 늦게 끝난다
+  const asked: number[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/atbat/v3/*/a*.webp", async (route) => {
+    asked.push(Number(/a(\d{3})\.webp/.exec(route.request().url())?.[1]));
+    await held;
+    await route.fallback();
+  });
+  await open(page);
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  // 첫 묶음을 못 받고 있는 동안에는 다음 묶음을 요청하지 않는다
+  await page.waitForTimeout(500);
+  expect(asked.filter((frame) => frame % 8 !== 0)).toEqual([]);
+  release();
+  await expect.poll(() => asked.some((frame) => frame % 2 === 1)).toBe(true);
+});
+
+test("타자 그림을 두 장에 한 장까지 받으면 나머지를 기다리지 않고 재생을 시작한다", async ({ page }) => {
+  // 장면을 촘촘하게 늘려 받는 양이 두 배가 됐다. 다 받을 때까지 기다리면 중간 빠르기 망에서 첫 재생이 그만큼 늦어진다.
+  // 마지막 묶음(홀수 장면)을 붙잡아 두고, 다 못 받았을 때 시작하는 3초 타이머가 울리기 전에 첫 공이 들어오는지 본다
+  let last = false;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/atbat/v3/*/a*.webp", async (route) => {
+    if (Number(/a(\d{3})\.webp/.exec(route.request().url())?.[1]) % 2 === 1) {
+      last = true;
+      await held;
+    }
+    await route.fallback();
+  });
+  await page.clock.install();
+  await open(page);
+  // 시계를 세워 두고 그림만 받는다. 시계는 아래에서 2.5초만 돌린다(3초 타이머는 울리지 않는다).
+  // 세우는 시각은 지금보다 조금 뒤여야 한다(지난 시각으로는 세울 수 없다)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await expect.poll(() => last).toBe(true);
+  await expect(pitches(page).nth(0)).toHaveAccessibleName("1구");
+  await page.clock.runFor(2500);
+  await expect(pitches(page).nth(0)).not.toHaveAccessibleName("1구");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  release();
+});

@@ -8,6 +8,11 @@ import { INITIAL_STAGE, KIND_COLOR, KIND_INK, STAGE_HEIGHT, createStage, preload
 
 /** 그림을 이만큼 기다려도 다 못 받으면 받은 것만으로 첫 공을 던진다(느린 망에서도 기다리게 하지 않는다) */
 const PRELOAD_WAIT_MS = 3000;
+/**
+ * 타자 그림 묶음을 이만큼 받으면 재생을 시작한다(네 묶음 가운데 셋: 두 장에 한 장까지). 마지막 묶음은 재생하는 동안 받는다.
+ * 앞의 세 묶음은 장면을 촘촘하게 늘리기 전의 전체와 양이 비슷해(약 1.4MB), 장면을 늘리고도 첫 재생이 늦어지지 않는다
+ */
+const PLAY_AFTER_GROUPS = 3;
 
 /** 고른 타석의 마지막 공 영상(▶ 영상). 받기·실패 안내는 경기 상세 창이 맡는다 */
 type ClipControl = {
@@ -163,7 +168,10 @@ export default function AtBatReplay({
       resume: made.resume,
     };
     const timer = window.setTimeout(start, PRELOAD_WAIT_MS);
-    void preload([parkUrl("zone", light), parkUrl("field", light), ...batterUrls(uniform, light, atBat.pitches)], made.redraw).then(start);
+    const [first, ...rest] = batterUrls(uniform, light, atBat.pitches);
+    void preload([[parkUrl("zone", light), parkUrl("field", light), ...first], ...rest], made.redraw, (received) => {
+      if (received >= PLAY_AFTER_GROUPS) start();
+    });
     const observer = new ResizeObserver(made.resize);
     observer.observe(zone);
     return () => {
