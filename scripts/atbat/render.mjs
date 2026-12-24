@@ -1,0 +1,151 @@
+// '타석 다시 보기'(src/components/player/AtBatReplay.tsx)가 쓰는 그림을 만든다: 구장 배경과 타자 스윙 장면.
+// 사진이 아니라 셰이더로 그린 그림이다(lib/park.glsl, lib/batter.glsl). 구단 로고는 넣지 않고 유니폼 색·이름·번호만 쓴다.
+//
+//   node scripts/atbat/render.mjs            배경과 타자 그림을 모두 다시 만든다(public/atbat/v1)
+//   node scripts/atbat/render.mjs bg         배경만
+//   node scripts/atbat/render.mjs sf51 plain 그 유니폼의 타자 그림만
+//
+// GPU가 있는 맥의 Chrome이 필요하다(WebGL2, Playwright가 띄운다). CI에서는 돌리지 않고 만든 그림을 저장소에 둔다.
+// 타자 자세(lib/pose.cjs)를 바꿔 그림 상자가 달라지면 아래 BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 함께 고친다.
+import { chromium } from "@playwright/test";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join, resolve } from "node:path";
+
+const LIB = resolve(import.meta.dirname, "lib");
+const OUT = resolve(import.meta.dirname, "../../public/atbat/v1");
+const { pose, ORDER } = createRequire(import.meta.url)("./lib/pose.cjs");
+
+/** 스윙 장면의 시각(0 = 준비, 1 = 공이 방망이에 닿는 순간, 그 뒤는 팔로스루). src/lib/atbat.ts의 SWING_TIMES와 같아야 한다 */
+const SWING_TIMES = [0, 0.2, 0.4, 0.55, 0.68, 0.76, 0.82, 0.87, 0.92, 0.96, 1, 1.05, 1.11, 1.18, 1.27, 1.38, 1.55, 1.8];
+/** 공 높이(피트) 둘: 낮은 공(a)과 높은 공(b) 스윙. 높은 공 그림은 스윙이 갈리기 전 장면(시각 0.72까지)을 낮은 공과 함께 쓴다 */
+const BALL_HEIGHTS = [2.2, 3.05];
+const SHARED_UNTIL = 0.72;
+/** 카메라: 홈플레이트 뒤 16피트, 높이 2.7피트. 화면 식은 src/components/player/atBatStage.ts의 ZONE_CAMERA와 같다 */
+const CAMERA = [0, 2.7, -16];
+const FOCAL = 864;
+/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]) */
+const BOX = [-60, -251, 330, 171];
+const SCALE = 2;
+
+const linear = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
+const kit = (top, pant, cap, sock, glove, pipe, bat, shoe) => ({
+  cTop: linear(top),
+  cPant: linear(pant),
+  cCap: linear(cap),
+  cSock: linear(sock),
+  cGl: linear(glove),
+  cPipe: linear(pipe),
+  cBat: linear(bat),
+  cShoe: linear(shoe),
+  cSkin: linear("#ba8262"),
+});
+
+/**
+ * 유니폼 한 벌 = 색 + 등 글씨 [이름, 번호, 글자색, 테두리색]. 지금 메이저 팀에 있는 우리 타자와, 그 밖의 모든 타석에 쓰는 이름 없는 한 벌.
+ * mirror: 우타자(화면에서 좌우로 뒤집어 그리므로 등 글씨를 미리 뒤집어 둔다). 어느 선수·팀에 어느 벌을 쓰는지는 src/lib/atbat.ts의 UNIFORMS가 정한다
+ */
+const UNIFORMS = {
+  sf51: { kit: kit("#a9adb3", "#a9adb3", "#17181b", "#17181b", "#e8642a", "#17181b", "#2b2422", "#141416"), back: ["LEE", "51", "#17181b", "#e8642a"] },
+  sd24: { kit: kit("#4a3326", "#cec5b2", "#34231a", "#33241b", "#ecb432", "#cec5b2", "#b0764a", "#281c16"), back: ["SONG", "24", "#f4b935", ""] },
+  // 조명이 색을 밝히므로 파랑·남색은 실제 유니폼 색보다 어둡게 넣는다(그대로 넣으면 등 번호가 하늘색으로 뜬다)
+  lad6: { kit: kit("#a9adb3", "#a9adb3", "#0a3572", "#0a3572", "#f2f4f7", "#a9adb3", "#b0764a", "#0f2748"), back: ["KIM", "6", "#052352", ""] },
+  det9: { kit: kit("#a9adb3", "#a9adb3", "#0c2340", "#0c2340", "#eceff3", "#0c2340", "#2b2422", "#10182a"), back: ["KIM", "9", "#050f20", "#e56a2a"], mirror: true },
+  plain: { kit: kit("#d9dce1", "#d9dce1", "#2b303a", "#2b303a", "#d0d4da", "#d9dce1", "#b0764a", "#1b1d22"), back: ["", "", "#2b303a", ""] },
+};
+const LIGHTS = ["day", "night"];
+/** 관중석 색(선형 RGB). 구장마다 다르지만 한 가지 파란 좌석으로 둔다 */
+const SEAT_TONE = { day: [0.05, 0.16, 0.5], night: [0.04, 0.16, 0.55] };
+
+const bytes = (dataUrl) => Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+
+/** 모든 장면의 관절을 화면에 비춰 그림 상자를 다시 계산한다. BOX와 다르면 멈춘다(자세가 바뀌었는데 화면 쪽 값을 안 고친 것) */
+function checkBox() {
+  let b = [1e9, 1e9, -1e9, -1e9];
+  for (const height of BALL_HEIGHTS) {
+    for (let t = 0; t <= 1.8; t += 0.02) {
+      const joints = pose(t, height);
+      for (const name of ORDER.slice(0, 15)) {
+        const [x, y, z] = joints[name];
+        const depth = z - CAMERA[2];
+        const sx = (x * FOCAL) / depth;
+        const sy = ((CAMERA[1] - y) * FOCAL) / depth;
+        b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)];
+      }
+    }
+  }
+  const box = [Math.floor(b[0] - 26), Math.floor(b[1] - 30), Math.ceil(b[2] + 26), Math.ceil(b[3] + 30)];
+  if (box.join() !== BOX.join()) throw new Error(`그림 상자가 달라졌다: ${box} (BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 고친다)`);
+}
+
+async function renderBackgrounds(page) {
+  const shader = await readFile(join(LIB, "park.glsl"), "utf8");
+  for (const light of LIGHTS) {
+    const common = { night: light === "night" ? 1 : 0, tone: SEAT_TONE[light], k: SCALE, tilt: 0 };
+    // 타자 뒤에서 본 구장(780×380). 초점을 홈플레이트에 두고 관중석을 흐린다
+    const zone = await page.evaluate(
+      ([f, u]) => shoot(f, 780 * 2, 380 * 2, 320, u, { type: "image/jpeg", q: 0.8 }),
+      [shader, { ...common, ap: 0.2, focus: 16.8, cam: CAMERA, org: [390, 212], F: FOCAL }],
+    );
+    await writeFile(join(OUT, `bg-${light}.jpg`), bytes(zone));
+    // 위에서 내려다본 구장(700×380). 타구가 날아가는 화면
+    const field = await page.evaluate(
+      ([f, u]) => shoot(f, 700 * 2, 380 * 2, 40, u, { type: "image/jpeg", q: 0.8 }),
+      [shader, { ...common, ap: 0, focus: 300, cam: [0, 230, -260], org: [350, 24], F: 360 }],
+    );
+    await writeFile(join(OUT, `field-${light}.jpg`), bytes(field));
+    console.log(`배경 ${light}: ${zone.length >> 10}KB, ${field.length >> 10}KB`);
+  }
+}
+
+async function renderBatter(page, name) {
+  const shader = await readFile(join(LIB, "batter.glsl"), "utf8");
+  const { kit: colors, back, mirror = false } = UNIFORMS[name];
+  const width = BOX[2] - BOX[0];
+  const height = BOX[3] - BOX[1];
+  for (const light of LIGHTS) {
+    const dir = join(OUT, `${name}-${light}`);
+    await mkdir(dir, { recursive: true });
+    let total = 0;
+    for (const [variant, ballHeight] of BALL_HEIGHTS.entries()) {
+      for (const [index, time] of SWING_TIMES.entries()) {
+        if (variant === 1 && time <= SHARED_UNTIL) continue;
+        // 빠르게 움직이는 구간은 앞뒤 시각을 여러 번 겹쳐 번짐을 넣는다
+        const blur = time > 0.6 && time < 1.5 ? (SWING_TIMES[Math.min(index + 1, SWING_TIMES.length - 1)] - SWING_TIMES[index - 1]) * 0.27 : 0;
+        const image = await page.evaluate(
+          ([f, time, ballHeight, blur, u, backText, mirror, w, h]) => {
+            const samples = blur ? 18 : 8;
+            const joints = (s) => P5.J(Math.max(0, time + (blur ? ((s + 0.5) / samples - 0.5) * blur : 0)), ballHeight);
+            return shoot(f, w * 2, h * 2, samples, { ...u, J: joints(0) }, {
+              tile: 240,
+              q: 0.78,
+              tex: back(...backText, mirror),
+              per: Array.from({ length: samples }, (_, s) => joints(s)),
+            });
+          },
+          [shader, time, ballHeight, blur, { ...colors, org: [-BOX[0], -BOX[1]], k: SCALE, F: FOCAL, night: light === "night" ? 1 : 0, sh: 1, flap: 1, cam: CAMERA }, back, mirror, width, height],
+        );
+        const file = `${variant === 0 ? "a" : "b"}${String(index).padStart(2, "0")}.webp`;
+        await writeFile(join(dir, file), bytes(image));
+        total += image.length;
+      }
+    }
+    console.log(`타자 ${name}-${light}: ${((total * 0.75) / 1024) | 0}KB`);
+  }
+}
+
+checkBox();
+const wanted = process.argv.slice(2);
+const names = wanted.filter((w) => w !== "bg");
+for (const n of names) if (!UNIFORMS[n]) throw new Error(`모르는 유니폼: ${n} (${Object.keys(UNIFORMS).join(", ")})`);
+await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage();
+page.on("pageerror", (e) => console.error(e.message));
+await page.setContent("<body></body>");
+for (const file of ["shoot.js", "back.js", "pose.cjs"]) await page.addScriptTag({ path: join(LIB, file) });
+console.time("그림");
+if (wanted.length === 0 || wanted.includes("bg")) await renderBackgrounds(page);
+for (const name of wanted.length === 0 ? Object.keys(UNIFORMS) : names) await renderBatter(page, name);
+console.timeEnd("그림");
+await browser.close();

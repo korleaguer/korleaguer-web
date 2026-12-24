@@ -1081,6 +1081,63 @@
     font-size: min(var(--text-micro), 100cqh * var(--tick-gap, 1));
     line-height: var(--text-micro--line-height);
   }
+
+  /*
+   * 타석 다시 보기 무대(AtBatReplay) 위 글자. 무대는 구장 그림에 맞춘 고정 높이(340px)라, 글자가 기기 글자 크기를 따라 커지면
+   * 점수판과 알약이 공과 타자를 덮는다. 그래서 역할 크기까지만 커지고 그 위로는 px에 묶는다(보통 크기에서는 역할 크기 그대로다).
+   * 같은 내용(결과·판정·구속)이 글자 크기를 따르는 무대 아래 결과 줄과 공 목록에 있다. 점수판 내용(이닝·아웃·주자·점수)은
+   * 큰 글씨에서만 결과 줄 아래에 글자로 나온다(.atbat-large-text). 굵기는 쓰는 곳에서 정한다.
+   */
+  /* 점수판 팀 이름, 볼카운트 글자(Micro) */
+  .atbat-micro {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  /* 점수판 바탕 글자, 무대 자리 영상 아래 한 줄(Caption) */
+  .atbat-caption {
+    font-size: min(var(--text-caption), 12px);
+    line-height: 1;
+  }
+
+  /* 이닝, 알약(몇 구·판정·구종), 번호 원, '투구/타구'·'공 보기' 버튼(Label) */
+  .atbat-label {
+    font-size: min(var(--text-label), 13px);
+    line-height: 1;
+  }
+
+  /* 점수, 구속 숫자(Summary) */
+  .atbat-figure {
+    font-size: min(var(--text-summary), 15px);
+    line-height: 1;
+  }
+
+  /* 타석 결과('안타'·'삼진', Stat Hero). 타자의 홈런만 가장 큰 숫자 크기(Stat Form)로 쓴다 */
+  .atbat-call,
+  .atbat-call-big {
+    font-size: min(var(--text-stat-hero), 28px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-shadow:
+      0 2px 14px rgb(0 0 0 / 0.67),
+      0 0 2px rgb(0 0 0 / 0.53);
+  }
+
+  .atbat-call-big {
+    font-size: min(var(--text-stat-form), 44px);
+    letter-spacing: -0.03em;
+  }
+
+  /*
+   * 큰 글씨에서만 보이는 줄(무대 위 점수판의 글자판). 루트 글자가 19px(약 1.2배)를 넘으면 열리고, 그 아래에서는 높이 0이다.
+   * 보통 크기에서는 점수판이 읽히므로 같은 말을 두 번 보이지 않는다. 글자 배율은 앱(--app-font-scale)으로 바뀌든 브라우저 설정으로
+   * 바뀌든 rem에 드러나서 rem과 px의 차로 가른다.
+   */
+  .atbat-large-text {
+    max-height: clamp(0px, (1rem - 19px) * 999, 8rem);
+    overflow: hidden;
+  }
 }
 
 @keyframes celebrate-pop {
@@ -1361,5 +1418,23 @@
   overscroll-behavior-x: contain;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* 타석 다시 보기(AtBatReplay): 타석이 끝나 점수가 바뀌면 점수판 숫자가 한 번 커졌다 돌아온다 */
+.atbat-score-pop {
+  animation: atbat-score-pop 300ms var(--ease-out-expo);
+}
+
+@keyframes atbat-score-pop {
+  from {
+    color: #f5b301;
+    scale: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atbat-score-pop {
+    animation: none;
   }
 }
