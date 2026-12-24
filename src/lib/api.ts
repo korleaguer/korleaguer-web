@@ -143,6 +143,14 @@ export type GameDetail = S["GameDetail"];
 
 export type GamePlay = S["GameDetailGamePlay"];
 
+/** 타석 하나에 들어온 공 기록(korleaguer-server#598). 타석을 시작할 때의 주자·아웃·점수와 공마다 판정·구종·구속·궤적 */
+export type PlayTrack = S["PlayTrack"];
+
+export type TrackPitch = S["PlayTrackPitch"];
+
+/** 공 하나의 궤적: MLB가 잰 처음 위치·속도·가속도(피트·초)와 홈플레이트까지 걸린 시간, 스트라이크존 위아래 높이 */
+export type PitchFlight = S["PlayTrackFlight"];
+
 export type GameHighlight = S["GameDetailGameHighlight"];
 
 /**

@@ -18,7 +18,7 @@ api가 꺼져 있어도 화면은 뜬다. 이때는 "데이터 서버에 연결�
 
 ### 화면 시험(Playwright)
 
-휴대폰 폭(375px)과 앱 큰 글씨(2배)에서 가로로 넘치는 곳이 없는지, 아래 창이 뒤로 가기로 닫히는지, 검색엔진이 읽는 `/robots.txt`·`/sitemap.xml`·대표 주소가 맞는지 본다(`e2e/`). CI의 '화면 시험' 작업이 PR마다 돌린다.
+휴대폰 폭(375px)과 앱 큰 글씨(2배)에서 가로로 넘치는 곳이 없는지, 아래 창이 뒤로 가기로 닫히는지, 경기 상세 창의 타석 다시 보기가 기록대로 나오는지, 검색엔진이 읽는 `/robots.txt`·`/sitemap.xml`·대표 주소가 맞는지 본다(`e2e/`). CI의 '화면 시험' 작업이 PR마다 돌린다.
 
 ```bash
 npx playwright install chromium               # 처음 한 번(브라우저 받기)
@@ -31,6 +31,7 @@ npm run test:e2e                              # 가짜 api(18555)와 웹(3623)�
   1. `ssh -N -L 18234:<api 컨테이너 주소>:8080 korleaguer-admin`
   2. `RECORD_FROM=http://localhost:18234 node e2e/mock-api.mjs`(녹화 모드로 18555에서 듣는다)
   3. 웹을 `API_BASE_URL=http://localhost:18555`로 띄우고 시험할 화면을 연다. 받은 응답이 녹화 파일에 더해진다.
+- 타석 다시 보기 시험이 쓰는 경기 상세(`/api/players/1/games/823471`)는 운영 응답에 서버 코드로 뽑은 공 궤적 기록을 붙이고 하이라이트 사진 주소를 비운 것이다. 다시 녹화하면 운영 응답으로 바뀌므로, 운영에 그 경기의 공 기록이 채워졌는지 보고 녹화한다.
 - 녹화는 그날 데이터라 날짜에 따라 화면이 조금 달라질 수 있다. 넘침·뒤로 가기만 보고 그림 비교는 하지 않는다(헛실패가 잦다).
 
 ## 환경변수
@@ -109,16 +110,23 @@ src/
 ├── components/               화면 조각
 │   ├── home/                 최근 경기, 순위판, 시즌 성적 표
 │   ├── players/              선수 목록의 카드
-│   ├── player/               선수 머리, 시즌 요약, 경기 기록
+│   ├── player/               선수 머리, 시즌 요약, 경기 기록, 경기 상세 창(타석 다시 보기)
 │   └── *.tsx                 여러 화면이 같이 쓰는 조각(띠, 카드, 표 칸, 승패 표시, 선수 사진, 팀 로고, 상단 메뉴 등)
 └── lib/
     ├── api.ts                서버 응답 타입 별칭 + 응답 다듬기 + api 호출 함수
     ├── api-schema.d.ts       서버 명세에서 자동으로 만든 응답 타입(손으로 고치지 않는다)
     ├── format.ts             숫자·날짜 표시(.276, 4.76, 9월 27일(일) 05:05). 값이 없거나 이상하면 "-"
     ├── stats.ts              순위·1위 계산
+    ├── atbat.ts              타석 다시 보기 계산(공 궤적·타구 길, 어느 타자 그림을 쓸지)
     ├── teams.ts              팀 색·팀 로고 주소(팀 약어 teamAbbr 기준)
     └── useImageFailed.ts     사진·로고가 안 뜬 것을 알아내는 훅 (client 컴포넌트 전용)
 ```
+
+`public/atbat/v1/`은 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 8.5MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
+
+- 다시 만들기: `node scripts/atbat/render.mjs`(전부, 약 5분) · `node scripts/atbat/render.mjs bg`(배경만) · `node scripts/atbat/render.mjs sf51 plain`(그 유니폼만). GPU가 있는 맥의 Chrome이 필요하다.
+- 그림이 바뀌면 폴더 이름(`v1`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다.
+- 선수가 팀을 옮기거나 새 선수가 오면 스크립트의 `UNIFORMS`에 유니폼(색·이름·번호)을 더해 그 벌을 만들고, `src/lib/atbat.ts`의 `UNIFORMS`에 선수 이름과 팀을 적는다. 적지 않은 선수는 이름 없는 회색 유니폼으로 나온다.
 
 API 응답 모양은 서버 저장소의 명세 파일(`openapi.json`, 서버 테스트가 코드와 같은지 확인한다)에서 만든다.
 `openapi/server.json`이 그 사본이고, `src/lib/api-schema.d.ts`는 거기서 만든 타입이다. `src/lib/api.ts`의 타입은 모두 그 별칭이다.

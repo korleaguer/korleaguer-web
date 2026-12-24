@@ -1129,6 +1129,7 @@ export interface components {
             /** Format: int32 */
             distanceM: number | null;
             playId: string | null;
+            track: components["schemas"]["PlayTrack"] | null;
         };
         GameLine: {
             /** Format: int64 */
@@ -1536,6 +1537,82 @@ export interface components {
             date: string;
             /** Format: double */
             eraPlus: number;
+        };
+        PlayTrack: {
+            /** @enum {string|null} */
+            batSide: "L" | "R" | null;
+            /** @enum {string|null} */
+            pitchHand: "L" | "R" | null;
+            onFirst: boolean;
+            onSecond: boolean;
+            onThird: boolean;
+            /** Format: int32 */
+            outsBefore: number;
+            /** Format: int32 */
+            outsAfter: number;
+            /** Format: int32 */
+            awayScoreBefore: number;
+            /** Format: int32 */
+            homeScoreBefore: number;
+            /** Format: int32 */
+            awayScoreAfter: number;
+            /** Format: int32 */
+            homeScoreAfter: number;
+            runnersAfter: components["schemas"]["PlayTrackRunners"] | null;
+            hitSpot: components["schemas"]["PlayTrackHitSpot"] | null;
+            pitches: components["schemas"]["PlayTrackPitch"][];
+        };
+        PlayTrackFlight: {
+            /** Format: double */
+            x0: number;
+            /** Format: double */
+            y0: number;
+            /** Format: double */
+            z0: number;
+            /** Format: double */
+            vx0: number;
+            /** Format: double */
+            vy0: number;
+            /** Format: double */
+            vz0: number;
+            /** Format: double */
+            ax: number;
+            /** Format: double */
+            ay: number;
+            /** Format: double */
+            az: number;
+            /** Format: double */
+            plateTime: number;
+            /** Format: double */
+            extension: number | null;
+            /** Format: double */
+            zoneTop: number;
+            /** Format: double */
+            zoneBottom: number;
+        };
+        PlayTrackHitSpot: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        PlayTrackPitch: {
+            /** @enum {string} */
+            call: "BALL" | "CALLED_STRIKE" | "SWINGING_STRIKE" | "FOUL" | "IN_PLAY" | "HIT_BY_PITCH";
+            callKo: string;
+            pitchKo: string | null;
+            /** Format: int32 */
+            pitchKmh: number | null;
+            /** Format: int32 */
+            balls: number;
+            /** Format: int32 */
+            strikes: number;
+            flight: components["schemas"]["PlayTrackFlight"] | null;
+        };
+        PlayTrackRunners: {
+            first: boolean;
+            second: boolean;
+            third: boolean;
         };
         PlayerPageResponse: {
             /** @enum {string} */

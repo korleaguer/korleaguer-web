@@ -41,9 +41,11 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     APP_COMMIT=${APP_COMMIT} \
     SITE_URL=${SITE_URL}
-# 의존성(자주 안 바뀜) → 앱 코드(배포마다 바뀜) 순서로 담는다.
-# standalone server.js는 .next/static을 직접 복사해 줘야 내보낸다(public 폴더는 지금 없다).
+# 의존성(자주 안 바뀜) → 그림(가끔 바뀜) → 앱 코드(배포마다 바뀜) 순서로 담는다.
+# standalone server.js는 public과 .next/static을 직접 복사해 줘야 내보낸다.
+# public에는 타석 다시 보기 그림(public/atbat, 약 8.5MB)이 있다. 그림이 그대로인 배포에서는 이 레이어를 서버가 다시 받지 않는다.
 COPY --from=build --chown=node:node /app/standalone-node-modules ./node_modules
+COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
