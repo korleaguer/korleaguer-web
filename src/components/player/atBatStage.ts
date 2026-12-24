@@ -166,20 +166,32 @@ function image(src: string): HTMLImageElement {
 }
 const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 
+const folderOf = (url: string) => url.slice(0, url.lastIndexOf("/"));
+let preloading = 0;
+
 /**
- * 그림들을 미리 받는다. 한 장 받을 때마다 onEach를 부르고, 모두 끝나면(못 받은 것은 건너뛴다) 끝난다.
- * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 그리는 쪽(image)은 받아 둔 것만 보므로, 계속 못 받는
- * 동안에도 프레임마다 다시 요청하지 않는다
+ * 그림들을 묶음 차례대로 미리 받는다(한 묶음을 다 받아야 다음 묶음을 요청한다). 한 장 받을 때마다 onEach를 부르고,
+ * 모두 끝나면(못 받은 것은 건너뛴다) 끝난다. 모든 그림을 한꺼번에 요청하면 서버가 대역을 고루 나눠 보내, 느린 망에서는
+ * 첫 묶음(움직임 전체를 성기게 덮는 그림)까지 다 같이 늦게 끝난다.
+ * 전에 못 받은 그림은 여기서만 다시 받는다(망이 잠깐 끊겼던 경우). 타자를 그리는 쪽(batterArt)은 받아 둔 것만 보고 새로
+ * 요청하지 않는다. 다른 묶음(유니폼·낮밤) 폴더의 그림은 놓아준다: 한 묶음을 풀어 두면 많게는 약 230MB라, 여러 경기를
+ * 이어 볼 때 쌓이지 않게 한다. 새로 부르면 앞서 받던 차례는 지금 묶음까지만 받고 그만둔다
  */
-export function preload(urls: string[], onEach: () => void): Promise<void> {
-  return Promise.all(
-    urls.map((url) => {
-      const before = images.get(url);
-      if (before?.complete && before.naturalWidth === 0) images.delete(url);
-      const img = image(url);
-      return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
-    }),
-  ).then(() => undefined);
+export async function preload(groups: string[][], onEach: () => void): Promise<void> {
+  const turn = ++preloading;
+  const folders = new Set(groups.flat().map(folderOf));
+  for (const url of images.keys()) if (!folders.has(folderOf(url))) images.delete(url);
+  for (const urls of groups) {
+    if (turn !== preloading) return;
+    await Promise.all(
+      urls.map((url) => {
+        const before = images.get(url);
+        if (before?.complete && before.naturalWidth === 0) images.delete(url);
+        const img = image(url);
+        return loaded(img) ? undefined : img.decode().then(onEach, () => undefined);
+      }),
+    );
+  }
 }
 
 const zoneProject =
@@ -404,8 +416,8 @@ export function createStage(o: Options): Stage {
   function batterArt(s: Scene): [HTMLImageElement, number][] {
     // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
     const got = (art: BatterArt, frame: number) => {
-      const img = image(batterUrl(o.uniform, o.light, art, frame));
-      return loaded(img) ? img : null;
+      const img = images.get(batterUrl(o.uniform, o.light, art, frame));
+      return img && loaded(img) ? img : null;
     };
     const nearest = (art: "low" | "take", frame: number): HTMLImageElement | null => {
       const count = art === "take" ? TAKE_STEPS.length : SWING_TIMES.length;

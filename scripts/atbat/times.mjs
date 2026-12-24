@@ -5,7 +5,7 @@
 //   node scripts/atbat/times.mjs            고른 값을 찍는다
 //   node scripts/atbat/times.mjs --check    두 파일에 든 값이 지금 고른 값과 같은지 본다(다르면 실패. e2e/atbat-path.spec.ts가 돌린다)
 //
-// 기준: 화면이 이웃한 두 장을 겹쳐 이으므로, 두 장 사이에 몸 관절이 BODY px·방망이 끝이 BAT px 넘게 가지 않게 한다(화면 1배 기준).
+// 기준: 화면이 이웃한 두 장을 겹쳐 이으므로, 두 장 사이에 몸(관절·챙 끝·발끝)이 BODY px·방망이 끝이 BAT px 넘게 가지 않게 한다(화면 1배 기준).
 // 다만 화면 한 장(1/60초)에 지나가는 것보다 촘촘하게는 뽑지 않는다(뽑아도 건너뛴다). 화면은 공이 나는 동안 SLOW배 느리게 돌기 때문에
 // 그 구간은 실제 시간으로는 더 촘촘해야 한다. 실제 빠르기 기준으로만 고르면 발을 내딛는 구간이 1초에 9장이 되어 버벅여 보인다(#662)
 import { readFileSync } from "node:fs";
@@ -27,8 +27,11 @@ const found = (pattern) => {
 const [SLOW] = found(/^const SLOW = ([\d.]+);$/m);
 const [RELEASE] = found(/^const RELEASE = ([\d.]+);$/m);
 const WIND = Math.max(...found(/const wind = .*\? ([\d.]+) : ([\d.]+);/));
-/** 공이 손을 떠나 홈플레이트까지 오는 시간(초)의 범위. 느린 공일수록 느린 화면이 일찍 시작된다 */
-const PLATE_TIMES = [0.36, 0.4, 0.44, 0.48, 0.52, 0.56];
+/**
+ * 공이 손을 떠나 홈플레이트까지 오는 시간(초)의 범위. 느린 공일수록 느린 화면이 일찍 시작된다.
+ * 2026 시즌 이정후·김하성 타석의 공 2,793개는 0.36~0.54초이고, 야수가 마운드에 올라 던진 공 5개(0.2%)만 0.69~0.98초였다
+ */
+const PLATE_TIMES = [0.36, 0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1.0];
 /** 카메라. render.mjs의 CAMERA·FOCAL과 같다 */
 const CAMERA = [0, 2.7, -16];
 const FOCAL = 864;
@@ -62,20 +65,29 @@ function rate(t) {
 }
 
 const onScreen = ([x, y, z]) => [(x * FOCAL) / (z - CAMERA[2]), ((CAMERA[1] - y) * FOCAL) / (z - CAMERA[2])];
-/** 두 자세 사이에 몸에서 가장 많이 간 관절과 방망이 끝(ORDER의 15번째)이 화면에서 간 길이 */
+/** 관절에서 방향 값 쪽으로 뻗은 끝: 헬멧 챙 끝은 머리에서 0.65피트 앞, 발끝은 발목에서 0.67피트 앞이다(lib/batter.glsl의 치수) */
+const BRIM = 0.65;
+const TOE = 0.67;
+function tip(from, toward, length) {
+  const size = Math.hypot(...toward);
+  return from.map((value, axis) => value + (toward[axis] / size) * length);
+}
+/**
+ * 화면에서 움직임을 재는 점들: 몸의 관절 14개(ORDER의 앞 14개), 챙 끝, 두 발끝, 그리고 맨 끝에 방망이 끝.
+ * 고개만 돌리거나(안 치는 공을 눈으로 따라갈 때) 발만 도는 구간은 관절이 거의 안 움직여서, 끝점을 함께 재지 않으면 성기게 뽑힌다
+ */
+const points = (p) => [...ORDER.slice(0, 14).map((joint) => p[joint]), tip(p.hd, p.hf, BRIM), tip(p.lF, p.fl, TOE), tip(p.rF, p.fr, TOE), p.b];
+/** 두 자세 사이에 몸에서 가장 많이 간 점과 방망이 끝이 화면에서 간 길이 */
 function moved(poseAt, from, to, unit) {
   const steps = Math.max(1, Math.round((to - from) / unit));
-  const path = ORDER.slice(0, 15).map(() => 0);
-  let before = poseAt(from);
+  let before = points(poseAt(from)).map(onScreen);
+  const path = before.map(() => 0);
   for (let n = 1; n <= steps; n++) {
-    const now = poseAt(from + ((to - from) * n) / steps);
-    ORDER.slice(0, 15).forEach((joint, j) => {
-      const [p, q] = [onScreen(before[joint]), onScreen(now[joint])];
-      path[j] += Math.hypot(p[0] - q[0], p[1] - q[1]);
-    });
+    const now = points(poseAt(from + ((to - from) * n) / steps)).map(onScreen);
+    now.forEach(([x, y], j) => (path[j] += Math.hypot(x - before[j][0], y - before[j][1])));
     before = now;
   }
-  return [Math.max(...path.slice(0, 14)), path[14]];
+  return [Math.max(...path.slice(0, -1)), path[path.length - 1]];
 }
 const round = (t) => Math.round(t * 1000) / 1000;
 

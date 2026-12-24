@@ -163,7 +163,8 @@ export default function AtBatReplay({
       resume: made.resume,
     };
     const timer = window.setTimeout(start, PRELOAD_WAIT_MS);
-    void preload([parkUrl("zone", light), parkUrl("field", light), ...batterUrls(uniform, light, atBat.pitches)], made.redraw).then(start);
+    const [first, ...rest] = batterUrls(uniform, light, atBat.pitches);
+    void preload([[parkUrl("zone", light), parkUrl("field", light), ...first], ...rest], made.redraw).then(start);
     const observer = new ResizeObserver(made.resize);
     observer.observe(zone);
     return () => {

@@ -122,7 +122,7 @@ src/
     └── useImageFailed.ts     사진·로고가 안 뜬 것을 알아내는 훅 (client 컴포넌트 전용)
 ```
 
-`public/atbat/v3/`는 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 29MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
+`public/atbat/v3/`는 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 31MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
 
 - 다시 만들기: `node scripts/atbat/render.mjs`(전부, 약 20분. 유니폼 한 벌에 약 4분) · `node scripts/atbat/render.mjs bg`(배경만) · `node scripts/atbat/render.mjs sf51 plain`(그 유니폼만). GPU가 있는 맥의 Chrome이 필요하다.
 - 그림이 바뀌면 폴더 이름(`v3`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다.

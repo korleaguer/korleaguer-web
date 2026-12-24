@@ -235,12 +235,13 @@ export function hitSeconds(atBat: ReplayAtBat): number {
  * 화면에서 이웃한 두 장 사이가 화면 한두 장이 되게 scripts/atbat/times.mjs가 골랐고(손으로 고치지 않는다), 화면은 이웃한 두 장을 겹쳐 잇는다
  */
 export const SWING_TIMES = [
-  -1.15, -1.049, -0.982, -0.952, -0.93, -0.912, -0.896, -0.88, -0.864, -0.847, -0.83, -0.813, -0.797, -0.781, -0.765, -0.748, -0.73, -0.709,
-  -0.687, -0.663, -0.638, -0.611, -0.581, -0.548, -0.501, -0.454, -0.425, -0.403, -0.383, -0.364, -0.347, -0.331, -0.315, -0.299, -0.283, -0.268,
-  -0.252, -0.235, -0.224, -0.216, -0.209, -0.203, -0.197, -0.191, -0.185, -0.179, -0.173, -0.167, -0.161, -0.155, -0.149, -0.143, -0.137, -0.131,
-  -0.125, -0.119, -0.113, -0.107, -0.101, -0.095, -0.089, -0.083, -0.077, -0.071, -0.065, -0.059, -0.053, -0.047, -0.041, -0.035, -0.029, -0.023,
-  -0.017, -0.011, -0.005, 0, 0.006, 0.012, 0.019, 0.026, 0.034, 0.042, 0.05, 0.059, 0.068, 0.078, 0.088, 0.099, 0.11, 0.122,
-  0.134, 0.147, 0.16, 0.174, 0.189, 0.204, 0.219, 0.235, 0.251, 0.267, 0.283, 0.299, 0.315, 0.331, 0.347, 0.363, 0.379, 0.4,
+  -1.15, -1.049, -0.982, -0.952, -0.93, -0.912, -0.896, -0.881, -0.867, -0.853, -0.839, -0.825, -0.811, -0.796, -0.781, -0.765, -0.748, -0.73,
+  -0.709, -0.687, -0.663, -0.638, -0.613, -0.586, -0.555, -0.512, -0.46, -0.429, -0.407, -0.387, -0.368, -0.351, -0.334, -0.318, -0.302, -0.286,
+  -0.271, -0.255, -0.239, -0.227, -0.219, -0.212, -0.205, -0.199, -0.193, -0.187, -0.181, -0.175, -0.167, -0.161, -0.155, -0.149, -0.143, -0.137,
+  -0.131, -0.125, -0.119, -0.113, -0.107, -0.101, -0.095, -0.089, -0.083, -0.077, -0.071, -0.065, -0.059, -0.053, -0.047, -0.041, -0.035, -0.029,
+  -0.023, -0.017, -0.011, -0.005, 0, 0.006, 0.012, 0.019, 0.026, 0.034, 0.042, 0.05, 0.059, 0.068, 0.078, 0.088, 0.099, 0.11,
+  0.122, 0.134, 0.147, 0.16, 0.174, 0.189, 0.204, 0.219, 0.235, 0.251, 0.267, 0.283, 0.299, 0.315, 0.331, 0.347, 0.363, 0.379,
+  0.4,
 ];
 /** 안 치는 공이 스윙에서 벗어나는 장면: 앞발을 디딘 때(-0.167초). 그 뒤는 지켜보는 그림(c)을 쓴다 */
 export const TAKE_FRAME = SWING_TIMES.indexOf(-0.167);
@@ -254,8 +255,8 @@ const HIGH_SWING = [TAKE_FRAME + 1, SWING_TIMES.indexOf(0.189)];
  * 0은 스윙의 TAKE_FRAME 장면, 2는 준비 자세 장면(0번)을 그대로 쓴다. scripts/atbat/render.mjs의 TAKE_STEPS와 같아야 한다(값은 scripts/atbat/times.mjs가 고른다)
  */
 export const TAKE_STEPS = [
-  0.31, 0.63, 1, 1.135, 1.195, 1.245, 1.29, 1.33, 1.37, 1.41, 1.45, 1.49, 1.53, 1.57, 1.61, 1.65, 1.695, 1.74,
-  1.795, 1.86,
+  0.095, 0.195, 0.3, 0.415, 0.54, 0.685, 0.86, 1, 1.135, 1.195, 1.245, 1.29, 1.33, 1.365, 1.405, 1.445, 1.485, 1.525,
+  1.565, 1.605, 1.645, 1.685, 1.72, 1.755, 1.79, 1.83, 1.885,
 ];
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점인 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). scripts/atbat/render.mjs의 BOX와 같아야 한다 */
 export const BATTER_BOX = [-54, -238, 310, 174] as const;
@@ -330,13 +331,20 @@ export function batterUrl(uniform: string, light: Light, art: BatterArt, frame: 
   return `${ASSETS}/${uniform}-${light}/${variant}${String(frame).padStart(3, "0")}.webp`;
 }
 
-/** 한 타석에 필요한 타자 그림 주소 모두. 높은 공 스윙·지켜보는 그림은 그런 공이 있는 타석만 받는다 */
-export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[]): string[] {
+/**
+ * 한 타석에 필요한 타자 그림 주소 모두를 받을 차례대로 네 묶음으로 나눈 것. 높은 공 스윙·지켜보는 그림은 그런 공이 있는 타석만 받는다.
+ * 첫 묶음은 여덟 장에 한 장꼴로 움직임 전체를 덮고, 다음 묶음들이 그 사이를 채운다(네 장에 한 장 → 두 장에 한 장 → 나머지).
+ * 느린 망에서 다 받기 전에 재생이 시작돼도 받은 그림이 움직임 전체에 고루 퍼져 있어, 타자가 성기게라도 끝까지 움직인다
+ * (화면은 못 받은 장면을 가까운 장면으로 대신한다). 장면 번호 차례로 받으면 뒤쪽 장면이 없어 타자가 멈춰 있다
+ */
+export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[]): string[][] {
   const arts = new Set(pitches.map(batterArtOf));
-  const urls = SWING_TIMES.map((_, frame) => batterUrl(uniform, light, "low", frame));
-  if (arts.has("high")) for (let frame = HIGH_SWING[0]; frame < HIGH_SWING[1]; frame++) urls.push(batterUrl(uniform, light, "high", frame));
-  if (arts.has("take")) for (let frame = 0; frame < TAKE_STEPS.length; frame++) urls.push(batterUrl(uniform, light, "take", frame));
-  return urls;
+  const frames: [BatterArt, number][] = SWING_TIMES.map((_, frame) => ["low", frame]);
+  if (arts.has("high")) for (let frame = HIGH_SWING[0]; frame < HIGH_SWING[1]; frame++) frames.push(["high", frame]);
+  if (arts.has("take")) for (let frame = 0; frame < TAKE_STEPS.length; frame++) frames.push(["take", frame]);
+  return [8, 4, 2, 1].map((every, n, steps) =>
+    frames.filter(([, frame]) => steps.findIndex((step) => frame % step === 0) === n).map(([art, frame]) => batterUrl(uniform, light, art, frame)),
+  );
 }
 
 /** 구장 배경: 타자 뒤에서 본 그림(zone)과 위에서 본 그림(field) */

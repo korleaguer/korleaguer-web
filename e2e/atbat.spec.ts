@@ -252,3 +252,22 @@ for (const scale of [0.85, 1, 2]) {
     expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
   });
 }
+
+test("타자 그림은 성긴 묶음(여덟 장에 한 장)을 다 받은 뒤에야 나머지를 요청한다", async ({ page }) => {
+  // 모두 한꺼번에 요청하면 서버가 대역을 고루 나눠 보내, 느린 망에서는 움직임 전체를 덮는 첫 묶음까지 다 같이 늦게 끝난다
+  const asked: number[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/atbat/v3/*/a*.webp", async (route) => {
+    asked.push(Number(/a(\d{3})\.webp/.exec(route.request().url())?.[1]));
+    await held;
+    await route.fallback();
+  });
+  await open(page);
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  // 첫 묶음을 못 받고 있는 동안에는 다음 묶음을 요청하지 않는다
+  await page.waitForTimeout(500);
+  expect(asked.filter((frame) => frame % 8 !== 0)).toEqual([]);
+  release();
+  await expect.poll(() => asked.some((frame) => frame % 2 === 1)).toBe(true);
+});
