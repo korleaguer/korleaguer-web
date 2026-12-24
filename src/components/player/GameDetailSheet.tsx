@@ -545,14 +545,15 @@ function DetailContent({
       <p className="mt-4 text-micro text-muted">
         기록·영상 출처: MLB, Baseball Savant
         {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료를 바탕으로 만든 것이라, 그 그림이 보이는 화면에 자료와 라이선스를 적는다 */}
-        {atBats && (
-          <>
-            {" · 타자 동작: "}
-            <SourceLink href="https://github.com/drivelineresearch/openbiomechanics">Driveline OpenBiomechanics Project</SourceLink> 자료를 바탕으로 만든 그림 ·{" "}
-            <SourceLink href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</SourceLink>
-          </>
-        )}
+        {atBats && " · 타자 동작은 아래 자료를 바탕으로 만든 그림"}
       </p>
+      {/* 링크 둘은 글과 따로 한 줄에 나란히 둔다. 글 사이에 두면 줄이 갈릴 때 위아래 링크의 누름 영역(44px)이 겹친다 */}
+      {atBats && (
+        <p className="flex flex-wrap gap-x-4 text-micro text-muted">
+          <SourceLink href="https://github.com/drivelineresearch/openbiomechanics">Driveline OpenBiomechanics Project</SourceLink>
+          <SourceLink href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</SourceLink>
+        </p>
+      )}
       <p aria-live="polite" className="sr-only">
         {clipStatus}
       </p>
@@ -648,11 +649,10 @@ function DetailContent({
   );
 }
 
-/** 하이라이트 제목: 한국어가 있으면 한국어가 주 글자고 영어 원제는 둘째 줄(original), 없으면 영어 한 줄 */
-/** 출처 줄 안의 바깥 링크(새 탭) */
+/** 출처 줄 아래의 바깥 링크(새 탭). 높이 44px이 누름 영역이다 */
 function SourceLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="press tap-target inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-11 items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
       {children}
       <ExternalLinkIcon />
       <span className="sr-only"> (새 탭에서 열림)</span>
@@ -660,6 +660,7 @@ function SourceLink({ href, children }: { href: string; children: string }) {
   );
 }
 
+/** 하이라이트 제목: 한국어가 있으면 한국어가 주 글자고 영어 원제는 둘째 줄(original), 없으면 영어 한 줄 */
 function highlightTitle(h: GameHighlight): { main: string; original: string | null } {
   // 영어 제목은 서버에서 빌 수 있다(받을 때 api.ts가 빈 글자로 바꾼다)
   return h.titleKo ? { main: h.titleKo, original: h.title } : { main: h.title ?? "", original: null };

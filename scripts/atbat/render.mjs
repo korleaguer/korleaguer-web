@@ -6,7 +6,7 @@
 //   node scripts/atbat/render.mjs sf51 plain 그 유니폼의 타자 그림만
 //
 // GPU가 있는 맥의 Chrome이 필요하다(WebGL2, Playwright가 띄운다). CI에서는 돌리지 않고 만든 그림을 저장소에 둔다.
-// 타자 자세(lib/pose.cjs)를 바꿔 그림 상자가 달라지면 아래 BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 함께 고친다.
+// 타자 자세(lib/pose.cjs)를 바꿔 그림 상자가 달라지면 아래 BOX와 src/lib/atbat.ts의 BATTER_BOX를 함께 고친다.
 import { chromium } from "@playwright/test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -162,7 +162,7 @@ async function renderBatter(page, name) {
       await shot(`c${String(index).padStart(2, "0")}.webp`, at, step === 1 ? 0 : step < 1 ? 0.15 : 0.1);
     }
     // 이 폴더를 어떤 장면 값으로 뽑았는지 남긴다. 화면 쪽 값과 다르면(값만 바꾸고 이 벌을 다시 안 뽑았으면) e2e/atbat-path.spec.ts가 잡는다
-    await writeFile(join(dir, "scenes.json"), JSON.stringify({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: BOX }));
+    await writeFile(join(dir, "scenes.json"), JSON.stringify({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: BOX, split: SPLIT, merge: MERGE, takeAt: TAKE_AT }));
     console.log(`타자 ${name}-${light}: ${((total * 0.75) / 1024) | 0}KB`);
   }
 }

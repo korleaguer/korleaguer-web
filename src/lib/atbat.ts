@@ -293,6 +293,8 @@ const UNIFORMS = new Map<string, { team: string; set: string; bats: "L" | "R" }>
   ["김하성", { team: "DET", set: "det9", bats: "R" }],
 ]);
 const PLAIN_UNIFORM = "plain";
+/** 타자 그림 묶음 이름 모두. 묶음마다 public/atbat/v2 아래에 낮·밤 폴더가 있어야 한다(e2e/atbat-path.spec.ts가 본다) */
+export const UNIFORM_SETS = [...[...UNIFORMS.values()].map((uniform) => uniform.set), PLAIN_UNIFORM];
 
 /** 그 타석의 타자 그림 묶음과 서는 쪽. 투수 경기(pitcher)의 타석은 상대 타자라 이름 없는 그림이다 */
 export function batterOf(
