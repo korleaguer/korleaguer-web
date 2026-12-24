@@ -1,9 +1,11 @@
 // 타석 다시 보기의 무대(AtBatReplay가 쓴다). 캔버스 두 장에 그리고 시간을 돌린다: 타자 뒤에서 본 투구 화면과 위에서 본 타구 화면.
-// 구장과 타자는 미리 만든 그림(public/atbat/v1, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
+// 구장과 타자는 미리 만든 그림(public/atbat/v2, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
 // React 없이 돌고, 글자 판(점수·볼카운트·판정)에 필요한 상태만 onChange로 알린다
 import {
-  HIGH_BALL_FEET,
   SWING_TIMES,
+  TAKE_FRAME,
+  TAKE_STEPS,
+  batterArtOf,
   batterUrl,
   carryOf,
   fenceAt,
@@ -11,6 +13,7 @@ import {
   hitSeconds,
   parkUrl,
   pitchPath,
+  type BatterArt,
   type Light,
   type PitchKind,
   type ReplayAtBat,
@@ -36,7 +39,7 @@ const FIELD_SCALE = 0.98;
 const ZONE_ART = { width: 780, height: 380, x: 390, y: 212 };
 const FIELD_ART = { width: 700, height: 380, x: 350, y: 24 };
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점, [왼쪽, 위, 오른쪽, 아래]). render.mjs의 BOX와 같다 */
-const SPRITE_BOX = [-60, -251, 330, 171] as const;
+const SPRITE_BOX = [-54, -238, 310, 174] as const;
 /** 스트라이크존 가로 절반(피트): 홈플레이트 17인치 + 공 지름 */
 const ZONE_HALF_WIDTH = 0.83;
 const PLATE_FRONT = 17 / 12;
@@ -48,6 +51,14 @@ const SLOW = 2.7;
 const NO_FLIGHT_SECONDS = 0.12;
 /** 맞은 뒤 타구 화면으로 넘어가기까지(초) */
 const HIT_DELAY = 0.5;
+/** 스윙 시각(실제 초, 공이 닿는 순간 = 0)의 처음(준비 자세)과 끝(마무리), 안 치는 공이 멈추는 때(앞발을 디딘 때) */
+const STANCE = SWING_TIMES[0];
+const FINISH = SWING_TIMES[SWING_TIMES.length - 1];
+const TAKE_AT = SWING_TIMES[TAKE_FRAME];
+/** 공이 닿은 뒤 느린 화면이 실제 빠르기로 풀리는 데 걸리는 시간(초) */
+const RELEASE = 0.35;
+/** 방망이를 낸 다음 공으로 넘어갈 때 마무리 자세가 준비 자세로 겹쳐 바뀌는 시간(초) */
+const RESET = 0.22;
 const FONT = '"Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif';
 
 export type StageView = "zone" | "field";
@@ -114,8 +125,12 @@ type Scene = {
   u: number;
   /** 홈플레이트에 닿은 뒤 지난 시간(초). 닿기 전은 음수 */
   after: number;
-  /** 스윙 장면 시각(SWING_TIMES) */
+  /** 스윙 시각(실제 초, 공이 닿는 순간 = 0. SWING_TIMES의 범위) */
   swing: number;
+  /** 안 치는 공: 앞발을 디딘 뒤 공을 눈으로 따라간 만큼(0~1)과, 그 뒤 준비 자세로 돌아간 만큼(1~2). 0이면 스윙 그림을 쓴다 */
+  take: number;
+  /** 앞 공의 마무리 자세에서 넘어온 만큼(0~1). 1이면 다 넘어왔다 */
+  reset: number;
   /** 다 본 뒤 지난 공 궤적을 밝히는 정도 */
   fan: number;
   /** 타구가 간 만큼(0~1)과 떨어진 뒤 지난 시간(초) */
@@ -136,14 +151,6 @@ function seeded(seed: number) {
   let s = seed % 2147483647 || 1;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
-function nearest(values: number[], target: number): number {
-  let best = 0;
-  values.forEach((value, j) => {
-    if (Math.abs(value - target) < Math.abs(values[best] - target)) best = j;
-  });
-  return best;
-}
-
 const images = new Map<string, HTMLImageElement>();
 function image(src: string): HTMLImageElement {
   let img = images.get(src);
@@ -293,7 +300,10 @@ export function createStage(o: Options): Stage {
   const lastIndex = pitches.length - 1;
   const zoneCtx = o.zone.getContext("2d");
   const fieldCtx = o.field.getContext("2d");
-  if (!zoneCtx || !fieldCtx) {
+  /** 타자 그림 여러 장을 비율대로 더해 둘 화면 밖 캔버스 */
+  const blend = document.createElement("canvas");
+  const blendCtx = blend.getContext("2d");
+  if (!zoneCtx || !fieldCtx || !blendCtx) {
     o.onChange({ pitch: lastIndex, arrived: true, chain: false, call: false, stopped: true, view: "zone" });
     return NO_STAGE;
   }
@@ -323,7 +333,7 @@ export function createStage(o: Options): Stage {
   let running = false;
   let pausedAt: number | null = null;
   let state: StageState = { ...INITIAL_STAGE, pitch: i };
-  let lastScene: Scene = { i, now: 0, u: 0, after: -1, swing: 0, fan: 0, hit: 0, landed: 0 };
+  let lastScene: Scene = { i, now: 0, u: 0, after: -1, swing: STANCE, take: 0, reset: 1, fan: 0, hit: 0, landed: 0 };
   let lastFieldOpacity = 0;
   /** 화면에서 지워진 뒤(늦게 온 그림·크기 알림이 와도 그리지 않는다) */
   let dead = false;
@@ -350,6 +360,8 @@ export function createStage(o: Options): Stage {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(STAGE_HEIGHT * ratio);
     }
+    blend.width = Math.round((SPRITE_BOX[2] - SPRITE_BOX[0]) * ZONE_SCALE * ratio);
+    blend.height = Math.round((SPRITE_BOX[3] - SPRITE_BOX[1]) * ZONE_SCALE * ratio);
     // 좌타자는 홈플레이트 오른쪽(1루 쪽)에 선다. 타자 자리만큼 존을 반대쪽으로 민다
     const left = o.bats === "L";
     zone = { width, scale: ZONE_SCALE, cx: width / 2 + (left ? -40 : 40), hy: ZONE_ART.y * ZONE_SCALE, flip: !left };
@@ -382,6 +394,38 @@ export function createStage(o: Options): Stage {
     x.strokeStyle = "rgba(255,255,255,.95)";
     x.lineWidth = 1.5;
     x.strokeRect(a[0], a[1], w, h);
+  }
+
+  /**
+   * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다.
+   * 아직 못 받은 그림은 빼고 준다
+   */
+  function batterArt(s: Scene): [HTMLImageElement, number][] {
+    const at = (art: BatterArt, frame: number) => image(batterUrl(o.uniform, o.light, art, frame));
+    const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
+    let art: [HTMLImageElement, number][];
+    if (s.take > 0) {
+      // 지켜보는 그림: 디딘 장면(스윙 그림) → 지켜보는 그림들 → 준비 자세(스윙 그림 0번)
+      let k = 0;
+      while (k < TAKE_STEPS.length && s.take >= TAKE_STEPS[k]) k++;
+      const from = k === 0 ? 0 : TAKE_STEPS[k - 1];
+      const a = clamp((s.take - from) / ((k === TAKE_STEPS.length ? 2 : TAKE_STEPS[k]) - from));
+      art = [
+        [k === 0 ? at("low", TAKE_FRAME) : at("take", k - 1), 1 - a],
+        [k === TAKE_STEPS.length ? at("low", 0) : at("take", k), a],
+      ];
+    } else {
+      let k = 0;
+      while (k < SWING_TIMES.length - 2 && s.swing >= SWING_TIMES[k + 1]) k++;
+      const a = clamp((s.swing - SWING_TIMES[k]) / (SWING_TIMES[k + 1] - SWING_TIMES[k]));
+      art = [
+        [at(swingArt(s.i), k), 1 - a],
+        [at(swingArt(s.i), k + 1), a],
+      ];
+    }
+    if (s.reset < 1)
+      art = [[at(swingArt(s.i - 1), SWING_TIMES.length - 1), 1 - s.reset], ...art.map(([img, weight]): [HTMLImageElement, number] => [img, weight * s.reset])];
+    return art.filter(([img, weight]) => weight > 0.004 && loaded(img));
   }
 
   function drawZone(s: Scene) {
@@ -420,16 +464,25 @@ export function createStage(o: Options): Stage {
       }
     }
 
-    const sprite = image(batterUrl(o.uniform, o.light, end != null && end[1] > HIGH_BALL_FEET, nearest(SWING_TIMES, s.swing)));
+    const art = batterArt(s);
     mirrored(x, b, () => {
-      if (loaded(sprite))
-        x.drawImage(
-          sprite,
-          b.cx + SPRITE_BOX[0] * b.scale,
-          b.hy + SPRITE_BOX[1] * b.scale,
-          (SPRITE_BOX[2] - SPRITE_BOX[0]) * b.scale,
-          (SPRITE_BOX[3] - SPRITE_BOX[1]) * b.scale,
-        );
+      // 그림 상자를 화면 픽셀에 맞춘다(섞은 그림을 옮길 때 한 번 더 흐려지지 않게)
+      const left = Math.round((b.cx + SPRITE_BOX[0] * b.scale) * ratio) / ratio;
+      const top = Math.round((b.hy + SPRITE_BOX[1] * b.scale) * ratio) / ratio;
+      const width = blend.width / ratio;
+      const height = blend.height / ratio;
+      if (art.length === 1) x.drawImage(art[0][0], left, top, width, height);
+      else if (art.length > 1) {
+        // 화면 밖에서 비율대로 더한 뒤 올린다. 무대에 바로 겹쳐 그리면 사라지는 쪽 그림이 끝까지 진하게 남는다
+        const total = art.reduce((sum, [, weight]) => sum + weight, 0);
+        blendCtx!.clearRect(0, 0, blend.width, blend.height);
+        blendCtx!.globalCompositeOperation = "lighter";
+        for (const [img, weight] of art) {
+          blendCtx!.globalAlpha = weight / total;
+          blendCtx!.drawImage(img, 0, 0, blend.width, blend.height);
+        }
+        x.drawImage(blend, left, top, width, height);
+      }
     });
 
     for (let j = 0; j < s.i; j++) {
@@ -630,21 +683,36 @@ export function createStage(o: Options): Stage {
     // 이어 보기의 마지막 공이 인플레이면 타구 화면으로 넘어간다
     const flying = last && chain && hit ? hitTime : 0;
     const finish = flying ? HIT_DELAY + flying + (atBat.homeRun ? 2.6 : 1.6) : 0.9;
-    const swing =
-      t < wind
-        ? 0
-        : pitch.swing
-          ? after < 0
-            ? ease((u - 0.42) / 0.58)
-            : 1 + Math.min(0.8, after * 2.2)
-          : // 안 친 공: 살짝 움찔했다 돌아온다
-            0.45 * ease(u * 1.7) * (1 - ease(after * 2));
+    // 스윙 시각(실제 초). 공이 나는 동안은 공과 같은 느린 화면으로 돌아, 공이 닿을 때 방망이도 닿는다(0)
+    const lead = Math.min(travel / SLOW, -STANCE - 0.1);
+    let swing: number;
+    if (t < wind) {
+      // 던지기 전: 준비 자세에서 발을 든다. 끝 빠르기를 느린 화면에 맞춰 공이 뜰 때 움직임이 이어지게 한다
+      const p = t / wind;
+      const m = wind / SLOW / (-lead - STANCE);
+      swing = mix(STANCE, -lead, (3 - m) * p * p + (m - 2) * p * p * p);
+    } else if (after < 0) {
+      swing = after / SLOW;
+    } else {
+      // 닿은 뒤: 느린 화면이 실제 빠르기로 풀리며 끝까지 돌린다
+      const r = Math.min(after, RELEASE);
+      swing = Math.min(FINISH, after / SLOW + (1 - 1 / SLOW) * ((r * r) / (2 * RELEASE) + after - r));
+    }
+    let take = 0;
+    if (!pitch.swing && swing > TAKE_AT) {
+      // 안 치는 공: 앞발을 디딘 데서 멈춰 공을 눈으로 따라가고(0 → 1), 공이 지나가면 일어서며 앞발을 끌어와 준비 자세로 돌아간다(1 → 2)
+      take = after < 0 ? 1 - (swing / TAKE_AT) ** 2 : 1 + ease((after - 0.3) / 0.6);
+      swing = TAKE_AT;
+    }
     const scene: Scene = {
       i,
       now,
       u,
       after,
       swing,
+      take,
+      // 이어 보다가 앞 공에 방망이를 냈으면 그 마무리 자세에서 겹쳐 넘어온다
+      reset: i > 0 && chain && pitches[i - 1].swing ? clamp(t / RESET) : 1,
       fan: last && chain && after > finish ? ease((after - finish) / 0.9) : last && !chain && after > 30 ? 1 : 0,
       hit: flying ? clamp((after - HIT_DELAY) / flying) : 0,
       landed: flying ? Math.max(0, after - HIT_DELAY - flying) : 0,
@@ -696,7 +764,7 @@ export function createStage(o: Options): Stage {
       if (pausedAt !== null) pausedAt = clock();
       if (lastIndex < 0) {
         // 공이 없는 타석(고의4구 등): 타자가 선 장면과 결과만
-        paint({ i: -1, now: 0, u: 0, after: -1, swing: 0, fan: 0, hit: 0, landed: 0 }, 0);
+        paint({ i: -1, now: 0, u: 0, after: -1, swing: STANCE, take: 0, reset: 1, fan: 0, hit: 0, landed: 0 }, 0);
         emit({ pitch: -1, arrived: true, chain: false, call: true, stopped: true, view: "zone" });
         return;
       }

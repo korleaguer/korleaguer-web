@@ -1,6 +1,6 @@
 #version 300 es
 precision highp float;
-// 타자. pose5.js가 준 관절과 방향으로 몸을 만들고 조명·그림자를 계산한다. 단위 피트
+// 타자. pose.cjs가 준 관절과 방향으로 몸을 만들고 조명·그림자를 계산한다. 단위 피트
 uniform vec2 res,org;uniform float sm,k,F,night,sh,flap;uniform vec3 cam,J[21],cTop,cPant,cCap,cSock,cGl,cSkin,cPipe,cBat,cShoe;uniform sampler2D tx;out vec4 o;
 #define HD J[0]
 #define LS J[1]
@@ -33,6 +33,8 @@ float fold(vec3 p){float n=vn(p),m=vn(p*1.9+vec3(5.3,1.7,9.1));float a=1.-abs(2.
 float smin(float a,float b,float s){float h=max(s-abs(a-b),0.)/s;return min(a,b)-h*h*s*.25;}
 float limb(vec3 p,vec3 a,vec3 b,float r0,float r1,float bul,float at){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);float r=mix(r0,r1,t)+bul*exp(-pow((t-at)/.24,2.));return (length(p-a-d*t)-r)*.93;}
 float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/b;}
+// 신발 갑피(발 좌표: 옆, 위, 앞)
+float shoe(vec3 s){return smin(smin(ell(s-vec3(0,-.050,-.05),vec3(.138,.180,.195)),ell(s-vec3(0,-.090,.24),vec3(.152,.132,.34)),.12),ell(s-vec3(0,-.122,.47),vec3(.152,.098,.20)),.10);}
 float ring(vec3 p,vec3 c,vec3 u,float R,float r){vec3 q=p-c;float h=dot(q,u);return length(vec2(length(q-u*h)-R,h))-r;}
 struct Hit{float d;float m;vec3 q;};
 void u(inout Hit h,float d,float m,vec3 q){if(d<h.d){h.d=d;h.m=m;h.q=q;}}
@@ -45,13 +47,13 @@ Hit map(vec3 p){Hit h=Hit(1e3,0.,vec3(0));float bnd=length(p-(PC+vec3(0,.7,0)))-
  vec3 q;float t;float tor=torso(p,q,t);
  if(tor<.35){float up=smoothstep(TB+.030,TB+.055,t),an=atan(q.x,q.z);float f1=fold(vec3(an*1.9+t*1.3,t*2.6,2.)),f2=fold(vec3(q.x*3.+t*4.,t*5.-q.x*2.,q.z*3.));float bl=exp(-pow((t-TB-.105)/.075,2.));
   tor-=up*(.016+.034*bl+(f1-.45)*.030*(1.-.55*smoothstep(.5,.95,t))+(f2-.45)*.009)+(1.-up)*smoothstep(TB-.040,TB-.032,t)*.014;}
- // 어깨·소매·목깃은 저지와 한 덩어리
+ // 어깨·소매·목깃은 저지와 한 덩어리. 어깨 관절은 목 밑동보다 낮고, 그 사이를 승모근이 비스듬히 잇는다
  float skin=1e3;
  for(int i=0;i<2;i++){vec3 S=i==0?LS:RS,E=i==0?LE:RE,W=i==0?LW:RW,ad=normalize(E-S),ce=mix(S,E,.86);
-  float sl=limb(p,S,ce,.258,.222,0.,.5);sl-=.022*(fold(p*vec3(3.4,2.4,3.4)+float(i)*4.)-.45);sl=max(sl,dot(p-ce,ad)-.015*vn(p*9.));
-  tor=smin(tor,sl,.15);tor=smin(tor,length(p-S-sy*.02)-.262,.13);
+  float sl=limb(p,S,ce,.244,.222,0.,.5);sl-=.022*(fold(p*vec3(3.4,2.4,3.4)+float(i)*4.)-.45);sl=max(sl,dot(p-ce,ad)-.015*vn(p*9.));
+  tor=smin(tor,sl,.15);tor=smin(tor,length(p-S+sy*.045)-.228,.20);
   skin=min(skin,min(limb(p,S,E,.200,.158,.030,.42),limb(p,E,W,.158,.108,.032,.26)));skin=min(skin,length(p-E)-.150);}
- {vec3 e=p-(SC+sy*.07);vec3 z=cross(xc,sy);tor=smin(tor,ell(vec3(dot(e,xc),dot(e,sy),dot(e,z)+.03),vec3(.40,.165,.275)),.13);}
+ {vec3 e=p-(SC+sy*.07);vec3 z=cross(xc,sy);tor=smin(tor,ell(vec3(dot(e,xc),dot(e,sy)-.03,dot(e,z)+.03),vec3(.52,.190,.275)),.17);}
  // 골반·엉덩이·다리(바지)
  vec3 e=p-PC,pq=vec3(dot(e,xp),dot(e,yp),dot(e,zp));float glu=min(ell(pq-vec3(-.178,-.10,-.090),vec3(.225,.245,.172)),ell(pq-vec3(.178,-.10,-.090),vec3(.225,.245,.172)));
  float body=smin(tor,glu,.17),legs=1e3;vec3 lq=vec3(0);
@@ -62,8 +64,9 @@ Hit map(vec3 p){Hit h=Hit(1e3,0.,vec3(0));float bnd=length(p-(PC+vec3(0,.7,0)))-
   if(l<legs){legs=l;lq=vec3(float(i),dot(p-K,sd),0.);}
   u(h,limb(p,mix(K,A,.5),A+sd*.02,.182,.122,.036,.24),5.,vec3(0));
   vec3 fx=normalize(cross(UP,f)),fy=cross(f,fx),s=vec3(dot(p-A,fx),dot(p-A,fy),dot(p-A,f));
-  float sho=smin(smin(ell(s-vec3(0,-.050,-.05),vec3(.138,.180,.195)),ell(s-vec3(0,-.090,.24),vec3(.152,.132,.34)),.12),ell(s-vec3(0,-.122,.47),vec3(.152,.098,.20)),.10);sho=max(sho,-(s.y+.198));u(h,sho*.9,6.,s);
-  u(h,max(abs(s.y+.217)-.019,(length(vec2(s.x/.170,(s.z-.20)/.515))-1.)*.17)*.85,7.,s);}
+  // 밑창은 갑피를 자른 단면과 같은 윤곽이다(더 넓으면 신발 밑에 판을 댄 것처럼 보인다)
+  u(h,max(shoe(s),-(s.y+.150))*.9,6.,s);
+  u(h,max(abs(s.y+.193)-.043,shoe(vec3(s.x,-.150,s.z))-.012)*.85,7.,s);}
  if(legs<body)u(h,smin(body,legs,.17)*.80,2.,lq);else u(h,smin(body,legs,.17)*.80,1.,vec3(q.x,t,q.z));
  u(h,skin,4.,vec3(0));
  // 장갑 낀 손과 방망이
@@ -95,7 +98,7 @@ void main(){setup();vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);vec2 j=fra
  else if(m==4){c=cSkin;r=.52;wrap=.25;c*=.93+.14*fbm(p*9.);if(q.z>10.){vec3 z=q-vec3(0,0,20.);float hair=smoothstep(.03,-.04,z.z+.5*max(0.,-z.y-.17))*smoothstep(-.31,-.24,z.y);c=mix(c,vec3(.016,.013,.011),hair);if(hair>.5){r=.6;n=normalize(n+(vn(p*vec3(120.,20.,120.))-.5)*.5);}}}
  else if(m==5){c=cSock;r=.85;c*=.9+.15*sin(p.x*160.+p.z*160.);}
  else if(m==6){c=cShoe;r=.36;float w=smoothstep(.02,.0,abs(q.y+.10-.10*sin(q.z*5.))-.016)*step(.02,q.z);c=mix(c,vec3(.72),w*.8);}
- else if(m==7){c=vec3(.055);r=.6;}
+ else if(m==7){c=cShoe*1.6+.012;r=.6;}
  else if(m==9){c=mix(vec3(.030),cGl,smoothstep(.18,.20,q.y));if(q.y>.275)c=vec3(.03);r=.46;n=normalize(n+(vn(p*60.)-.5)*.10);}
  else if(m==10){float gr=vn(vec3(q.x*2.,p.x*60.,p.z*60.));c=cBat*(.82+.36*gr);r=.24;if(q.x<.95)c=mix(c,vec3(.10,.08,.06),.5);if(abs(q.x-1.72)<.014)c*=.25;}
  else if(m==11){c=cCap;r=.17;}

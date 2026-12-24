@@ -122,10 +122,11 @@ src/
     └── useImageFailed.ts     사진·로고가 안 뜬 것을 알아내는 훅 (client 컴포넌트 전용)
 ```
 
-`public/atbat/v1/`은 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 8.5MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
+`public/atbat/v2/`는 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 16MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
 
-- 다시 만들기: `node scripts/atbat/render.mjs`(전부, 약 5분) · `node scripts/atbat/render.mjs bg`(배경만) · `node scripts/atbat/render.mjs sf51 plain`(그 유니폼만). GPU가 있는 맥의 Chrome이 필요하다.
-- 그림이 바뀌면 폴더 이름(`v1`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다.
+- 다시 만들기: `node scripts/atbat/render.mjs`(전부, 약 15분. 유니폼 한 벌에 약 3분) · `node scripts/atbat/render.mjs bg`(배경만) · `node scripts/atbat/render.mjs sf51 plain`(그 유니폼만). GPU가 있는 맥의 Chrome이 필요하다.
+- 그림이 바뀌면 폴더 이름(`v2`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다.
+- 타자 자세(`scripts/atbat/lib/pose.cjs`)는 Driveline OpenBiomechanics Project의 타격 모션캡처(CC BY-NC-SA 4.0)에서 낸 값이다. 그래서 자세 값과 타자 그림은 비상업 · 출처 표시 · 같은 조건으로 공유를 따르고, 자료 원본은 저장소에 두지 않는다. 프로 스포츠 조직과 금융 분석 회사 관련자는 이 자료를 쓰지 못한다는 조건도 붙어 있다.
 - 선수가 팀을 옮기거나 새 선수가 오면 스크립트의 `UNIFORMS`에 유니폼(색·이름·번호)을 더해 그 벌을 만들고, `src/lib/atbat.ts`의 `UNIFORMS`에 선수 이름과 팀을 적는다. 적지 않은 선수는 이름 없는 회색 유니폼으로 나온다.
 
 API 응답 모양은 서버 저장소의 명세 파일(`openapi.json`, 서버 테스트가 코드와 같은지 확인한다)에서 만든다.
