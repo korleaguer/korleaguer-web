@@ -148,6 +148,9 @@ const CAUGHT_ABOVE_DEG = 25;
  * 무대 아래 끝이라, 더 뒤에서 잡힌 공은 방향만 살려 이 안으로 당겨 그린다(점과 고리가 잘리지 않게)
  */
 const BEHIND_HOME = 18;
+/** 뜬공 그림이 땅에서 올라가는 가장 큰 높이(피트). 타구 화면(atBatStage.ts의 FIELD_CAMERA)은 약 223피트가 무대 위 끝이고,
+ * 그 아래 위쪽에는 점수판과 공 정보가 놓인다. 서버 기록 769타석에서 가장 높이 그려진 공은 147피트라, 그 기록에서 이 상한에 걸리는 타구는 없다 */
+const PEAK_MAX = 180;
 
 /**
  * 날아간 거리로 보일 비거리(m). 땅볼의 비거리는 홈 앞에서 처음 땅에 닿은 곳까지라 '2m' 같은 값이고,
@@ -197,7 +200,8 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
   // 잡은 자리와 비거리가 거의 같으면(7% 안) 뜬 채 잡혔거나 떨어진 자리에서 잡은 것이다
   else if (!atBat.homeRun && !caught && carried != null && carried < reach * 0.93) land = carried;
   const rolls = land < reach;
-  const lift = Math.tan(launch) * (launch < 0.7 ? 1.95 : 1.45);
+  // 아주 높이 뜬 공은 그림의 꼭대기를 PEAK_MAX에서 멈춘다(그 위는 타구 화면 밖이라 공과 타구 선이 사라졌다 돌아온다)
+  const lift = Math.min(Math.tan(launch) * (launch < 0.7 ? 1.95 : 1.45), (PEAK_MAX * 4) / land);
   // 굴러가는 공은 갈수록 느려지고, 떠서 끝까지 간 공은 거의 같은 빠르기로 간다
   const reachAt = (u: number) => reach * (rolls ? 1 - (1 - u) ** 1.5 : u * (1.12 - 0.12 * u));
   const at = (u: number): Vec3 => {
