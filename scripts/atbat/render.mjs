@@ -1,32 +1,47 @@
 // '타석 다시 보기'(src/components/player/AtBatReplay.tsx)가 쓰는 그림을 만든다: 구장 배경과 타자 스윙 장면.
 // 사진이 아니라 셰이더로 그린 그림이다(lib/park.glsl, lib/batter.glsl). 구단 로고는 넣지 않고 유니폼 색·이름·번호만 쓴다.
 //
-//   node scripts/atbat/render.mjs            배경과 타자 그림을 모두 다시 만든다(public/atbat/v1)
+//   node scripts/atbat/render.mjs            배경과 타자 그림을 모두 다시 만든다(public/atbat/v2)
 //   node scripts/atbat/render.mjs bg         배경만
 //   node scripts/atbat/render.mjs sf51 plain 그 유니폼의 타자 그림만
 //
 // GPU가 있는 맥의 Chrome이 필요하다(WebGL2, Playwright가 띄운다). CI에서는 돌리지 않고 만든 그림을 저장소에 둔다.
-// 타자 자세(lib/pose.cjs)를 바꿔 그림 상자가 달라지면 아래 BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 함께 고친다.
+// 타자 자세(lib/pose.cjs)를 바꿔 그림 상자가 달라지면 아래 BOX와 src/lib/atbat.ts의 BATTER_BOX를 함께 고친다.
 import { chromium } from "@playwright/test";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
 const LIB = resolve(import.meta.dirname, "lib");
-const OUT = resolve(import.meta.dirname, "../../public/atbat/v1");
-const { pose, ORDER } = createRequire(import.meta.url)("./lib/pose.cjs");
+const OUT = resolve(import.meta.dirname, "../../public/atbat/v2");
+const { pose, ORDER, START, END, SPLIT, MERGE, TAKE_AT, LOW_FEET, HIGH_FEET } = createRequire(import.meta.url)("./lib/pose.cjs");
 
-/** 스윙 장면의 시각(0 = 준비, 1 = 공이 방망이에 닿는 순간, 그 뒤는 팔로스루). src/lib/atbat.ts의 SWING_TIMES와 같아야 한다 */
-const SWING_TIMES = [0, 0.2, 0.4, 0.55, 0.68, 0.76, 0.82, 0.87, 0.92, 0.96, 1, 1.05, 1.11, 1.18, 1.27, 1.38, 1.55, 1.8];
-/** 공 높이(피트) 둘: 낮은 공(a)과 높은 공(b) 스윙. 높은 공 그림은 스윙이 갈리기 전 장면(시각 0.72까지)을 낮은 공과 함께 쓴다 */
-const BALL_HEIGHTS = [2.2, 3.05];
-const SHARED_UNTIL = 0.72;
+/**
+ * 스윙 장면의 시각: 공이 방망이에 닿는 순간을 0으로 한 실제 초(첫 값 = 준비 자세, 끝 값 = 마무리). src/lib/atbat.ts의 SWING_TIMES와 같아야 한다.
+ * 화면이 이웃한 두 장을 겹쳐 잇기 때문에, 두 장 사이에 몸이 12px(공이 뜨기 전은 거의 실제 빠르기로 돌아서 7px)·방망이 끝이 36px 넘게
+ * 움직이지 않게 골랐다. 방망이는 가늘어서 더 멀면 겹칠 때 두 개로 보이고, 그만큼 번지게 뽑으면 투명해진다.
+ * 자세의 SPLIT·MERGE(높은 공 스윙이 따로인 구간의 양 끝)·TAKE_AT(안 치는 공이 멈추는 때)·0은 꼭 들어 있어야 한다
+ */
+const SWING_TIMES = [
+  -1.15, -1.01, -0.934, -0.893, -0.858, -0.825, -0.791, -0.753, -0.707, -0.652, -0.587, -0.492, -0.414, -0.338, -0.29, -0.242, -0.205, -0.186, -0.167,
+  -0.153, -0.141, -0.13, -0.119, -0.108, -0.096, -0.084, -0.072, -0.061, -0.053, -0.047, -0.041, -0.035, -0.028, -0.019, -0.009, 0, 0.017, 0.031, 0.041,
+  0.052, 0.063, 0.073, 0.083, 0.092, 0.102, 0.113, 0.126, 0.142, 0.161, 0.189, 0.221, 0.238, 0.253, 0.267, 0.281, 0.298, 0.319, 0.349, 0.4,
+];
+/**
+ * 안 치는 공 그림(c)의 진행: 발을 디딘 뒤 공을 눈으로 따라가고(0 → 1), 공이 지나가면 일어서며 앞발을 끌어와 준비 자세로 돌아간다(1 → 2).
+ * 0은 스윙의 TAKE_AT 장면, 2는 준비 자세 장면을 그대로 쓴다. src/lib/atbat.ts의 TAKE_STEPS와 같아야 한다
+ */
+const TAKE_STEPS = [0.25, 0.5, 0.75, 1, 1.167, 1.333, 1.5, 1.667, 1.833];
+/** 공 높이(피트) 둘: 낮은 공(a)과 높은 공(b) 스윙. 높은 공 그림은 두 스윙이 다른 구간(SPLIT 뒤 ~ MERGE 앞)만 뽑고, 그 밖은 낮은 공 그림을 함께 쓴다 */
+const BALL_HEIGHTS = [LOW_FEET, HIGH_FEET];
 /** 카메라: 홈플레이트 뒤 16피트, 높이 2.7피트. 화면 식은 src/components/player/atBatStage.ts의 ZONE_CAMERA와 같다 */
 const CAMERA = [0, 2.7, -16];
 const FOCAL = 864;
-/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]) */
-const BOX = [-60, -251, 330, 171];
-const SCALE = 2;
+/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). src/lib/atbat.ts의 BATTER_BOX와 같아야 한다 */
+const BOX = [-54, -238, 310, 174];
+/** 그림 크기(화면 1px당). 멈춰 보이는 장면은 크게, 움직이는 장면은 번져서 작게, 몸이 FAST_BODY px 넘게 번지는 장면은 더 작게 뽑는다 */
+const SCALE = { still: 2, moving: 1.5, fast: 1.25 };
+const FAST_BODY = 6;
 
 const linear = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 const kit = (top, pant, cap, sock, glove, pipe, bat, shoe) => ({
@@ -62,26 +77,30 @@ const bytes = (dataUrl) => Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), 
 /** 모든 장면의 관절을 화면에 비춰 그림 상자를 다시 계산한다. BOX와 다르면 멈춘다(자세가 바뀌었는데 화면 쪽 값을 안 고친 것) */
 function checkBox() {
   let b = [1e9, 1e9, -1e9, -1e9];
-  for (const height of BALL_HEIGHTS) {
-    for (let t = 0; t <= 1.8; t += 0.02) {
-      const joints = pose(t, height);
-      for (const name of ORDER.slice(0, 15)) {
-        const [x, y, z] = joints[name];
-        const depth = z - CAMERA[2];
-        const sx = (x * FOCAL) / depth;
-        const sy = ((CAMERA[1] - y) * FOCAL) / depth;
-        b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)];
-      }
+  const see = (joints) => {
+    for (const name of ORDER.slice(0, 15)) {
+      const [x, y, z] = joints[name];
+      const depth = z - CAMERA[2];
+      const sx = (x * FOCAL) / depth;
+      const sy = ((CAMERA[1] - y) * FOCAL) / depth;
+      b = [Math.min(b[0], sx), Math.min(b[1], sy), Math.max(b[2], sx), Math.max(b[3], sy)];
     }
-  }
-  const box = [Math.floor(b[0] - 26), Math.floor(b[1] - 30), Math.ceil(b[2] + 26), Math.ceil(b[3] + 30)];
-  if (box.join() !== BOX.join()) throw new Error(`그림 상자가 달라졌다: ${box} (BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 고친다)`);
+  };
+  for (const height of BALL_HEIGHTS) for (let t = START; t <= END; t += 0.005) see(pose(t, height));
+  for (let take = 0; take <= 2; take += 0.05) see(pose(0, LOW_FEET, undefined, take));
+  // 크기를 4의 배수로 맞춘다(1.25배·1.5배로 뽑아도 픽셀이 딱 떨어지게)
+  const snap = (low, high) => [Math.floor(low), Math.floor(low) + Math.ceil((high - Math.floor(low)) / 4) * 4];
+  const [left, right] = snap(b[0] - 26, b[2] + 26);
+  const [top, bottom] = snap(b[1] - 30, b[3] + 30);
+  const box = [left, top, right, bottom];
+  if (box.join() !== BOX.join()) throw new Error(`그림 상자가 달라졌다: ${box} (BOX와 src/lib/atbat.ts의 BATTER_BOX를 고친다)`);
+  for (const must of [START, SPLIT, MERGE, TAKE_AT, 0, END]) if (!SWING_TIMES.includes(must)) throw new Error(`SWING_TIMES에 ${must}가 없다`);
 }
 
 async function renderBackgrounds(page) {
   const shader = await readFile(join(LIB, "park.glsl"), "utf8");
   for (const light of LIGHTS) {
-    const common = { night: light === "night" ? 1 : 0, tone: SEAT_TONE[light], k: SCALE, tilt: 0 };
+    const common = { night: light === "night" ? 1 : 0, tone: SEAT_TONE[light], k: 2, tilt: 0 };
     // 타자 뒤에서 본 구장(780×380). 초점을 홈플레이트에 두고 관중석을 흐린다
     const zone = await page.evaluate(
       ([f, u]) => shoot(f, 780 * 2, 380 * 2, 320, u, { type: "image/jpeg", q: 0.8 }),
@@ -105,31 +124,45 @@ async function renderBatter(page, name) {
   const height = BOX[3] - BOX[1];
   for (const light of LIGHTS) {
     const dir = join(OUT, `${name}-${light}`);
+    // 장면 수가 줄었을 때 옛 그림이 남지 않게 비우고 뽑는다
+    await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
     let total = 0;
+    /** 한 장: 번짐만큼 앞뒤 자세를 겹쳐 뽑는다(번짐 0 = 멈춘 장면) */
+    const shot = async (file, jointsAt, blur) => {
+      // 번지는 동안 관절이 화면에서 간 길이: 몸에서 가장 많이 간 관절과 방망이 끝(ORDER의 15번째)
+      const seen = Array.from({ length: 17 }, (_, n) => jointsAt((n / 16 - 0.5) * blur).slice(0, 15).map(([x, y, z]) => [(x * FOCAL) / (z - CAMERA[2]), (y * FOCAL) / (z - CAMERA[2])]));
+      const travel = seen[0].map((_, joint) => seen.slice(1).reduce((sum, at, n) => sum + Math.hypot(at[joint][0] - seen[n][joint][0], at[joint][1] - seen[n][joint][1]), 0));
+      const body = Math.max(...travel.slice(0, 14));
+      const scale = blur === 0 ? SCALE.still : body > FAST_BODY ? SCALE.fast : SCALE.moving;
+      // 겹치는 횟수: 가장 많이 간 곳 1px에 한 번(모자라면 방망이나 다리가 빗살처럼 갈라져 보인다)
+      const samples = Math.min(200, Math.max(8, Math.ceil(Math.max(...travel) * scale)));
+      const per = Array.from({ length: samples }, (_, s) => jointsAt(((s + 0.5) / samples - 0.5) * blur));
+      const image = await page.evaluate(
+        ([f, per, u, backText, mirror, w, h]) => shoot(f, w, h, per.length, { ...u, J: per[0] }, { tile: 240, q: 0.78, tex: back(...backText, mirror), per }),
+        [shader, per, { ...colors, org: [-BOX[0], -BOX[1]], k: scale, F: FOCAL, night: light === "night" ? 1 : 0, sh: 1, flap: 1, cam: CAMERA }, back, mirror, width * scale, height * scale],
+      );
+      await writeFile(join(dir, file), bytes(image));
+      total += image.length;
+    };
+    const joints = (p) => ORDER.map((key) => p[key]);
+    const last = SWING_TIMES.length - 1;
     for (const [variant, ballHeight] of BALL_HEIGHTS.entries()) {
       for (const [index, time] of SWING_TIMES.entries()) {
-        if (variant === 1 && time <= SHARED_UNTIL) continue;
-        // 빠르게 움직이는 구간은 앞뒤 시각을 여러 번 겹쳐 번짐을 넣는다
-        const blur = time > 0.6 && time < 1.5 ? (SWING_TIMES[Math.min(index + 1, SWING_TIMES.length - 1)] - SWING_TIMES[index - 1]) * 0.27 : 0;
-        const image = await page.evaluate(
-          ([f, time, ballHeight, blur, u, backText, mirror, w, h]) => {
-            const samples = blur ? 18 : 8;
-            const joints = (s) => P5.J(Math.max(0, time + (blur ? ((s + 0.5) / samples - 0.5) * blur : 0)), ballHeight);
-            return shoot(f, w * 2, h * 2, samples, { ...u, J: joints(0) }, {
-              tile: 240,
-              q: 0.78,
-              tex: back(...backText, mirror),
-              per: Array.from({ length: samples }, (_, s) => joints(s)),
-            });
-          },
-          [shader, time, ballHeight, blur, { ...colors, org: [-BOX[0], -BOX[1]], k: SCALE, F: FOCAL, night: light === "night" ? 1 : 0, sh: 1, flap: 1, cam: CAMERA }, back, mirror, width, height],
-        );
-        const file = `${variant === 0 ? "a" : "b"}${String(index).padStart(2, "0")}.webp`;
-        await writeFile(join(dir, file), bytes(image));
-        total += image.length;
+        if (variant === 1 && (time <= SPLIT || time >= MERGE)) continue;
+        // 준비 자세와 마무리는 멈춰 보이므로 또렷하게, 그 사이는 이웃 장면과의 간격만큼 번지게 뽑는다
+        const blur = index === 0 || index === last ? 0 : (SWING_TIMES[index + 1] - SWING_TIMES[index - 1]) * 0.3;
+        const at = (shift) => joints(pose(Math.min(END, Math.max(START, time + shift)), ballHeight));
+        await shot(`${variant === 0 ? "a" : "b"}${String(index).padStart(2, "0")}.webp`, at, blur);
       }
     }
+    for (const [index, step] of TAKE_STEPS.entries()) {
+      // 공을 끝까지 따라간 자세(1)는 잠깐 멈춰 보이므로 또렷하게 뽑는다
+      const at = (shift) => joints(pose(0, LOW_FEET, undefined, Math.min(2, Math.max(0, step + shift))));
+      await shot(`c${String(index).padStart(2, "0")}.webp`, at, step === 1 ? 0 : step < 1 ? 0.15 : 0.1);
+    }
+    // 이 폴더를 어떤 장면 값으로 뽑았는지 남긴다. 화면 쪽 값과 다르면(값만 바꾸고 이 벌을 다시 안 뽑았으면) e2e/atbat-path.spec.ts가 잡는다
+    await writeFile(join(dir, "scenes.json"), JSON.stringify({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: BOX, split: SPLIT, merge: MERGE, takeAt: TAKE_AT }));
     console.log(`타자 ${name}-${light}: ${((total * 0.75) / 1024) | 0}KB`);
   }
 }
@@ -143,7 +176,7 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=m
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.error(e.message));
 await page.setContent("<body></body>");
-for (const file of ["shoot.js", "back.js", "pose.cjs"]) await page.addScriptTag({ path: join(LIB, file) });
+for (const file of ["shoot.js", "back.js"]) await page.addScriptTag({ path: join(LIB, file) });
 console.time("그림");
 if (wanted.length === 0 || wanted.includes("bg")) await renderBackgrounds(page);
 for (const name of wanted.length === 0 ? Object.keys(UNIFORMS) : names) await renderBatter(page, name);

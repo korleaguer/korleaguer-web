@@ -170,7 +170,7 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
 
   test("처음에 못 받은 구장 그림은 타석을 바꾸면 다시 받아 바로 그린다", async ({ page }) => {
     let failedOnce = false;
-    await page.route("**/atbat/v1/bg-*.jpg", (route) => {
+    await page.route("**/atbat/v2/bg-*.jpg", (route) => {
       if (failedOnce) return route.fallback();
       failedOnce = true;
       return route.abort();
@@ -234,3 +234,21 @@ test("마지막 공만 다시 보면 결과 글자가 잠깐 떴다가 사라진
   await expect(call).toHaveCSS("opacity", "1", { timeout: 10_000 });
   await expect(call).toHaveCSS("opacity", "0", { timeout: 10_000 });
 });
+
+for (const scale of [0.85, 1, 2]) {
+  test(`타자 동작 자료의 출처 링크 둘은 높이가 44px 이상이고 서로 겹치지 않는다(글자 ${scale}배)`, async ({ page }) => {
+    if (scale !== 1) await appFontScale(page, scale);
+    await open(page);
+    const links = page.getByRole("link", { name: /Driveline OpenBiomechanics Project|CC BY-NC-SA 4\.0/ });
+    await expect(links).toHaveCount(2);
+    await links.last().scrollIntoViewIfNeeded();
+    const [a, b] = await links.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      }),
+    );
+    expect(Math.min(a.bottom - a.top, b.bottom - b.top)).toBeGreaterThanOrEqual(44);
+    expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+  });
+}

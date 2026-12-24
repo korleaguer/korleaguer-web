@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { carryOf, fenceAt, hitPath, type ReplayAtBat } from "../src/lib/atbat";
+import { BATTER_BOX, SWING_TIMES, TAKE_FRAME, TAKE_STEPS, UNIFORM_SETS, batterUrls, carryOf, fenceAt, hitPath, type ReplayAtBat, type ReplayPitch } from "../src/lib/atbat";
 
 // 타구 길 계산(src/lib/atbat.ts, 화면 없이 계산만 본다).
 // MLB의 타구 자리는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고, 비거리는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다.
@@ -146,4 +147,44 @@ test("아주 높이 뜬 공도 타구 화면 위 끝을 넘지 않고, 보통 �
   const usual = peak({ x: -120, y: 122, launchAngle: 67, distanceM: 52, out: true });
   expect(usual).toBeGreaterThan(140);
   expect(usual).toBeLessThan(155);
+});
+
+test("타석에 든 공에 맞는 타자 그림만 받는다", () => {
+  // 손을 떠난 높이만 다른 두 공: 홈플레이트를 1.9피트(낮은 공)와 3.5피트(높은 공)에서 지난다
+  const pitch = (swing: ReplayPitch["swing"], z0: number) =>
+    ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
+  const low = batterUrls("plain", "day", [pitch("hit", 4.6)]);
+  const high = batterUrls("plain", "day", [pitch("miss", 6.2)]);
+  const take = batterUrls("plain", "day", [pitch(null, 6.2)]);
+  // 낮은 공 스윙은 장면마다 한 장, 높은 공 스윙은 낮은 공과 자세가 다른 장면만 더, 안 치는 공은 지켜보는 그림만 더 받는다
+  expect(low).toHaveLength(SWING_TIMES.length);
+  expect(low.every((url) => /\/a\d\d\.webp$/.test(url))).toBe(true);
+  expect(high.length).toBeGreaterThan(low.length);
+  expect(high.filter((url) => /\/b\d\d\.webp$/.test(url))).toHaveLength(high.length - low.length);
+  expect(take.filter((url) => /\/c\d\d\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
+  expect(take).toHaveLength(low.length + TAKE_STEPS.length);
+});
+
+test("유니폼 묶음마다 화면이 달라고 할 타자 그림이 모두 있고, 화면과 같은 장면 값으로 뽑은 것이다", () => {
+  // 유니폼을 더하고 그림을 안 뽑았거나, 장면 값을 바꾸고 일부만 다시 뽑았거나, 뽑다가 끊겼으면 여기서 걸린다(시험은 저장소 맨 위에서 돈다)
+  const pitch = (swing: ReplayPitch["swing"], z0: number) =>
+    ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
+  const every = [pitch("hit", 4.6), pitch("miss", 6.2), pitch(null, 6.2)];
+  for (const uniform of UNIFORM_SETS) {
+    for (const light of ["day", "night"] as const) {
+      const urls = batterUrls(uniform, light, every);
+      for (const url of urls) expect(existsSync(`public${url}`), url).toBe(true);
+      // 화면이 높은 공 그림(b)을 달라고 하는 장면의 앞뒤가, 그림을 뽑을 때 높은 공 스윙을 따로 그린 구간의 양 끝(split · merge)이어야 한다
+      const high = urls.flatMap((url) => /\/b(\d\d)\.webp$/.exec(url)?.[1] ?? []).map(Number);
+      const scenes = JSON.parse(readFileSync(`public/atbat/v2/${uniform}-${light}/scenes.json`, "utf8"));
+      expect(scenes, `${uniform}-${light}`).toEqual({
+        swingTimes: SWING_TIMES,
+        takeSteps: TAKE_STEPS,
+        box: [...BATTER_BOX],
+        split: SWING_TIMES[high[0] - 1],
+        merge: SWING_TIMES[high[high.length - 1] + 1],
+        takeAt: SWING_TIMES[TAKE_FRAME],
+      });
+    }
+  }
 });

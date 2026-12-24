@@ -15,6 +15,7 @@ import ResultPill from "@/components/ResultPill";
 import ScoreText from "@/components/ScoreText";
 import StepButton from "@/components/StepButton";
 import TeamName from "@/components/TeamName";
+import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import AtBatReplay from "./AtBatReplay";
 import type { Clip } from "./ClipPlayer";
 import PostseasonLine from "@/components/PostseasonLine";
@@ -541,7 +542,18 @@ function DetailContent({
   );
   const footer = (
     <>
-      <p className="mt-4 text-micro text-muted">기록·영상 출처: MLB, Baseball Savant</p>
+      <p className="mt-4 text-micro text-muted">
+        기록·영상 출처: MLB, Baseball Savant
+        {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료를 바탕으로 만든 것이라, 그 그림이 보이는 화면에 자료와 라이선스를 적는다 */}
+        {atBats && " · 타자 동작은 아래 자료를 바탕으로 만든 그림"}
+      </p>
+      {/* 링크 둘은 글과 따로 한 줄에 나란히 둔다. 글 사이에 두면 줄이 갈릴 때 위아래 링크의 누름 영역(44px)이 겹친다 */}
+      {atBats && (
+        <p className="flex flex-wrap gap-x-4 text-micro text-muted">
+          <SourceLink href="https://github.com/drivelineresearch/openbiomechanics">Driveline OpenBiomechanics Project</SourceLink>
+          <SourceLink href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</SourceLink>
+        </p>
+      )}
       <p aria-live="polite" className="sr-only">
         {clipStatus}
       </p>
@@ -634,6 +646,17 @@ function DetailContent({
       )}
       {footer}
     </div>
+  );
+}
+
+/** 출처 줄 아래의 바깥 링크(새 탭). 높이가 누름 영역이라 앱 작은 글씨(0.85배)에서도 44px 아래로 줄지 않게 한다 */
+function SourceLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-[max(2.75rem,44px)] items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+      {children}
+      <ExternalLinkIcon />
+      <span className="sr-only"> (새 탭에서 열림)</span>
+    </a>
   );
 }
 
