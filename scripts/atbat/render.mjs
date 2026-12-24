@@ -37,7 +37,7 @@ const BALL_HEIGHTS = [LOW_FEET, HIGH_FEET];
 /** 카메라: 홈플레이트 뒤 16피트, 높이 2.7피트. 화면 식은 src/components/player/atBatStage.ts의 ZONE_CAMERA와 같다 */
 const CAMERA = [0, 2.7, -16];
 const FOCAL = 864;
-/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]) */
+/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). src/lib/atbat.ts의 BATTER_BOX와 같아야 한다 */
 const BOX = [-54, -238, 310, 174];
 /** 그림 크기(화면 1px당). 멈춰 보이는 장면은 크게, 움직이는 장면은 번져서 작게, 몸이 FAST_BODY px 넘게 번지는 장면은 더 작게 뽑는다 */
 const SCALE = { still: 2, moving: 1.5, fast: 1.25 };
@@ -93,7 +93,7 @@ function checkBox() {
   const [left, right] = snap(b[0] - 26, b[2] + 26);
   const [top, bottom] = snap(b[1] - 30, b[3] + 30);
   const box = [left, top, right, bottom];
-  if (box.join() !== BOX.join()) throw new Error(`그림 상자가 달라졌다: ${box} (BOX와 src/components/player/atBatStage.ts의 SPRITE_BOX를 고친다)`);
+  if (box.join() !== BOX.join()) throw new Error(`그림 상자가 달라졌다: ${box} (BOX와 src/lib/atbat.ts의 BATTER_BOX를 고친다)`);
   for (const must of [START, SPLIT, MERGE, TAKE_AT, 0, END]) if (!SWING_TIMES.includes(must)) throw new Error(`SWING_TIMES에 ${must}가 없다`);
 }
 
@@ -161,6 +161,8 @@ async function renderBatter(page, name) {
       const at = (shift) => joints(pose(0, LOW_FEET, undefined, Math.min(2, Math.max(0, step + shift))));
       await shot(`c${String(index).padStart(2, "0")}.webp`, at, step === 1 ? 0 : step < 1 ? 0.15 : 0.1);
     }
+    // 이 폴더를 어떤 장면 값으로 뽑았는지 남긴다. 화면 쪽 값과 다르면(값만 바꾸고 이 벌을 다시 안 뽑았으면) e2e/atbat-path.spec.ts가 잡는다
+    await writeFile(join(dir, "scenes.json"), JSON.stringify({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: BOX }));
     console.log(`타자 ${name}-${light}: ${((total * 0.75) / 1024) | 0}KB`);
   }
 }

@@ -15,6 +15,7 @@ import ResultPill from "@/components/ResultPill";
 import ScoreText from "@/components/ScoreText";
 import StepButton from "@/components/StepButton";
 import TeamName from "@/components/TeamName";
+import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import AtBatReplay from "./AtBatReplay";
 import type { Clip } from "./ClipPlayer";
 import PostseasonLine from "@/components/PostseasonLine";
@@ -543,8 +544,14 @@ function DetailContent({
     <>
       <p className="mt-4 text-micro text-muted">
         기록·영상 출처: MLB, Baseball Savant
-        {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료에서 낸 것이라, 그 그림이 보이는 화면에 출처를 적는다 */}
-        {atBats && " · 타자 동작: Driveline OpenBiomechanics Project(CC BY-NC-SA 4.0)"}
+        {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료를 바탕으로 만든 것이라, 그 그림이 보이는 화면에 자료와 라이선스를 적는다 */}
+        {atBats && (
+          <>
+            {" · 타자 동작: "}
+            <SourceLink href="https://github.com/drivelineresearch/openbiomechanics">Driveline OpenBiomechanics Project</SourceLink> 자료를 바탕으로 만든 그림 ·{" "}
+            <SourceLink href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</SourceLink>
+          </>
+        )}
       </p>
       <p aria-live="polite" className="sr-only">
         {clipStatus}
@@ -642,6 +649,17 @@ function DetailContent({
 }
 
 /** 하이라이트 제목: 한국어가 있으면 한국어가 주 글자고 영어 원제는 둘째 줄(original), 없으면 영어 한 줄 */
+/** 출처 줄 안의 바깥 링크(새 탭) */
+function SourceLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="press tap-target inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+      {children}
+      <ExternalLinkIcon />
+      <span className="sr-only"> (새 탭에서 열림)</span>
+    </a>
+  );
+}
+
 function highlightTitle(h: GameHighlight): { main: string; original: string | null } {
   // 영어 제목은 서버에서 빌 수 있다(받을 때 api.ts가 빈 글자로 바꾼다)
   return h.titleKo ? { main: h.titleKo, original: h.title } : { main: h.title ?? "", original: null };

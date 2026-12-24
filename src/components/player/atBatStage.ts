@@ -2,6 +2,7 @@
 // 구장과 타자는 미리 만든 그림(public/atbat/v2, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
 // React 없이 돌고, 글자 판(점수·볼카운트·판정)에 필요한 상태만 onChange로 알린다
 import {
+  BATTER_BOX,
   SWING_TIMES,
   TAKE_FRAME,
   TAKE_STEPS,
@@ -38,8 +39,6 @@ const FIELD_SCALE = 0.98;
 /** 배경 그림 크기와, 그림 안에서 홈플레이트 끝이 놓인 자리 */
 const ZONE_ART = { width: 780, height: 380, x: 390, y: 212 };
 const FIELD_ART = { width: 700, height: 380, x: 350, y: 24 };
-/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점, [왼쪽, 위, 오른쪽, 아래]). render.mjs의 BOX와 같다 */
-const SPRITE_BOX = [-54, -238, 310, 174] as const;
 /** 스트라이크존 가로 절반(피트): 홈플레이트 17인치 + 공 지름 */
 const ZONE_HALF_WIDTH = 0.83;
 const PLATE_FRONT = 17 / 12;
@@ -360,8 +359,8 @@ export function createStage(o: Options): Stage {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(STAGE_HEIGHT * ratio);
     }
-    blend.width = Math.round((SPRITE_BOX[2] - SPRITE_BOX[0]) * ZONE_SCALE * ratio);
-    blend.height = Math.round((SPRITE_BOX[3] - SPRITE_BOX[1]) * ZONE_SCALE * ratio);
+    blend.width = Math.round((BATTER_BOX[2] - BATTER_BOX[0]) * ZONE_SCALE * ratio);
+    blend.height = Math.round((BATTER_BOX[3] - BATTER_BOX[1]) * ZONE_SCALE * ratio);
     // 좌타자는 홈플레이트 오른쪽(1루 쪽)에 선다. 타자 자리만큼 존을 반대쪽으로 민다
     const left = o.bats === "L";
     zone = { width, scale: ZONE_SCALE, cx: width / 2 + (left ? -40 : 40), hy: ZONE_ART.y * ZONE_SCALE, flip: !left };
@@ -400,17 +399,27 @@ export function createStage(o: Options): Stage {
    * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다
    */
   function batterArt(s: Scene): [HTMLImageElement, number][] {
-    // 아직 못 받은 장면은 같은 묶음에서 가장 가까운 받은 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
-    const at = (art: BatterArt, frame: number): HTMLImageElement | null => {
+    // 아직 못 받은 장면은 받은 것 가운데 가장 가까운 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
+    const got = (art: BatterArt, frame: number) => {
+      const img = image(batterUrl(o.uniform, o.light, art, frame));
+      return loaded(img) ? img : null;
+    };
+    const nearest = (art: "low" | "take", frame: number): HTMLImageElement | null => {
       const count = art === "take" ? TAKE_STEPS.length : SWING_TIMES.length;
       for (let d = 0; d < count; d++) {
         for (const near of d === 0 ? [frame] : [frame - d, frame + d]) {
-          if (near < 0 || near >= count) continue;
-          const img = image(batterUrl(o.uniform, o.light, art, near));
-          if (loaded(img)) return img;
+          const img = near >= 0 && near < count ? got(art, near) : null;
+          if (img) return img;
         }
       }
       return null;
+    };
+    const at = (art: BatterArt, frame: number): HTMLImageElement | null => {
+      // 높은 공 스윙 그림이 없으면 같은 장면의 낮은 공 그림으로
+      if (art === "high") return got("high", frame) ?? nearest("low", frame);
+      // 지켜보는 그림을 하나도 못 받았으면 공이 지나가기 전은 디딘 장면, 지나간 뒤는 준비 자세로
+      if (art === "take") return nearest("take", frame) ?? nearest("low", TAKE_STEPS[frame] <= 1 ? TAKE_FRAME : 0);
+      return nearest("low", frame);
     };
     const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
     let art: [HTMLImageElement | null, number][];
@@ -477,8 +486,8 @@ export function createStage(o: Options): Stage {
     const art = batterArt(s);
     mirrored(x, b, () => {
       // 그림 상자를 화면 픽셀에 맞춘다(섞은 그림을 옮길 때 한 번 더 흐려지지 않게)
-      const left = Math.round((b.cx + SPRITE_BOX[0] * b.scale) * ratio) / ratio;
-      const top = Math.round((b.hy + SPRITE_BOX[1] * b.scale) * ratio) / ratio;
+      const left = Math.round((b.cx + BATTER_BOX[0] * b.scale) * ratio) / ratio;
+      const top = Math.round((b.hy + BATTER_BOX[1] * b.scale) * ratio) / ratio;
       const width = blend.width / ratio;
       const height = blend.height / ratio;
       if (art.length === 1) x.drawImage(art[0][0], left, top, width, height);

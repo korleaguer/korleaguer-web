@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { SWING_TIMES, TAKE_STEPS, batterUrls, carryOf, fenceAt, hitPath, type ReplayAtBat, type ReplayPitch } from "../src/lib/atbat";
+import { BATTER_BOX, SWING_TIMES, TAKE_STEPS, batterUrls, carryOf, fenceAt, hitPath, type ReplayAtBat, type ReplayPitch } from "../src/lib/atbat";
 
 // 타구 길 계산(src/lib/atbat.ts, 화면 없이 계산만 본다).
 // MLB의 타구 자리는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고, 비거리는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다.
@@ -149,7 +149,7 @@ test("아주 높이 뜬 공도 타구 화면 위 끝을 넘지 않고, 보통 �
   expect(usual).toBeLessThan(155);
 });
 
-test("타석에 든 공에 맞는 타자 그림만 받고, 그 그림은 모두 저장소에 있다", () => {
+test("타석에 든 공에 맞는 타자 그림만 받는다", () => {
   // 손을 떠난 높이만 다른 두 공: 홈플레이트를 1.9피트(낮은 공)와 3.5피트(높은 공)에서 지난다
   const pitch = (swing: ReplayPitch["swing"], z0: number) =>
     ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
@@ -163,6 +163,19 @@ test("타석에 든 공에 맞는 타자 그림만 받고, 그 그림은 모두 
   expect(high.filter((url) => /\/b\d\d\.webp$/.test(url))).toHaveLength(high.length - low.length);
   expect(take.filter((url) => /\/c\d\d\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
   expect(take).toHaveLength(low.length + TAKE_STEPS.length);
-  // 장면 시각(SWING_TIMES)을 바꾸고 그림을 다시 뽑지 않으면 여기서 걸린다(시험은 저장소 맨 위에서 돈다)
-  for (const url of new Set([...high, ...take])) expect(existsSync(`public${url}`), url).toBe(true);
+});
+
+test("유니폼 폴더마다 화면이 달라고 할 타자 그림이 모두 있고, 화면과 같은 장면 값으로 뽑은 것이다", () => {
+  // 장면 값을 바꾸고 일부 유니폼만 다시 뽑았거나 뽑다가 끊겼으면 여기서 걸린다(시험은 저장소 맨 위에서 돈다)
+  const pitch = (swing: ReplayPitch["swing"], z0: number) =>
+    ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
+  const every = [pitch("hit", 4.6), pitch("miss", 6.2), pitch(null, 6.2)];
+  const folders = readdirSync("public/atbat/v2", { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  expect(folders.length).toBeGreaterThanOrEqual(10);
+  for (const { name } of folders) {
+    const [uniform, light] = name.split("-");
+    const scenes = JSON.parse(readFileSync(`public/atbat/v2/${name}/scenes.json`, "utf8"));
+    expect(scenes, name).toEqual({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: [...BATTER_BOX] });
+    for (const url of batterUrls(uniform, light as "day" | "night", every)) expect(existsSync(`public${url}`), url).toBe(true);
+  }
 });

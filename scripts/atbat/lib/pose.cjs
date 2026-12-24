@@ -5,7 +5,8 @@
 // 열쇠 자세는 실제 타자의 모션캡처에서 쟀다: Driveline OpenBiomechanics Project의 타격 자료
 // (https://github.com/drivelineresearch/openbiomechanics, CC BY-NC-SA 4.0)에서 발을 들고 치는 스윙 294개를
 // 좌타 기준으로 겹쳐 가운데 값을 낸 것이다. 낮은 공(LOW)·높은 공(HIGH)은 맞는 높이 아래·위 3분의 1씩이다.
-// 자료에 없는 고개와 발 방향은 손으로 잡았다. 이 파일의 자세 값과 이것으로 뽑은 타자 그림은 같은 조건(CC BY-NC-SA 4.0)으로 둔다.
+// 자료에 없는 고개와 발 방향은 손으로 잡았다. 이 파일의 자세 값과 이것으로 뽑은 타자 그림은 그 자료를 고쳐 만든 것이고,
+// 같은 조건(CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/)으로 둔다.
 (function(){
 const D=Math.PI/180,add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>mul(a,1/(len(a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const UP=[0,1,0],fwd=t=>[-Math.cos(t*D),0,Math.sin(t*D)],comb=(...p)=>{let o=[0,0,0];for(let i=0;i<p.length;i+=2)o=add(o,mul(p[i],p[i+1]));return o},ortho=(v,n)=>nrm(sub(v,mul(n,dot(v,n)))),mix=(a,b,w)=>a+(b-a)*w;

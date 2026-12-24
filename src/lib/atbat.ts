@@ -251,6 +251,8 @@ const HIGH_SWING = [TAKE_FRAME + 1, SWING_TIMES.indexOf(0.189)];
  * 0은 스윙의 TAKE_FRAME 장면, 2는 준비 자세 장면(0번)을 그대로 쓴다. scripts/atbat/render.mjs의 TAKE_STEPS와 같아야 한다
  */
 export const TAKE_STEPS = [0.25, 0.5, 0.75, 1, 1.167, 1.333, 1.5, 1.667, 1.833];
+/** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점인 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). scripts/atbat/render.mjs의 BOX와 같아야 한다 */
+export const BATTER_BOX = [-54, -238, 310, 174] as const;
 /** 이 높이(피트)보다 높게 들어온 공에는 높은 공 스윙 그림을 쓴다(낮은 공 2.26 · 높은 공 3.06 자세의 가운데) */
 const HIGH_BALL_FEET = 2.66;
 
