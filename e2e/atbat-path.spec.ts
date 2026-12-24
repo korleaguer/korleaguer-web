@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { BATTER_BOX, SWING_TIMES, TAKE_FRAME, TAKE_STEPS, UNIFORM_SETS, batterUrls, carryOf, fenceAt, hitPath, type ReplayAtBat, type ReplayPitch } from "../src/lib/atbat";
@@ -158,10 +159,10 @@ test("타석에 든 공에 맞는 타자 그림만 받는다", () => {
   const take = batterUrls("plain", "day", [pitch(null, 6.2)]);
   // 낮은 공 스윙은 장면마다 한 장, 높은 공 스윙은 낮은 공과 자세가 다른 장면만 더, 안 치는 공은 지켜보는 그림만 더 받는다
   expect(low).toHaveLength(SWING_TIMES.length);
-  expect(low.every((url) => /\/a\d\d\.webp$/.test(url))).toBe(true);
+  expect(low.every((url) => /\/a\d{3}\.webp$/.test(url))).toBe(true);
   expect(high.length).toBeGreaterThan(low.length);
-  expect(high.filter((url) => /\/b\d\d\.webp$/.test(url))).toHaveLength(high.length - low.length);
-  expect(take.filter((url) => /\/c\d\d\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
+  expect(high.filter((url) => /\/b\d{3}\.webp$/.test(url))).toHaveLength(high.length - low.length);
+  expect(take.filter((url) => /\/c\d{3}\.webp$/.test(url))).toHaveLength(TAKE_STEPS.length);
   expect(take).toHaveLength(low.length + TAKE_STEPS.length);
 });
 
@@ -175,8 +176,8 @@ test("유니폼 묶음마다 화면이 달라고 할 타자 그림이 모두 있
       const urls = batterUrls(uniform, light, every);
       for (const url of urls) expect(existsSync(`public${url}`), url).toBe(true);
       // 화면이 높은 공 그림(b)을 달라고 하는 장면의 앞뒤가, 그림을 뽑을 때 높은 공 스윙을 따로 그린 구간의 양 끝(split · merge)이어야 한다
-      const high = urls.flatMap((url) => /\/b(\d\d)\.webp$/.exec(url)?.[1] ?? []).map(Number);
-      const scenes = JSON.parse(readFileSync(`public/atbat/v2/${uniform}-${light}/scenes.json`, "utf8"));
+      const high = urls.flatMap((url) => /\/b(\d{3})\.webp$/.exec(url)?.[1] ?? []).map(Number);
+      const scenes = JSON.parse(readFileSync(`public/atbat/v3/${uniform}-${light}/scenes.json`, "utf8"));
       expect(scenes, `${uniform}-${light}`).toEqual({
         swingTimes: SWING_TIMES,
         takeSteps: TAKE_STEPS,
@@ -187,4 +188,10 @@ test("유니폼 묶음마다 화면이 달라고 할 타자 그림이 모두 있
       });
     }
   }
+});
+
+test("타자 장면의 시각은 지금 자세와 화면 빠르기로 고른 값 그대로다", () => {
+  // 화면이 느리게 도는 구간은 장면이 그만큼 촘촘해야 한다(이슈 #662: 실제 빠르기 기준으로만 골라 발을 내딛는 구간이 1초에 9장이었다).
+  // 느린 화면 배율이나 자세를 바꾸고 장면을 다시 고르지 않았거나, 장면 값을 손으로 고쳤으면 여기서 걸린다(시험은 저장소 맨 위에서 돈다)
+  expect(() => execFileSync(process.execPath, ["scripts/atbat/times.mjs", "--check"], { stdio: "pipe" })).not.toThrow();
 });

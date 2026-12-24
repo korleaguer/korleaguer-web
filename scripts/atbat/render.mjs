@@ -1,7 +1,7 @@
 // '타석 다시 보기'(src/components/player/AtBatReplay.tsx)가 쓰는 그림을 만든다: 구장 배경과 타자 스윙 장면.
 // 사진이 아니라 셰이더로 그린 그림이다(lib/park.glsl, lib/batter.glsl). 구단 로고는 넣지 않고 유니폼 색·이름·번호만 쓴다.
 //
-//   node scripts/atbat/render.mjs            배경과 타자 그림을 모두 다시 만든다(public/atbat/v2)
+//   node scripts/atbat/render.mjs            배경과 타자 그림을 모두 다시 만든다(public/atbat/v3)
 //   node scripts/atbat/render.mjs bg         배경만
 //   node scripts/atbat/render.mjs sf51 plain 그 유니폼의 타자 그림만
 //
@@ -13,25 +13,33 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
 const LIB = resolve(import.meta.dirname, "lib");
-const OUT = resolve(import.meta.dirname, "../../public/atbat/v2");
+const OUT = resolve(import.meta.dirname, "../../public/atbat/v3");
 const { pose, ORDER, START, END, SPLIT, MERGE, TAKE_AT, LOW_FEET, HIGH_FEET } = createRequire(import.meta.url)("./lib/pose.cjs");
 
 /**
  * 스윙 장면의 시각: 공이 방망이에 닿는 순간을 0으로 한 실제 초(첫 값 = 준비 자세, 끝 값 = 마무리). src/lib/atbat.ts의 SWING_TIMES와 같아야 한다.
- * 화면이 이웃한 두 장을 겹쳐 잇기 때문에, 두 장 사이에 몸이 12px(공이 뜨기 전은 거의 실제 빠르기로 돌아서 7px)·방망이 끝이 36px 넘게
- * 움직이지 않게 골랐다. 방망이는 가늘어서 더 멀면 겹칠 때 두 개로 보이고, 그만큼 번지게 뽑으면 투명해진다.
+ * 화면이 이웃한 두 장을 겹쳐 잇기 때문에, 두 장 사이에 몸이 3px·방망이 끝이 9px 넘게 움직이지 않게 하되 화면 한 장(1/60초)에 지나가는
+ * 것보다 촘촘하지는 않게 scripts/atbat/times.mjs가 골랐다(손으로 고치지 않는다). 공이 나는 동안은 화면이 2.7배 느리게 돌아서 그 구간이
+ * 실제 시간으로는 더 촘촘하다. 그래서 어느 구간이든 1초에 30장쯤(방망이를 돌리는 동안은 60장)이 지나간다.
  * 자세의 SPLIT·MERGE(높은 공 스윙이 따로인 구간의 양 끝)·TAKE_AT(안 치는 공이 멈추는 때)·0은 꼭 들어 있어야 한다
  */
 const SWING_TIMES = [
-  -1.15, -1.01, -0.934, -0.893, -0.858, -0.825, -0.791, -0.753, -0.707, -0.652, -0.587, -0.492, -0.414, -0.338, -0.29, -0.242, -0.205, -0.186, -0.167,
-  -0.153, -0.141, -0.13, -0.119, -0.108, -0.096, -0.084, -0.072, -0.061, -0.053, -0.047, -0.041, -0.035, -0.028, -0.019, -0.009, 0, 0.017, 0.031, 0.041,
-  0.052, 0.063, 0.073, 0.083, 0.092, 0.102, 0.113, 0.126, 0.142, 0.161, 0.189, 0.221, 0.238, 0.253, 0.267, 0.281, 0.298, 0.319, 0.349, 0.4,
+  -1.15, -1.049, -0.982, -0.952, -0.93, -0.912, -0.896, -0.88, -0.864, -0.847, -0.83, -0.813, -0.797, -0.781, -0.765, -0.748, -0.73, -0.709,
+  -0.687, -0.663, -0.638, -0.611, -0.581, -0.548, -0.501, -0.454, -0.425, -0.403, -0.383, -0.364, -0.347, -0.331, -0.315, -0.299, -0.283, -0.268,
+  -0.252, -0.235, -0.224, -0.216, -0.209, -0.203, -0.197, -0.191, -0.185, -0.179, -0.173, -0.167, -0.161, -0.155, -0.149, -0.143, -0.137, -0.131,
+  -0.125, -0.119, -0.113, -0.107, -0.101, -0.095, -0.089, -0.083, -0.077, -0.071, -0.065, -0.059, -0.053, -0.047, -0.041, -0.035, -0.029, -0.023,
+  -0.017, -0.011, -0.005, 0, 0.006, 0.012, 0.019, 0.026, 0.034, 0.042, 0.05, 0.059, 0.068, 0.078, 0.088, 0.099, 0.11, 0.122,
+  0.134, 0.147, 0.16, 0.174, 0.189, 0.204, 0.219, 0.235, 0.251, 0.267, 0.283, 0.299, 0.315, 0.331, 0.347, 0.363, 0.379, 0.4,
 ];
 /**
  * 안 치는 공 그림(c)의 진행: 발을 디딘 뒤 공을 눈으로 따라가고(0 → 1), 공이 지나가면 일어서며 앞발을 끌어와 준비 자세로 돌아간다(1 → 2).
- * 0은 스윙의 TAKE_AT 장면, 2는 준비 자세 장면을 그대로 쓴다. src/lib/atbat.ts의 TAKE_STEPS와 같아야 한다
+ * 0은 스윙의 TAKE_AT 장면, 2는 준비 자세 장면을 그대로 쓴다. 스윙과 같은 기준으로 scripts/atbat/times.mjs가 골랐고,
+ * src/lib/atbat.ts의 TAKE_STEPS와 같아야 한다
  */
-const TAKE_STEPS = [0.25, 0.5, 0.75, 1, 1.167, 1.333, 1.5, 1.667, 1.833];
+const TAKE_STEPS = [
+  0.31, 0.63, 1, 1.135, 1.195, 1.245, 1.29, 1.33, 1.37, 1.41, 1.45, 1.49, 1.53, 1.57, 1.61, 1.65, 1.695, 1.74,
+  1.795, 1.86,
+];
 /** 공 높이(피트) 둘: 낮은 공(a)과 높은 공(b) 스윙. 높은 공 그림은 두 스윙이 다른 구간(SPLIT 뒤 ~ MERGE 앞)만 뽑고, 그 밖은 낮은 공 그림을 함께 쓴다 */
 const BALL_HEIGHTS = [LOW_FEET, HIGH_FEET];
 /** 카메라: 홈플레이트 뒤 16피트, 높이 2.7피트. 화면 식은 src/components/player/atBatStage.ts의 ZONE_CAMERA와 같다 */
@@ -39,9 +47,12 @@ const CAMERA = [0, 2.7, -16];
 const FOCAL = 864;
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). src/lib/atbat.ts의 BATTER_BOX와 같아야 한다 */
 const BOX = [-54, -238, 310, 174];
-/** 그림 크기(화면 1px당). 멈춰 보이는 장면은 크게, 움직이는 장면은 번져서 작게, 몸이 FAST_BODY px 넘게 번지는 장면은 더 작게 뽑는다 */
+/**
+ * 그림 크기(화면 1px당). 멈춰 보이는 장면은 크게, 움직이는 장면은 작게, 몸이 FAST_BODY px 넘게 번지는 장면은 더 작게 뽑는다.
+ * 그렇게 번지는 장면은 방망이를 돌리는 구간이라 한 장이 화면 한 장(1/60초)만 보인다
+ */
 const SCALE = { still: 2, moving: 1.5, fast: 1.25 };
-const FAST_BODY = 6;
+const FAST_BODY = 3;
 
 const linear = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 const kit = (top, pant, cap, sock, glove, pipe, bat, shoe) => ({
@@ -153,13 +164,14 @@ async function renderBatter(page, name) {
         // 준비 자세와 마무리는 멈춰 보이므로 또렷하게, 그 사이는 이웃 장면과의 간격만큼 번지게 뽑는다
         const blur = index === 0 || index === last ? 0 : (SWING_TIMES[index + 1] - SWING_TIMES[index - 1]) * 0.3;
         const at = (shift) => joints(pose(Math.min(END, Math.max(START, time + shift)), ballHeight));
-        await shot(`${variant === 0 ? "a" : "b"}${String(index).padStart(2, "0")}.webp`, at, blur);
+        await shot(`${variant === 0 ? "a" : "b"}${String(index).padStart(3, "0")}.webp`, at, blur);
       }
     }
+    const around = [0, ...TAKE_STEPS, 2];
     for (const [index, step] of TAKE_STEPS.entries()) {
-      // 공을 끝까지 따라간 자세(1)는 잠깐 멈춰 보이므로 또렷하게 뽑는다
+      // 공을 끝까지 따라간 자세(1)는 잠깐 멈춰 보이므로 또렷하게, 그 밖은 스윙처럼 이웃 장면과의 간격만큼 번지게 뽑는다
       const at = (shift) => joints(pose(0, LOW_FEET, undefined, Math.min(2, Math.max(0, step + shift))));
-      await shot(`c${String(index).padStart(2, "0")}.webp`, at, step === 1 ? 0 : step < 1 ? 0.15 : 0.1);
+      await shot(`c${String(index).padStart(3, "0")}.webp`, at, step === 1 ? 0 : (around[index + 2] - around[index]) * 0.3);
     }
     // 이 폴더를 어떤 장면 값으로 뽑았는지 남긴다. 화면 쪽 값과 다르면(값만 바꾸고 이 벌을 다시 안 뽑았으면) e2e/atbat-path.spec.ts가 잡는다
     await writeFile(join(dir, "scenes.json"), JSON.stringify({ swingTimes: SWING_TIMES, takeSteps: TAKE_STEPS, box: BOX, split: SPLIT, merge: MERGE, takeAt: TAKE_AT }));

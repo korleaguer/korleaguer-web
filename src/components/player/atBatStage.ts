@@ -1,5 +1,5 @@
 // 타석 다시 보기의 무대(AtBatReplay가 쓴다). 캔버스 두 장에 그리고 시간을 돌린다: 타자 뒤에서 본 투구 화면과 위에서 본 타구 화면.
-// 구장과 타자는 미리 만든 그림(public/atbat/v2, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
+// 구장과 타자는 미리 만든 그림(public/atbat/v3, scripts/atbat/render.mjs)이고 스트라이크존·공·궤적·번호만 그때그때 그린다.
 // React 없이 돌고, 글자 판(점수·볼카운트·판정)에 필요한 상태만 onChange로 알린다
 import {
   BATTER_BOX,
@@ -44,7 +44,10 @@ const ZONE_HALF_WIDTH = 0.83;
 const PLATE_FRONT = 17 / 12;
 /** 존 높이를 모를 때(궤적이 없는 타석) */
 const DEFAULT_ZONE = { top: 3.4, bottom: 1.6 };
-/** 공이 날아오는 시간을 실제의 2.7배로 늘려 보인다(약 0.4초 → 1.1초) */
+/**
+ * 공이 날아오는 시간을 실제의 2.7배로 늘려 보인다(약 0.4초 → 1.1초). 타자 그림을 어느 순간마다 뽑을지가 이 값과 RELEASE·던지기 전 뜸에
+ * 달려 있어서, 바꾸면 scripts/atbat/times.mjs로 장면을 다시 고르고 그림을 다시 뽑는다(e2e/atbat-path.spec.ts가 잡는다)
+ */
 const SLOW = 2.7;
 /** 궤적이 없는 공은 날아오는 장면 없이 판정만 보인다 */
 const NO_FLIGHT_SECONDS = 0.12;

@@ -170,7 +170,7 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
 
   test("처음에 못 받은 구장 그림은 타석을 바꾸면 다시 받아 바로 그린다", async ({ page }) => {
     let failedOnce = false;
-    await page.route("**/atbat/v2/bg-*.jpg", (route) => {
+    await page.route("**/atbat/v3/bg-*.jpg", (route) => {
       if (failedOnce) return route.fallback();
       failedOnce = true;
       return route.abort();

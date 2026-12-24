@@ -232,12 +232,15 @@ export function hitSeconds(atBat: ReplayAtBat): number {
 
 /**
  * 스윙 장면의 시각: 공이 방망이에 닿는 순간을 0으로 한 실제 초(첫 값 = 준비 자세, 끝 값 = 마무리). scripts/atbat/render.mjs의 SWING_TIMES와 같아야 한다.
- * 빠른 구간일수록 촘촘하고, 화면은 이웃한 두 장을 겹쳐 잇는다
+ * 화면에서 이웃한 두 장 사이가 화면 한두 장이 되게 scripts/atbat/times.mjs가 골랐고(손으로 고치지 않는다), 화면은 이웃한 두 장을 겹쳐 잇는다
  */
 export const SWING_TIMES = [
-  -1.15, -1.01, -0.934, -0.893, -0.858, -0.825, -0.791, -0.753, -0.707, -0.652, -0.587, -0.492, -0.414, -0.338, -0.29, -0.242, -0.205, -0.186, -0.167,
-  -0.153, -0.141, -0.13, -0.119, -0.108, -0.096, -0.084, -0.072, -0.061, -0.053, -0.047, -0.041, -0.035, -0.028, -0.019, -0.009, 0, 0.017, 0.031, 0.041,
-  0.052, 0.063, 0.073, 0.083, 0.092, 0.102, 0.113, 0.126, 0.142, 0.161, 0.189, 0.221, 0.238, 0.253, 0.267, 0.281, 0.298, 0.319, 0.349, 0.4,
+  -1.15, -1.049, -0.982, -0.952, -0.93, -0.912, -0.896, -0.88, -0.864, -0.847, -0.83, -0.813, -0.797, -0.781, -0.765, -0.748, -0.73, -0.709,
+  -0.687, -0.663, -0.638, -0.611, -0.581, -0.548, -0.501, -0.454, -0.425, -0.403, -0.383, -0.364, -0.347, -0.331, -0.315, -0.299, -0.283, -0.268,
+  -0.252, -0.235, -0.224, -0.216, -0.209, -0.203, -0.197, -0.191, -0.185, -0.179, -0.173, -0.167, -0.161, -0.155, -0.149, -0.143, -0.137, -0.131,
+  -0.125, -0.119, -0.113, -0.107, -0.101, -0.095, -0.089, -0.083, -0.077, -0.071, -0.065, -0.059, -0.053, -0.047, -0.041, -0.035, -0.029, -0.023,
+  -0.017, -0.011, -0.005, 0, 0.006, 0.012, 0.019, 0.026, 0.034, 0.042, 0.05, 0.059, 0.068, 0.078, 0.088, 0.099, 0.11, 0.122,
+  0.134, 0.147, 0.16, 0.174, 0.189, 0.204, 0.219, 0.235, 0.251, 0.267, 0.283, 0.299, 0.315, 0.331, 0.347, 0.363, 0.379, 0.4,
 ];
 /** 안 치는 공이 스윙에서 벗어나는 장면: 앞발을 디딘 때(-0.167초). 그 뒤는 지켜보는 그림(c)을 쓴다 */
 export const TAKE_FRAME = SWING_TIMES.indexOf(-0.167);
@@ -248,9 +251,12 @@ export const TAKE_FRAME = SWING_TIMES.indexOf(-0.167);
 const HIGH_SWING = [TAKE_FRAME + 1, SWING_TIMES.indexOf(0.189)];
 /**
  * 지켜보는 그림(c)의 진행: 디딘 채 공을 눈으로 따라가고(0 → 1), 공이 지나가면 일어서며 앞발을 끌어와 준비 자세로 돌아간다(1 → 2).
- * 0은 스윙의 TAKE_FRAME 장면, 2는 준비 자세 장면(0번)을 그대로 쓴다. scripts/atbat/render.mjs의 TAKE_STEPS와 같아야 한다
+ * 0은 스윙의 TAKE_FRAME 장면, 2는 준비 자세 장면(0번)을 그대로 쓴다. scripts/atbat/render.mjs의 TAKE_STEPS와 같아야 한다(값은 scripts/atbat/times.mjs가 고른다)
  */
-export const TAKE_STEPS = [0.25, 0.5, 0.75, 1, 1.167, 1.333, 1.5, 1.667, 1.833];
+export const TAKE_STEPS = [
+  0.31, 0.63, 1, 1.135, 1.195, 1.245, 1.29, 1.33, 1.37, 1.41, 1.45, 1.49, 1.53, 1.57, 1.61, 1.65, 1.695, 1.74,
+  1.795, 1.86,
+];
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점인 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). scripts/atbat/render.mjs의 BOX와 같아야 한다 */
 export const BATTER_BOX = [-54, -238, 310, 174] as const;
 /** 이 높이(피트)보다 높게 들어온 공에는 높은 공 스윙 그림을 쓴다(낮은 공 2.26 · 높은 공 3.06 자세의 가운데) */
@@ -293,7 +299,7 @@ const UNIFORMS = new Map<string, { team: string; set: string; bats: "L" | "R" }>
   ["김하성", { team: "DET", set: "det9", bats: "R" }],
 ]);
 const PLAIN_UNIFORM = "plain";
-/** 타자 그림 묶음 이름 모두. 묶음마다 public/atbat/v2 아래에 낮·밤 폴더가 있어야 한다(e2e/atbat-path.spec.ts가 본다) */
+/** 타자 그림 묶음 이름 모두. 묶음마다 public/atbat/v3 아래에 낮·밤 폴더가 있어야 한다(e2e/atbat-path.spec.ts가 본다) */
 export const UNIFORM_SETS = [...[...UNIFORMS.values()].map((uniform) => uniform.set), PLAIN_UNIFORM];
 
 /** 그 타석의 타자 그림 묶음과 서는 쪽. 투수 경기(pitcher)의 타석은 상대 타자라 이름 없는 그림이다 */
@@ -309,7 +315,7 @@ export function batterOf(
   return { uniform: mine && mine.bats === bats ? mine.set : PLAIN_UNIFORM, bats };
 }
 
-const ASSETS = "/atbat/v2";
+const ASSETS = "/atbat/v3";
 
 /** 타자가 그 공에 쓰는 그림 묶음: 낮은 공 스윙(low) · 높은 공 스윙(high) · 안 치고 지켜봄(take) */
 export type BatterArt = "low" | "high" | "take";
@@ -321,7 +327,7 @@ export function batterArtOf(pitch: ReplayPitch): BatterArt {
 /** 타자 그림 주소. frame은 스윙이면 SWING_TIMES의 번호, take면 TAKE_STEPS의 번호 */
 export function batterUrl(uniform: string, light: Light, art: BatterArt, frame: number): string {
   const variant = art === "take" ? "c" : art === "high" && frame >= HIGH_SWING[0] && frame < HIGH_SWING[1] ? "b" : "a";
-  return `${ASSETS}/${uniform}-${light}/${variant}${String(frame).padStart(2, "0")}.webp`;
+  return `${ASSETS}/${uniform}-${light}/${variant}${String(frame).padStart(3, "0")}.webp`;
 }
 
 /** 한 타석에 필요한 타자 그림 주소 모두. 높은 공 스윙·지켜보는 그림은 그런 공이 있는 타석만 받는다 */
