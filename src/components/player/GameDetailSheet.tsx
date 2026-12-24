@@ -649,10 +649,10 @@ function DetailContent({
   );
 }
 
-/** 출처 줄 아래의 바깥 링크(새 탭). 높이 44px이 누름 영역이다 */
+/** 출처 줄 아래의 바깥 링크(새 탭). 높이가 누름 영역이라 앱 작은 글씨(0.85배)에서도 44px 아래로 줄지 않게 한다 */
 function SourceLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-11 items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-[max(2.75rem,44px)] items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
       {children}
       <ExternalLinkIcon />
       <span className="sr-only"> (새 탭에서 열림)</span>

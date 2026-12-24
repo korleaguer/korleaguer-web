@@ -235,9 +235,9 @@ test("마지막 공만 다시 보면 결과 글자가 잠깐 떴다가 사라진
   await expect(call).toHaveCSS("opacity", "0", { timeout: 10_000 });
 });
 
-for (const scale of [1, 2]) {
+for (const scale of [0.85, 1, 2]) {
   test(`타자 동작 자료의 출처 링크 둘은 높이가 44px 이상이고 서로 겹치지 않는다(글자 ${scale}배)`, async ({ page }) => {
-    if (scale > 1) await appFontScale(page, scale);
+    if (scale !== 1) await appFontScale(page, scale);
     await open(page);
     const links = page.getByRole("link", { name: /Driveline OpenBiomechanics Project|CC BY-NC-SA 4\.0/ });
     await expect(links).toHaveCount(2);
