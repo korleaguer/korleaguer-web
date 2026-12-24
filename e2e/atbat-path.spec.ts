@@ -133,3 +133,17 @@ test("땅볼의 비거리는 날아간 거리가 아니라서 보이지 않고, 
   expect(carryOf(atBat({ x: 0, y: 380, launchAngle: 28, distanceM: 125, homeRun: true }).play)).toBe(125);
   expect(carryOf(atBat({ x: 0, y: 380, launchAngle: 28, distanceM: null }).play)).toBeNull();
 });
+
+test("아주 높이 뜬 공도 타구 화면 위 끝을 넘지 않고, 보통 뜬공의 높이는 그대로다", () => {
+  const peak = (ball: Parameters<typeof atBat>[0]) => {
+    const path = hitPath(atBat(ball))!;
+    return Math.max(...Array.from({ length: 101 }, (_, i) => path.at(i / 100)[1]));
+  };
+  // 발사각 78도로 150피트쯤 간 내야 뜬공: 식 그대로면 260피트를 넘어 무대(약 223피트) 밖으로 나간다
+  expect(peak({ x: 30, y: 150, launchAngle: 78, distanceM: 47, out: true })).toBeLessThan(190);
+  expect(peak({ x: 2, y: 18, launchAngle: 89, distanceM: 6, out: true })).toBeLessThan(190);
+  // 67도 171피트 뜬공은 상한에 닿지 않는다(tan 67° × 1.45 × 171 / 4 ≈ 146)
+  const usual = peak({ x: -120, y: 122, launchAngle: 67, distanceM: 52, out: true });
+  expect(usual).toBeGreaterThan(140);
+  expect(usual).toBeLessThan(155);
+});
