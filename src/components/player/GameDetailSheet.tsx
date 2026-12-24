@@ -541,7 +541,11 @@ function DetailContent({
   );
   const footer = (
     <>
-      <p className="mt-4 text-micro text-muted">기록·영상 출처: MLB, Baseball Savant</p>
+      <p className="mt-4 text-micro text-muted">
+        기록·영상 출처: MLB, Baseball Savant
+        {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료에서 낸 것이라, 그 그림이 보이는 화면에 출처를 적는다 */}
+        {atBats && " · 타자 동작: Driveline OpenBiomechanics Project(CC BY-NC-SA 4.0)"}
+      </p>
       <p aria-live="polite" className="sr-only">
         {clipStatus}
       </p>

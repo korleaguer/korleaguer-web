@@ -397,13 +397,23 @@ export function createStage(o: Options): Stage {
   }
 
   /**
-   * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다.
-   * 아직 못 받은 그림은 빼고 준다
+   * 장면의 타자 그림들과 섞는 비율. 스윙 시각의 앞뒤 두 장을 겹쳐 이어서 장면 사이가 끊겨 보이지 않는다
    */
   function batterArt(s: Scene): [HTMLImageElement, number][] {
-    const at = (art: BatterArt, frame: number) => image(batterUrl(o.uniform, o.light, art, frame));
+    // 아직 못 받은 장면은 같은 묶음에서 가장 가까운 받은 장면으로 대신한다(느린 망에서 타자가 사라지지 않게). 하나도 없으면 null
+    const at = (art: BatterArt, frame: number): HTMLImageElement | null => {
+      const count = art === "take" ? TAKE_STEPS.length : SWING_TIMES.length;
+      for (let d = 0; d < count; d++) {
+        for (const near of d === 0 ? [frame] : [frame - d, frame + d]) {
+          if (near < 0 || near >= count) continue;
+          const img = image(batterUrl(o.uniform, o.light, art, near));
+          if (loaded(img)) return img;
+        }
+      }
+      return null;
+    };
     const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
-    let art: [HTMLImageElement, number][];
+    let art: [HTMLImageElement | null, number][];
     if (s.take > 0) {
       // 지켜보는 그림: 디딘 장면(스윙 그림) → 지켜보는 그림들 → 준비 자세(스윙 그림 0번)
       let k = 0;
@@ -424,8 +434,8 @@ export function createStage(o: Options): Stage {
       ];
     }
     if (s.reset < 1)
-      art = [[at(swingArt(s.i - 1), SWING_TIMES.length - 1), 1 - s.reset], ...art.map(([img, weight]): [HTMLImageElement, number] => [img, weight * s.reset])];
-    return art.filter(([img, weight]) => weight > 0.004 && loaded(img));
+      art = [[at(swingArt(s.i - 1), SWING_TIMES.length - 1), 1 - s.reset], ...art.map(([img, weight]): [HTMLImageElement | null, number] => [img, weight * s.reset])];
+    return art.filter((entry): entry is [HTMLImageElement, number] => entry[0] !== null && entry[1] > 0.004);
   }
 
   function drawZone(s: Scene) {
