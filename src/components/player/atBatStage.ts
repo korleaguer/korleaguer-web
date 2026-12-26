@@ -426,7 +426,7 @@ export function createStage(o: Options): Stage {
       const pick = batterPick(art, frame, (kind, near) => got(kind, near) !== null);
       return pick && got(...pick);
     };
-    const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
+    const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j], o.bats) === "high" ? "high" : "low");
     let art: [HTMLImageElement | null, number][];
     if (s.take > 0) {
       // 지켜보는 그림: 디딘 장면(스윙 그림) → 지켜보는 그림들 → 준비 자세(스윙 그림 0번)
@@ -534,6 +534,7 @@ export function createStage(o: Options): Stage {
         x.arc(q[0], q[1], mix(12, 34, z), 0, 7);
         x.stroke();
       }
+      // 번호 원 크기(11.5px, 닿는 순간 1.45배)를 바꾸면 헛스윙 그림을 고르는 거리(src/lib/atbat.ts의 TOUCH_FEET)도 맞춘다
       drawMarker(x, q[0], q[1], s.i + 1, pitch.kind, 11.5 * (s.after < 0.18 && !o.calm ? 1 + 0.45 * (1 - ease(s.after / 0.18)) : 1));
     }
   }
