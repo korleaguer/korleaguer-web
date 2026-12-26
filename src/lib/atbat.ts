@@ -266,7 +266,7 @@ export const BATTER_BOX = [-54, -238, 310, 174] as const;
  * 좌타자 기준이고 우타자는 옆을 뒤집는다. 자세(scripts/atbat/lib/pose.cjs)에서 나온 값이라 손으로 고치지 않는다:
  * scripts/atbat/times.mjs가 찍는 값을 넣는다(--check가 어긋남을 잡는다)
  */
-export const CONTACT_BATS = {
+const CONTACT_BATS = {
   low: [[0.87, 2.8], [-0.438, 1.887]],
   high: [[0.907, 3.431], [-0.501, 2.724]],
 } as const;
