@@ -170,7 +170,7 @@ test("타석에 든 공에 맞는 타자 그림만 받는다", () => {
   const pitch = (swing: ReplayPitch["swing"], z0: number) =>
     ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
   const low = batterUrls("plain", "day", [pitch("hit", 4.6)], "L").flat();
-  const high = batterUrls("plain", "day", [pitch("miss", 6.2)], "L").flat();
+  const high = batterUrls("plain", "day", [pitch("hit", 6.2)], "L").flat();
   const both = batterUrls("plain", "day", [pitch(null, 6.2), pitch("hit", 4.6)], "L").flat();
   const take = batterUrls("plain", "day", [pitch(null, 6.2), pitch(null, 4.6)], "L").flat();
   // 낮은 공 스윙은 장면마다 한 장, 높은 공 스윙은 낮은 공과 자세가 다른 장면만 더, 안 치는 공은 지켜보는 그림만 더 받는다
@@ -206,6 +206,13 @@ test("방망이를 낸 공에는 닿는 순간 방망이가 공에 더 가까운
   expect(batterArtOf(pitch("hit", 0, 3), "L")).toBe("high");
   // 어느 방망이에도 닿아 보이지 않는 헛스윙(땅에 떨어지는 공)은 가까운 쪽 그대로다
   expect(batterArtOf(pitch("miss", 0, 0.9), "L")).toBe("low");
+  // 닿아 보이는 거리(0.52피트)의 안팎: 낮은 공 방망이 가운데에서 아래로 0.47피트 떨어진 헛스윙은 번호 원이 방망이에 겹치므로 높은 공 스윙,
+  // 0.57피트 떨어진 헛스윙은 겹치지 않으므로 가까운 낮은 공 스윙 그대로다
+  expect(batterArtOf(pitch("miss", 0.485, 1.958), "L")).toBe("high");
+  expect(batterArtOf(pitch("miss", 0.542, 1.876), "L")).toBe("low");
+  // 방망이에서 손이 쥔 쪽은 재지 않는다: 몸쪽으로 깊이 들어온 공은 낮은 공 방망이를 손 쪽으로 늘인 선에는 가깝지만(0.11피트),
+  // 실제 방망이까지는 높은 공 스윙이 더 가깝다
+  expect(batterArtOf(pitch("hit", 1.4, 3.3), "L")).toBe("high");
   // 방망이를 내지 않은 공은 지켜보는 그림이고, 궤적이 없는 스윙은 낮은 공 스윙이다
   expect(batterArtOf(pitch(null, 0, 2.2), "L")).toBe("take");
   expect(batterArtOf({ swing: "hit", flight: null } as ReplayPitch, "L")).toBe("low");
@@ -214,7 +221,7 @@ test("방망이를 낸 공에는 닿는 순간 방망이가 공에 더 가까운
 test("그림을 일부만 받은 동안 높은 공 스윙은 받은 높은 공 그림끼리 잇고, 낮은 공 그림과 번갈아 쓰지 않는다", () => {
   // 묶음을 성긴 것부터 받으므로(8 → 4 → 2장에 한 장) 높은 공 그림은 한동안 일부 장면에만 있다. 못 받은 장면을 같은 장면의
   // 낮은 공 그림으로 대신하면 두 자세가 장면마다 번갈아 나와, 스윙 내내 방망이가 두 겹으로 보인다(공이 닿는 순간 방망이 끝이 37px 다르다)
-  const pitch = { swing: "miss", flight: { x0: 0, y0: 50, z0: 6.2, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } } as ReplayPitch;
+  const pitch = { swing: "hit", flight: { x0: 0, y0: 50, z0: 6.2, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } } as ReplayPitch;
   const high = batterUrls("plain", "day", [pitch], "L")
     .flat()
     .flatMap((url) => /\/b(\d{3})\.webp$/.exec(url)?.[1] ?? [])
@@ -242,7 +249,7 @@ test("타자 그림은 움직임 전체를 성기게 덮는 묶음부터 받는�
   // 느린 망에서 다 받기 전에 재생이 시작돼도 타자가 끝까지 움직이려면, 먼저 받는 묶음이 처음부터 끝까지 고루 퍼져 있어야 한다
   const pitch = (swing: ReplayPitch["swing"], z0: number) =>
     ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
-  const groups = batterUrls("plain", "day", [pitch("hit", 4.6), pitch("miss", 6.2), pitch(null, 6.2)], "L");
+  const groups = batterUrls("plain", "day", [pitch("hit", 4.6), pitch("hit", 6.2), pitch(null, 6.2)], "L");
   const frames = (urls: string[], kind: string) => urls.flatMap((url) => new RegExp(`/${kind}(\\d{3})\\.webp$`).exec(url)?.[1] ?? []).map(Number);
   // 첫 묶음의 낮은 공 스윙은 준비 자세(0번)부터 여덟 장 간격이고, 마지막 장면에서 여덟 장 안쪽까지 온다
   const first = frames(groups[0], "a");
@@ -260,7 +267,7 @@ test("유니폼 묶음마다 화면이 달라고 할 타자 그림이 모두 있
   // 유니폼을 더하고 그림을 안 뽑았거나, 장면 값을 바꾸고 일부만 다시 뽑았거나, 뽑다가 끊겼으면 여기서 걸린다(시험은 저장소 맨 위에서 돈다)
   const pitch = (swing: ReplayPitch["swing"], z0: number) =>
     ({ swing, flight: { x0: 0, y0: 50, z0, vx0: 0, vy0: -130, vz0: -4, ax: 0, ay: 25, az: -15, plateTime: 0.4, extension: 6 } }) as ReplayPitch;
-  const every = [pitch("hit", 4.6), pitch("miss", 6.2), pitch(null, 6.2)];
+  const every = [pitch("hit", 4.6), pitch("hit", 6.2), pitch(null, 6.2)];
   for (const uniform of UNIFORM_SETS) {
     for (const light of ["day", "night"] as const) {
       const urls = batterUrls(uniform, light, every, "L").flat();
