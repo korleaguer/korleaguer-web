@@ -260,8 +260,18 @@ export const TAKE_STEPS = [
 ];
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝이 원점인 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). scripts/atbat/render.mjs의 BOX와 같아야 한다 */
 export const BATTER_BOX = [-54, -238, 310, 174] as const;
-/** 이 높이(피트)보다 높게 들어온 공에는 높은 공 스윙 그림을 쓴다(낮은 공 2.26 · 높은 공 3.06 자세의 가운데) */
-const HIGH_BALL_FEET = 2.66;
+/**
+ * 공이 닿는 순간 방망이의 양 끝 [옆, 높이](피트): 낮은 공 스윙과 높은 공 스윙. 손이 쥔 쪽 35%는 뺐다.
+ * 카메라에서 보이는 자리를 홈플레이트 앞 끝 면에 옮긴 값이라 공이 닿는 자리(pitchPath의 u = 1)와 바로 견줄 수 있다.
+ * 좌타자 기준이고 우타자는 옆을 뒤집는다. 자세(scripts/atbat/lib/pose.cjs)에서 나온 값이라 손으로 고치지 않는다:
+ * scripts/atbat/times.mjs가 찍는 값을 넣는다(--check가 어긋남을 잡는다)
+ */
+export const CONTACT_BATS = {
+  low: [[0.87, 2.8], [-0.438, 1.887]],
+  high: [[0.907, 3.431], [-0.501, 2.724]],
+} as const;
+/** 닿은 자리에 남는 번호 원(반지름 11.5px = 0.26피트)과 방망이 굵은 쪽(반지름 0.11피트)이 화면에서 닿아 보이는 거리(피트) */
+const TOUCH_FEET = 0.37;
 
 export type Light = "day" | "night";
 
@@ -320,9 +330,29 @@ const ASSETS = "/atbat/v3";
 
 /** 타자가 그 공에 쓰는 그림 묶음: 낮은 공 스윙(low) · 높은 공 스윙(high) · 안 치고 지켜봄(take) */
 export type BatterArt = "low" | "high" | "take";
-export function batterArtOf(pitch: ReplayPitch): BatterArt {
+/** 공이 닿는 자리에서 그 스윙의 방망이(선분)까지 거리(피트) */
+function batGap(x: number, height: number, [[fromX, fromY], [toX, toY]]: (typeof CONTACT_BATS)["low" | "high"]): number {
+  const along = ((x - fromX) * (toX - fromX) + (height - fromY) * (toY - fromY)) / ((toX - fromX) ** 2 + (toY - fromY) ** 2);
+  const at = Math.min(1, Math.max(0, along));
+  return Math.hypot(x - mix(fromX, toX, at), height - mix(fromY, toY, at));
+}
+/**
+ * 방망이를 낸 공은 두 스윙 가운데 닿는 순간 방망이가 공에 더 가까운 쪽을 쓴다. 방망이는 손 쪽이 높고 끝이 낮게 비스듬해서
+ * 공 높이만으로 가르면 안 된다: 같은 높이라도 몸쪽 공은 낮은 공 스윙이, 바깥쪽 공은 높은 공 스윙이 더 가깝게 지나간다.
+ * 헛스윙은 가까운 쪽 방망이가 번호 원에 닿아 보이면 맞은 것처럼 보이므로 먼 쪽을 쓴다.
+ * 2026 시즌 타자 다섯 명의 1,022타석에서 높이(2.66피트)로만 가를 때는 맞힌 공 1,540개의 40%가 방망이와 떨어져 보이고
+ * 헛스윙 277개의 30%가 닿아 보였다. 이 기준으로는 31%와 2.5%다(이슈 #664). 궤적이 없는 공은 낮은 공 스윙이다
+ */
+export function batterArtOf(pitch: ReplayPitch, bats: "L" | "R"): BatterArt {
   if (!pitch.swing) return "take";
-  return pitch.flight && pitchPath(pitch.flight)(1)[1] > HIGH_BALL_FEET ? "high" : "low";
+  if (!pitch.flight) return "low";
+  const [x, height] = pitchPath(pitch.flight)(1);
+  const side = bats === "L" ? x : -x;
+  const low = batGap(side, height, CONTACT_BATS.low);
+  const high = batGap(side, height, CONTACT_BATS.high);
+  const near = high < low ? "high" : "low";
+  if (pitch.swing === "miss" && Math.min(low, high) <= TOUCH_FEET) return near === "high" ? "low" : "high";
+  return near;
 }
 
 /** 타자 그림 주소. frame은 스윙이면 SWING_TIMES의 번호, take면 TAKE_STEPS의 번호 */
@@ -358,8 +388,8 @@ export function batterPick(art: BatterArt, frame: number, has: (art: BatterArt, 
  * 느린 망에서 다 받기 전에 재생이 시작돼도 받은 그림이 움직임 전체에 고루 퍼져 있어, 타자가 성기게라도 끝까지 움직인다
  * (화면은 못 받은 장면을 가까운 장면으로 대신한다). 장면 번호 차례로 받으면 뒤쪽 장면이 없어 타자가 멈춰 있다
  */
-export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[]): string[][] {
-  const arts = new Set(pitches.map(batterArtOf));
+export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[], bats: "L" | "R"): string[][] {
+  const arts = new Set(pitches.map((pitch) => batterArtOf(pitch, bats)));
   const swings = arts.has("low") || arts.has("high") ? SWING_TIMES.length : TAKE_FRAME + 1;
   const frames: [BatterArt, number][] = Array.from({ length: swings }, (_, frame) => ["low", frame]);
   if (arts.has("high")) for (let frame = HIGH_SWING[0]; frame < HIGH_SWING[1]; frame++) frames.push(["high", frame]);

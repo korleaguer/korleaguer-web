@@ -426,7 +426,7 @@ export function createStage(o: Options): Stage {
       const pick = batterPick(art, frame, (kind, near) => got(kind, near) !== null);
       return pick && got(...pick);
     };
-    const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j]) === "high" ? "high" : "low");
+    const swingArt = (j: number): BatterArt => (j >= 0 && batterArtOf(pitches[j], o.bats) === "high" ? "high" : "low");
     let art: [HTMLImageElement | null, number][];
     if (s.take > 0) {
       // 지켜보는 그림: 디딘 장면(스윙 그림) → 지켜보는 그림들 → 준비 자세(스윙 그림 0번)

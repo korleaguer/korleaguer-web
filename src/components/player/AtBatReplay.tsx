@@ -168,7 +168,7 @@ export default function AtBatReplay({
       resume: made.resume,
     };
     const timer = window.setTimeout(start, PRELOAD_WAIT_MS);
-    const [first, ...rest] = batterUrls(uniform, light, atBat.pitches);
+    const [first, ...rest] = batterUrls(uniform, light, atBat.pitches, bats);
     void preload([[parkUrl("zone", light), parkUrl("field", light), ...first], ...rest], made.redraw, (received) => {
       if (received >= PLAY_AFTER_GROUPS) start();
     });
