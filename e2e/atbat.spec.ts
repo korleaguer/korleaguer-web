@@ -287,9 +287,12 @@ test("타자 그림을 두 장에 한 장까지 받으면 나머지를 기다리
   });
   await page.clock.install();
   await open(page);
-  // 시계를 세워 두고 그림만 받는다. 시계는 아래에서 2.5초만 돌린다(3초 타이머는 울리지 않는다).
-  // 세우는 시각은 지금보다 조금 뒤여야 한다(지난 시각으로는 세울 수 없다)
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  // 시계를 세워 두고 그림만 받는다. 시계는 아래에서 2.5초만 돌린다. 3초 타이머로 시작했다면 첫 공은 그보다 1.9초 뒤(던지기 전 뜸과
+  // 공이 나는 시간)에야 들어오므로, 2.5초 안에 들어왔다면 타이머가 아니라 그림을 받아서 시작한 것이다.
+  // 세우는 시각은 지금보다 조금 뒤여야 한다(지난 시각으로는 세울 수 없다). 시험이 여럿 함께 돌아 느리면 그 사이에 시각이 지나므로 다시 잡는다
+  await expect(async () => {
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 300);
+  }).toPass({ timeout: 5000 });
   await expect.poll(() => last).toBe(true);
   await expect(pitches(page).nth(0)).toHaveAccessibleName("1구");
   await page.clock.runFor(2500);
