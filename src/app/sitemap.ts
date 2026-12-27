@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/share";
 
 /**
  * 검색에 넣을 화면. 새 화면을 만들면 여기에 더하고 그 화면에 대표 주소(lib/share.ts canonicalMeta)를 단다.
- * noindex를 단 화면(/my, /moves/{id}, /news/{id})과 첫 선수 페이지로 옮겨 가기만 하는 /players는 넣지 않는다.
+ * noindex를 단 화면(/moves/{id}, /news/{id})과 첫 선수 페이지로 옮겨 가기만 하는 /players는 넣지 않는다.
  */
 const PAGES = ["/", "/news", "/videos", "/records", "/moves", "/privacy"];
 

@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
  * 화면별 로딩 뼈대(데이터를 받는 동안 보이는 회색 자리). 예전에는 모든 화면이 회색 줄 카드 하나(LoadingBlock)라 실제 화면보다
  * 짧고 모양도 달라서, 첫 화면에 바닥글이 먼저 보였다가 내용이 오면 밀려 내려갔다(NN/g Skeleton Screens, web.dev CLS, 전수조사).
  * 이제 화면마다 실제 배치(375px에서 잰 카드·줄 높이)를 닮은 뼈대를 두고, 뼈대 틀은 화면 높이(100dvh) 이상이라 바닥글이
- * 첫 화면에 나오지 않는다. 페이지 제목(h1)이 정해진 화면(선수·뉴스·기록)은 제목을 뼈대 밖에 그대로 두고, 제목이 데이터
- * 머리 줄 안에 있는 내 선수 화면은 뼈대가 같은 자리에 진짜 제목을 그린다. 홈은 지금 운영 모양인 비시즌(MLB 도전 줄인 카드 +
+ * 첫 화면에 나오지 않는다. 페이지 제목(h1)이 정해진 화면(선수·뉴스·기록)은 제목을 뼈대 밖에 그대로 둔다. 홈은 지금 운영 모양인 비시즌(MLB 도전 줄인 카드 +
  * 성적표 줄 목록)을 닮게 그린다(HomeSkeleton). 앱 뼈대(korleaguer-app LoadingSkeleton)와 같은 회색 상자 방식이다.
  */
 
@@ -43,37 +42,6 @@ function Frame({ className = "", children }: { className?: string; children: Rea
 /** 카드 밖 섹션 제목 자리(text-title 26px + 아래 10px) */
 function SectionTitle({ className = "w-36" }: { className?: string }) {
   return <Bone onPage className={`mb-2.5 h-[1.625rem] ${className}`} />;
-}
-
-/** '내 선수'·성적표 카드: 위 92px 팀 색 무대 + 이름 줄 + 알약 + 숫자 칸 + 한 줄 */
-function StageCard() {
-  return (
-    <div className="card overflow-hidden">
-      <div className="h-[92px] bg-surface-2" />
-      <div className="px-4 pb-4 pt-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-2">
-            <Bone className="h-6 w-20" />
-            <Bone className="h-3.5 w-28" />
-          </div>
-          <Circle className="size-9" />
-        </div>
-        <Bone className="mt-3 h-[1.375rem] w-36" />
-        <div className="mt-3.5 flex items-end justify-between gap-3">
-          <div className="space-y-2">
-            <Bone className="h-3 w-20" />
-            <Bone className="h-10 w-24 rounded-lg" />
-          </div>
-          <div className="grid w-1/2 grid-cols-3 gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-surface-2" />
-            ))}
-          </div>
-        </div>
-        <Bone className="mt-3 h-3.5 w-48" />
-      </div>
-    </div>
-  );
 }
 
 /** 글 한 줄 자리: 줄 높이(h)만큼 칸을 잡고 그 가운데 회색 막대(bone 클래스)를 둔다. 실제 글줄과 높이를 맞추려고 쓴다 */
@@ -210,10 +178,9 @@ export function HomeSkeleton() {
       </section>
       <section>
         <SectionTitle className="w-40" />
-        {/* 흐린 요약 한 줄('2027 개막 D-128 · …')과 오른쪽 '내 선수 n명 ›' */}
-        <div className="-mt-0.5 mb-3 flex h-6 items-center justify-between gap-3 px-1">
+        {/* 흐린 요약 한 줄('2027 개막 D-128 · …') */}
+        <div className="-mt-0.5 mb-3 flex h-4 items-center px-1">
           <Bone onPage className="h-3 w-48" />
-          <Bone onPage className="h-3.5 w-20" />
         </div>
         <div className="card px-4 pb-1">
           {/* 휴대폰은 펼친 줄 없는 목록, PC는 왼쪽 목록 + 오른쪽 고른 선수 칸(SeasonReportRows) */}
@@ -344,29 +311,6 @@ export function ArticleSkeleton() {
         <div className="mt-5 h-11 rounded-xl bg-surface-2" />
       </div>
     </Frame>
-  );
-}
-
-/**
- * 내 선수: 제목 줄('내 선수' + 아래 한 줄 + 오른쪽 '편집')과 카드 격자. 제목은 데이터 머리 줄(MyHeader) 안에 있어서,
- * 뼈대도 같은 자리에 진짜 제목을 그린다(회색 막대로 두면 첫 화면에 제목이 없었다). 오면 MyHeader의 같은 제목으로 바뀐다
- */
-export function MySkeleton() {
-  return (
-    <div className="min-h-[100dvh] space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 px-1">
-        <div className="min-w-0 flex-1 basis-[5rem]">
-          <h1 className="text-display">내 선수</h1>
-          <Bone onPage className="mt-1.5 h-3.5 w-48 animate-pulse motion-reduce:animate-none" />
-        </div>
-        <Bone white className="h-8 w-[4.25rem] animate-pulse motion-reduce:animate-none" />
-      </div>
-      <Frame className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StageCard />
-        <StageCard />
-        <StageCard />
-      </Frame>
-    </div>
   );
 }
 

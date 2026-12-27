@@ -37,7 +37,7 @@ export function clearSheetEntry(url: string) {
 }
 
 /**
- * 버튼을 누르면 뜨는 아래 창(내 선수 편집·역대 계약 등)의 열림 상태와 주소 기록. 성적표 창(SeasonReportRows)·거론 구단 창
+ * 버튼을 누르면 뜨는 아래 창(역대 계약·로그인 등)의 열림 상태와 주소 기록. 성적표 창(SeasonReportRows)·거론 구단 창
  * (LinkedTeams)과 같은 방식을 한 곳에 모았다(이슈 #326). 그 창들은 위 세 함수로 기록을 쓴다(이슈 #622).
  * - 열 때 history.pushState({[stateKey]: true})로 기록을 하나 쌓아 뒤로 가기(안드로이드 뒤로 버튼 포함)로 닫힌다.
  *   이미 이 표시가 있으면 쌓지 않고 바꿔 쓴다.

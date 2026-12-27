@@ -17,7 +17,6 @@ import PlayerAvatar from "@/components/PlayerAvatar";
 import Section from "@/components/Section";
 import RecentGames from "./RecentGames";
 import FloorBuzz, { pickFloorBuzz } from "./FloorBuzz";
-import MyPlayersLink from "@/components/home/MyPlayersLink";
 import StarIcon from "@/components/StarIcon";
 import Words from "@/components/Words";
 import DerbyCard from "./DerbyCard";
@@ -30,7 +29,7 @@ import { recentForm } from "@/lib/recentForm";
  * 시즌 중 홈 맨 위: 선수들이 지금 어디서 뛰나를 층으로 묶는다(이슈 #245, 11-16·17 개편 결정).
  * 해외파는 매일 뛰는 곳이 달라(메이저·트리플A·부상 재활) 층으로 나누고, 줄마다 최근 폼 작은 선을 둔다(섹션 제목 '최근 폼', 12-22 1안).
  * 마지막 경기 기록은 줄을 누르면 뜨는 창에 있다(FormSheetRow).
- * 데이터는 '내 선수'와 같은 GET /api/my(명단 전원, 7일)다. 받지 못하면 예전 '최근 경기'를 그대로 보인다.
+ * 데이터는 GET /api/my(명단 전원, 7일)다. 받지 못하면 예전 '최근 경기'를 그대로 보인다.
  */
 
 /** 층. 순서가 화면 순서다 */
@@ -172,7 +171,7 @@ function teamText(entry: MyPlayer): string | null {
 /**
  * 오른쪽 작은 글씨: 메이저는 선발·교체·구원, 그 밖은 그 상태로 며칠째인지(전수조사 L308). 'n일째'만 쓰던 때는
  * '출장 정지·지명 할당' 층처럼 두 상태가 섞이면 무엇의 날수인지 알 수 없었다.
- * 상태 이름은 둘레가 말하지 않을 때만 보인다(같은 말 두 번 금지, 리뷰 지적). 두 상태가 섞인 층은 '내 선수' 상태 배지 말
+ * 상태 이름은 둘레가 말하지 않을 때만 보인다(같은 말 두 번 금지, 리뷰 지적). 두 상태가 섞인 층은 상태 글자(statusBadge) 말
  * ('지명 할당(DFA) 5일째'·재활 경기 중이면 '부상자 명단 12일째'), 층 제목이 곧 상태인 층(트리플A 등 마이너·'FA · 팀 찾는 중')과
  * 이름 아래 줄이 이미 '부상자 명단'인 줄은 날수만('12일째'). 층 제목이 말해서 뺀 이름은 낭독에만 붙인다(srPrefix):
  * 링크로 훑는 화면 낭독기는 층 제목을 듣지 못한다.
@@ -280,8 +279,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   }
   const players = myResult.data.players;
   const floors = buildFloors(players, mine);
-  // 입구의 '내 선수 n명'은 /my 머리말과 같은 기준: 쿠키에 남은 없는 선수 id는 뺀다(리뷰 지적, 이슈 #262)
-  const myCount = playersResult.ok ? mine.filter((id) => playersResult.data.some((p) => p.id === id)).length : mine.length;
   // '오늘'의 기준일: 지금 시각(new Date)이 아니라 경기 목록을 만든 응답 시각의 한국 날짜다. 캐시된 화면에서도 날짜 말이 목록과 맞는다
   const today = kstDayKey(myResult.data.generatedAt);
   // 지금 시즌. 이 시즌이 아닌 날짜(지난 시즌 마지막 경기)에는 연도를 붙인다
@@ -306,10 +303,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
         aside={asOf}
         info={<InfoTip title="최근 폼" lines={FORM_INFO} />}
       >
-        {/* '내 선수'(/my)로 가는 입구(이슈 #262). 내 선수는 층마다 먼저 놓이고 사진 파란 고리와 이름 끝 ★로 보인다 */}
-        <div className="-mt-1 mb-2 flex justify-end px-1">
-          <MyPlayersLink count={myCount} />
-        </div>
         {/* 그날 화제 문구를 모은 카드. 화제가 없으면 카드 자체가 없다(11-21 B안) */}
         {buzzItems.length > 0 && <FloorBuzz items={buzzItems} />}
         {derby && <DerbyCard pair={derby} />}

@@ -56,7 +56,7 @@ export default function PlayerHeader({ player, isMine }: { player: PlayerDetail;
         shot={now}
         toggle={
           <div className="flex items-center gap-2">
-            <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="pill" />
+            <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} />
             <PlayerShare playerId={player.id} nameKo={player.nameKo} version={OG_VERSION} />
           </div>
         }

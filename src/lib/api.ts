@@ -161,12 +161,6 @@ export type GameHighlight = S["GameDetailGameHighlight"];
 type VideosResponse = S["VideosResponse"];
 export type VideoItem = S["VideosResponseVideo"];
 
-/** 내 선수 카드의 기간 합계(타자). avg는 타수가 없으면 null */
-export type HitterPeriod = S["PeriodHitting"];
-
-/** 내 선수 카드의 기간 합계(투수). era는 이닝이 없으면 null */
-export type PitcherPeriod = S["PeriodPitching"];
-
 /**
  * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
  * form·pitchingForm은 시즌 중 홈 선수 줄의 최근 폼(타자·투수, 서버 #570·#592, lib/recentForm)
@@ -181,29 +175,6 @@ export type MyPlayer = S["MyPlayersResponseMyPlayer"];
 export type CardStatusKind = S["CardStatus"]["kind"];
 
 export type CardStatus = S["CardStatus"];
-
-/** 팀 경기 하나에서의 출전: 선발 · 교체 · 출전(선발·교체 모름) · 결장 */
-export type PlayCode = NonNullable<S["CardPlay"]["recent"]>[number];
-
-/**
- * 출전 줄. 타자는 recent(지금 단계 기간이 시작된 뒤 팀 최근 10경기, 오래된 것부터)와
- * after(10경기가 안 되고 복귀·콜업 뒤면 그 시작), 투수는 최근 14일 등판 수와 마지막 등판이 며칠 전인지.
- */
-export type PlayLine = S["CardPlay"];
-
-/** 한 줄 소식. HOT은 좋은 일(주황), COLD는 안 좋은 일(본문 글자, 파랑은 쓰지 않는다) */
-export type FormFact = S["CardFact"];
-
-/**
- * RECENT 오늘까지 · LAST_PLAYED 마지막으로 뛴 날까지 · BEFORE_INJURY 다치기 전 ·
- * SEASON 시즌 합계(seasonTotals) · NONE 보여 줄 기록 없음
- */
-export type CardBasis = S["MyPlayersResponseMyPlayer"]["basis"];
-
-/** 한 단계의 시즌 합계. 타자는 atBats·hits·homeRuns·avg, 투수는 outs·inningsText·era·strikeouts·saves·holds */
-export type LevelTotals = S["LevelTotals"];
-
-export type SeasonTotals = S["MyPlayersResponseSeasonTotals"];
 
 /** GET /api/my?ids=1,2&days=7 */
 type MyPlayersResponse = S["MyPlayersResponse"];
@@ -666,7 +637,7 @@ const MY_IDS_PER_REQUEST = 20;
  * 예전에는 홈 층이 명단을 20명에서 잘라 21번째부터 말없이 빠지고, 비시즌 성적표는 400으로 통째 오류였다.
  * 하나라도 실패하면 실패로 돌려준다(몇 명만 빠진 화면은 빠진 줄 알 수 없고, 층의 'n명'도 말없이 틀린다. 층은 받지 못하면
  * 예전 '최근 경기'를 보인다). 20명 이하면 예전과 같은 요청 한 번이라
- * 캐시 열쇠도 같다('내 선수'는 쿠키가 20명까지라 늘 한 번). cache는 인자를 값이 아니라 참조로 비교하므로, 배열을 문자열로 바꿔 넘긴다.
+ * 캐시 열쇠도 같다. cache는 인자를 값이 아니라 참조로 비교하므로, 배열을 문자열로 바꿔 넘긴다.
  */
 export async function getMyPlayers(ids: readonly number[], days: number): Promise<ApiResult<MyPlayersResponse>> {
   // 묶음끼리는 api가 겹친 번호를 걸러 주지 못하니 먼저 거른다(명단·쿠키는 겹치지 않아 보통은 그대로다)
@@ -695,7 +666,7 @@ export async function getMyPlayers(ids: readonly number[], days: number): Promis
 const NEW_COUNTS_PER_REQUEST = 20;
 
 /**
- * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표·내 선수 카드의 '새 기사 n건', 이슈 #566).
+ * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표의 '새 기사 n건', 이슈 #566).
  * 기준 시각은 마지막 방문 쿠키에서 읽는다(lib/visit.ts). 처음 온 기기이거나, api가 이 기능보다 오래됐거나(400·404) 실패하면
  * 빈 표라 화면은 '새 기사' 없이 그대로 그린다. 0건인 선수는 표에 넣지 않는다
  */
