@@ -548,22 +548,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/players/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["timeline"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/players/{id}": {
         parameters: {
             query?: never;
@@ -577,22 +561,6 @@ export interface paths {
         delete?: never;
         options?: never;
         head: operations["playerExists"];
-        patch?: never;
-        trace?: never;
-    };
-    "/api/players/{id}/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["compare"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -620,22 +588,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["clip"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/players/{id}/same-games": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["sameGames"];
         put?: never;
         post?: never;
         delete?: never;
@@ -828,7 +780,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED" | "STANDINGS" | "TEAM_HITTERS" | "OPENING_GAMES";
+            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED" | "STANDINGS" | "TEAM_HITTERS" | "OPENING_GAMES" | "PAST_SEASON_FAILED" | "PAST_POSTSEASON_RETRY" | "GAME_TRACK_FAILED";
             askKey: string | null;
             /** Format: date-time */
             askedAt: string | null;
@@ -1015,33 +967,6 @@ export interface components {
             eraMinus: number | null;
             /** Format: double */
             war: number | null;
-        };
-        CompareResponse: {
-            /** Format: int32 */
-            season: number;
-            /** Format: int64 */
-            playerId: number;
-            me: components["schemas"]["CompareResponseLine"] | null;
-            others: components["schemas"]["CompareResponseLine"][];
-        };
-        CompareResponseLine: {
-            player: components["schemas"]["PlayerSummary"];
-            /** Format: int32 */
-            games: number;
-            /** Format: int32 */
-            plateAppearances: number;
-            /** Format: double */
-            avg: number | null;
-            /** Format: int32 */
-            homeRuns: number;
-            /** Format: int32 */
-            rbi: number;
-            /** Format: int32 */
-            stolenBases: number;
-            /** Format: double */
-            ops: number | null;
-            /** Format: double */
-            wrcPlus: number | null;
         };
         ErrorResponse: {
             error: string;
@@ -1754,43 +1679,6 @@ export interface components {
             returnedKo: string | null;
             photoTeamAbbr: string | null;
         };
-        PlayerTimelineResponse: {
-            /** Format: int32 */
-            season: number;
-            seasons: number[];
-            /** Format: date */
-            from: string;
-            /** Format: date */
-            to: string;
-            /** Format: date */
-            today: string;
-            inSeason: boolean;
-            players: components["schemas"]["PlayerTimelineResponsePlayerTimeline"][];
-        };
-        PlayerTimelineResponsePlayerTimeline: {
-            /** Format: int64 */
-            playerId: number;
-            segments: components["schemas"]["TimelineSegment"][];
-            moves: components["schemas"]["MoveEntry"][];
-            /** Format: date */
-            lastMoveOn: string | null;
-            stat: components["schemas"]["PlayerTimelineResponseStat"] | null;
-        };
-        PlayerTimelineResponseStat: {
-            /** @enum {string} */
-            level: "MLB" | "MINORS";
-            levelKo: string | null;
-            /** Format: int32 */
-            games: number;
-            /** Format: int32 */
-            wrcPlus: number | null;
-            /** Format: double */
-            avg: number | null;
-            /** Format: int32 */
-            eraPlus: number | null;
-            /** Format: double */
-            era: number | null;
-        };
         PlayersResponse: {
             players: components["schemas"]["PlayerSummary"][];
         };
@@ -2016,36 +1904,6 @@ export interface components {
             passed: components["schemas"]["RecordPassed"][];
             singleSeason: components["schemas"]["RecordBest"][];
         };
-        SameGamesResponse: {
-            /** Format: int32 */
-            season: number;
-            /** Format: int64 */
-            playerId: number;
-            pairs: components["schemas"]["SameGamesResponsePair"][];
-        };
-        SameGamesResponseMeeting: {
-            mine: components["schemas"]["GameLine"];
-            other: components["schemas"]["GameLine"];
-        };
-        SameGamesResponseOther: {
-            /** Format: int64 */
-            playerId: number;
-            nameKo: string;
-            photoUrl: string | null;
-            photoTeamAbbr: string | null;
-            teamAbbr: string | null;
-        };
-        SameGamesResponsePair: {
-            other: components["schemas"]["SameGamesResponseOther"];
-            /** Format: int32 */
-            games: number;
-            /** Format: int32 */
-            wins: number;
-            /** Format: int32 */
-            losses: number;
-            teamKo: string | null;
-            meetings: components["schemas"]["SameGamesResponseMeeting"][];
-        };
         SeasonReport: {
             /** Format: int64 */
             playerId: number;
@@ -2169,16 +2027,6 @@ export interface components {
             hits: components["schemas"]["TeamSectionRank"];
             homeRuns: components["schemas"]["TeamSectionRank"];
             stolenBases: components["schemas"]["TeamSectionRank"];
-        };
-        TimelineSegment: {
-            /** Format: date */
-            from: string;
-            /** Format: date */
-            to: string;
-            /** @enum {string} */
-            kind: "MLB" | "MINORS" | "INJURED" | "NO_TEAM";
-            levelKo: string | null;
-            teamKo: string | null;
         };
         VideosResponse: {
             /** Format: int32 */
@@ -4491,55 +4339,6 @@ export interface operations {
             };
         };
     };
-    timeline: {
-        parameters: {
-            query?: {
-                season?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerTimelineResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     player: {
         parameters: {
             query?: never;
@@ -4630,55 +4429,6 @@ export interface operations {
             };
         };
     };
-    compare: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompareResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     gameDetail: {
         parameters: {
             query?: never;
@@ -4766,55 +4516,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    sameGames: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SameGamesResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
             /** @description Service Unavailable */
             503: {
