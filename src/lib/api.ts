@@ -442,25 +442,6 @@ function normalizeRecords(raw: RecordsResponse): RecordsResponse {
   };
 }
 
-function normalizeSameGames(raw: SameGamesResponse): SameGamesResponse {
-  return {
-    ...raw,
-    pairs: raw.pairs.map((p) => ({
-      ...p,
-      other: { ...p.other, photoUrl: photoUrl(p.other.photoUrl) },
-      meetings: p.meetings.map((m) => ({ mine: normalizeLine(m.mine), other: normalizeLine(m.other) })),
-    })),
-  };
-}
-
-function normalizeCompareLine(l: CompareLine): CompareLine {
-  return { ...l, player: normalizeSummary(l.player) };
-}
-
-function normalizeCompare(raw: CompareResponse): CompareResponse {
-  return { ...raw, me: raw.me && normalizeCompareLine(raw.me), others: raw.others.map(normalizeCompareLine) };
-}
-
 function normalizeMy(raw: MyPlayersResponse): MyPlayersResponse {
   return {
     ...raw,
@@ -484,18 +465,6 @@ export type RecordNext = S["RecordNext"];
 export type RecordPassed = S["RecordPassed"];
 
 export type RecordBest = S["RecordBest"];
-
-/** 같은 경기에 나온 상대 선수 한 명과의 묶음(GET /api/players/{id}/same-games의 pairs) */
-export type SamePair = S["SameGamesResponsePair"];
-
-/** GET /api/players/{id}/same-games: 그 시즌 메이저 경기 중 다른 우리 선수와 같이 나온 경기. 많이 만난 순 */
-type SameGamesResponse = S["SameGamesResponse"];
-
-/** 두 선수 비교의 타자 한 줄(GET /api/players/{id}/compare). 숫자는 그 시즌 메이저 정규시즌 것이다 */
-export type CompareLine = S["CompareResponseLine"];
-
-/** GET /api/players/{id}/compare: 이 선수(me)와 견줄 수 있는 다른 우리 타자(others, 타석 많은 순). 투수·메이저 타석 없음이면 me가 null */
-type CompareResponse = S["CompareResponse"];
 
 /** 호출 실패 이유. 화면은 이 값을 보고 안내 문구를 고른다. */
 export type ApiFailure = "unreachable" | "notFound" | "badResponse";
@@ -591,20 +560,6 @@ async function myPlayersFromApi(ids: string, days: number) {
 async function recordsFromApi() {
   "use cache";
   const result = await requestApi("/api/records", normalizeRecords);
-  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
-  return result;
-}
-
-async function sameGamesFromApi(playerId: number) {
-  "use cache";
-  const result = await requestApi(`/api/players/${playerId}/same-games`, normalizeSameGames);
-  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
-  return result;
-}
-
-async function compareFromApi(playerId: number) {
-  "use cache";
-  const result = await requestApi(`/api/players/${playerId}/compare`, normalizeCompare);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
   return result;
 }
@@ -760,18 +715,6 @@ export async function getNewCounts(ids: readonly number[]): Promise<Record<numbe
 export const getRecords = cache(async () => {
   await connection();
   return recordsFromApi();
-});
-
-/** GET /api/players/{id}/same-games: 같은 경기에 나온 우리 선수(선수 페이지 칸·홈 맞대결 카드) */
-export const getSameGames = cache(async (playerId: number) => {
-  await connection();
-  return sameGamesFromApi(playerId);
-});
-
-/** GET /api/players/{id}/compare: 두 선수 비교에 쓸 타자 시즌 성적 묶음(선수 페이지 비교 창) */
-export const getCompare = cache(async (playerId: number) => {
-  await connection();
-  return compareFromApi(playerId);
 });
 
 /** GET /api/players/{id}/games/{gamePk}: 경기 상세(타석별 기록·하이라이트) */

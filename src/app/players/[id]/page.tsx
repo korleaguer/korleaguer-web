@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getCompare, getHome, getPlayer, getRecords, getSameGames, getVideos } from "@/lib/api";
+import { getHome, getPlayer, getRecords, getVideos } from "@/lib/api";
 import { isHitterSaber } from "@/lib/saber";
-import { pickDefaultOpponent } from "@/lib/compare";
 import { formatAsOf } from "@/lib/format";
 import { parseId } from "@/lib/ids";
 import { canonicalMeta, playerShareImage, shareMeta } from "@/lib/share";
@@ -13,8 +12,6 @@ import DataBanners from "@/components/DataBanners";
 import { PlayerPickerSkeleton, PlayerSkeleton } from "@/components/PageSkeleton";
 import NotFoundNotice from "@/components/NotFoundNotice";
 import InfoTip from "@/components/InfoTip";
-import CompareEntry from "@/components/compare/CompareEntry";
-import SameGames from "@/components/compare/SameGames";
 import CareerSeasons, { seasonsRange } from "@/components/player/CareerSeasons";
 import GameLog from "@/components/player/GameLog";
 import JumpNav, { type JumpTarget } from "@/components/player/JumpNav";
@@ -101,26 +98,6 @@ async function PlayerKoreanRecords({ playerId }: { playerId: number }) {
   return <KoreanRecords rows={records.ok ? pickRankRows(records.data.next, playerId) : []} />;
 }
 
-/**
- * '○○○과 비교 ›' 줄(두 선수 비교 창)과 '같은 경기에 나온 선수' 칸. 둘 다 못 받았거나(옛 api 포함) 재료가 없으면 그 조각이 없다:
- * 비교 줄은 투수·메이저 타석 없는 선수·견줄 타자가 없을 때, 같은 경기 칸은 짝이 없을 때. 같은 경기 묶음은 비교 창 맨 아래 줄도 쓴다
- */
-async function PlayerCompare({ playerId, nameKo, mine }: { playerId: number; nameKo: string; mine: number[] }) {
-  const [compare, same] = await Promise.all([getCompare(playerId), getSameGames(playerId)]);
-  const pairs = same.ok ? same.data.pairs : [];
-  const me = compare.ok ? compare.data.me : null;
-  const others = compare.ok ? compare.data.others : [];
-  const first = me ? pickDefaultOpponent(others, mine) : null;
-  return (
-    <>
-      {compare.ok && me && first && (
-        <CompareEntry me={me} others={others} initialId={first.player.id} pairs={pairs} season={compare.data.season} />
-      )}
-      {same.ok && <SameGames season={same.data.season} nameKo={nameKo} pairs={pairs} />}
-    </>
-  );
-}
-
 // 없는 선수는 notFound() 대신 안내를 직접 그린다.
 // (Suspense 안에서 notFound()를 부르면 서버 HTML에는 안내가 없고 브라우저 JS가 나중에 그린다.)
 // 주소를 바로 열면 src/proxy.ts가 먼저 확인해 HTTP 404(공통 404 화면)를 준다. 이 안내는 앱 안 이동(RSC 요청)과
@@ -184,7 +161,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
       <PlayerHeader player={player} isMine={myIds.includes(player.id)} />
       {move && <PlayerMoveCard move={move} stories={winter?.stories.filter((s) => s.playerId === player.id).length ?? 0} />}
       <JumpNav targets={jumps} />
-      {/* 넓은 화면: 왼쪽 흐름·영상·시즌 성적·한국인 통산 기록·비교·경기 기록·한 줄(MLB 중 위치·시즌별) | 오른쪽 기사·이동 기록.
+      {/* 넓은 화면: 왼쪽 흐름·영상·시즌 성적·한국인 통산 기록·경기 기록·한 줄(MLB 중 위치·시즌별) | 오른쪽 기사·이동 기록.
           선수 정보(투타·키·생년월일·데뷔)와 소속팀 사진은 머리 카드 '프로필 · 소속팀 사진 ›' 창이다(이슈 #564) */}
       <div className="space-y-7 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:items-start lg:gap-x-4 lg:space-y-0">
         <div className="min-w-0 space-y-7">
@@ -230,10 +207,6 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
           {/* 보조 칸이라 기록(/api/records)이 늦어도 본문이 기다리지 않게 따로 그린다 */}
           <Suspense fallback={null}>
             <PlayerKoreanRecords playerId={player.id} />
-          </Suspense>
-          {/* 두 선수 비교 줄(11-22 시안 1B)과 같은 경기에 나온 우리 선수(시안 2B). 위 칸과 같은 까닭으로 따로 그린다 */}
-          <Suspense fallback={null}>
-            <PlayerCompare playerId={player.id} nameKo={player.nameKo} mine={myIds} />
           </Suspense>
           <GameLog playerId={player.id} games={games} minorGames={minorGames} moves={moves ?? []} role={player.role} />
           {/* 숫자를 더 보고 싶은 사람만 여는 두 칸은 한 줄 → 창(이슈 #564) */}
