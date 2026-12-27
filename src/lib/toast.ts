@@ -3,13 +3,11 @@
 
 interface ToastAction {
   label: string;
-  /** 누르면 갈 주소(우리 사이트 안). 앱 안에서는 앱이 그 탭·화면을 연다 */
-  href?: string;
   /**
    * 누르면 할 일. 알림은 누르면 사라져서 그 버튼에 있던 포커스도 사라진다(문서 처음으로 돌아간 셈이라 키보드·화면 낭독기가
    * 자리를 잃었다). press.focused면 할 일이 닿는 곳(되돌린 별 등)으로 포커스를 옮겨 준다
    */
-  onClick?: (press: ToastPress) => void;
+  onClick: (press: ToastPress) => void;
 }
 
 /** 알림 버튼을 누른 방식 */
@@ -27,7 +25,7 @@ export interface ToastItem {
   tone: "success" | "error" | "info";
   action?: ToastAction;
   /**
-   * 이 알림을 띄운 곳(예: 'my-order', 'my-player:12'). 그곳이 다시 저장하거나 사라지면 이 알림을 내린다(dismissToastOf).
+   * 이 알림을 띄운 곳(예: 'my-player:12'). 그곳이 다시 저장하거나 사라지면 이 알림을 내린다(dismissToastOf).
    * '다시 시도'는 실패한 때의 할 일을 들고 있어서, 그사이 다시 하고 나서 누르면 방금 한 것을 덮었다(PR #301 리뷰)
    */
   owner?: string;

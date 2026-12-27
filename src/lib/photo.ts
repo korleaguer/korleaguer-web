@@ -42,7 +42,7 @@ const SMALL_MAX = 56;
 /**
  * 선수 페이지 머리 사진 무대(PhotoStage)와 프로필 창 소속팀 사진의 원 지름(px). 이 원도 줄인 사진을 쓴다: 원본은 MLB 사진 360px,
  * 과거 소속팀 편집본 288px PNG(장당 약 88KB)라 무거웠다(전수조사 L341).
- * 그 밖의 큰 원(홈 MLB 도전 카드 76px, 내 선수 카드 무대 112px)은 원본 그대로다
+ * 그 밖의 큰 원(홈 MLB 도전 카드 76px)은 원본 그대로다
  */
 export const STAGE_DIAMETER = 96;
 

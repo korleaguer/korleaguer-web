@@ -4,7 +4,6 @@
 // 토스(TDS Toast)처럼: 머리글 바로 아래에 떴다가 3초(버튼이 있으면 10초) 뒤 사라지고, 위로 밀면 바로 치워진다.
 // 앱(웹뷰) 안에서는 아래 네이티브 탭 막대가 화면 아래를 덮고 있어서 위쪽에 둔다.
 // 위에 붙은 줄(앱 머리글, 선수 화면 바로 가기 탭)이 있으면 그 아래에 띄운다(이슈 #535, 아래 bar의 top)
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { currentToast, dismissToast, subscribeToast, type ToastItem } from "@/lib/toast";
@@ -12,7 +11,7 @@ import { subscribeModal, topModal } from "@/lib/useModalDialog";
 
 const SHOW_MS = 3000;
 /**
- * 버튼('되돌리기'·'보기' 등)이 있는 알림. 5초는 버튼을 찾아 누르기에 짧았다: 별로 뺀 내 선수를 되돌리는 버튼이 이 알림에만 있고,
+ * 버튼('되돌리기'·'다시 시도' 등)이 있는 알림. 5초는 버튼을 찾아 누르기에 짧았다: 별로 뺀 내 선수를 되돌리는 버튼이 이 알림에만 있고,
  * 알림이 문서 맨 끝이라 키보드로 가는 사이 사라졌다(11-17 점검, 버튼이 있으면 10초 이상). 포커스·마우스가 올라가 있는 동안은 멈춘다
  */
 const SHOW_WITH_ACTION_MS = 10000;
@@ -72,14 +71,13 @@ export default function Toaster() {
   // '되돌리기' 알림이 가려졌다(이슈 #326). 창은 위치를 바꾸지 않는(transform 없는) 전체 화면이라 fixed 위치는 그대로다
   const host = useSyncExternalStore(subscribeModal, topModal, () => null);
   const bar = (
-    // 화면 낭독기가 새 알림을 읽도록 자리는 늘 둔다. data-toast: 포커스가 아직 사라지는 알림 안에 있는지 알아볼 때 쓴다(useFocusAfterRemove)
+    // 화면 낭독기가 새 알림을 읽도록 자리는 늘 둔다.
     // 자리: 위에 붙은 줄 높이(--sticky-top-rem, globals.css) + 8px. 붙은 줄이 없으면 머리글(3.5rem) 아래 8px로 전과 같다.
     // 앱 선수 화면은 머리글 밑에 바로 가기 탭이 붙어 있어(7.25rem) 그 아래로 내려간다. 예전에는 늘 4rem이라 탭 줄을 덮어
     // '이동'을 누르면 알림의 '보기'가 눌렸다(이슈 #535)
     <div
       role="status"
       aria-live="polite"
-      data-toast
       className="pointer-events-none fixed inset-x-0 top-[calc(var(--sticky-top-rem,3.5)*1rem_+_0.5rem)] z-50 flex justify-center px-3"
     >
       {toastItem && (
@@ -113,15 +111,11 @@ function ActionButton({ item }: { item: ToastItem }) {
   const className =
     "press tap-target shrink-0 rounded-lg px-2 py-1 text-button text-toast-action focus-visible:outline-toast-action";
   // 누를 때 이 버튼에 포커스가 있었는지 함께 넘긴다. 알림이 사라지면 그 포커스도 사라지니 할 일 쪽이 옮길 곳을 정한다
-  const onClick = (e: MouseEvent<HTMLElement>) => {
-    action.onClick?.({ focused: document.activeElement === e.currentTarget, keyboard: e.detail === 0 });
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    action.onClick({ focused: document.activeElement === e.currentTarget, keyboard: e.detail === 0 });
     dismissToast(item.id);
   };
-  return action.href ? (
-    <Link href={action.href} onClick={onClick} className={className}>
-      {action.label}
-    </Link>
-  ) : (
+  return (
     <button type="button" onClick={onClick} className={className}>
       {action.label}
     </button>

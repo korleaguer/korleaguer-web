@@ -7,14 +7,10 @@ import { usePathname } from "next/navigation";
 import { OPEN_PLAYER_SHARE, useAppFeature } from "@/lib/app";
 import { pageShareTitle, shareLink } from "@/lib/shareLink";
 
-/** 공유할 것이 없는 화면(사람마다 다른 '내 선수') */
-const NOT_SHARED = new Set(["/my"]);
-
 export default function ShareButton() {
   const pathname = usePathname();
   // 로그인하는 앱에서는 사람 원(AccountSlot)이 오른쪽 끝으로 밀어 두니 그 바로 옆에 선다. 둘 다 밀면 빈 자리를 나눠 원이 가운데로 간다
   const besideAccount = useAppFeature("login");
-  if (NOT_SHARED.has(pathname)) return null;
 
   async function share() {
     // 선수 페이지는 머리 카드의 공유 창(한국인 순위 카드)을 연다. 단추가 화면에 하나만 있게 선수 페이지의 단추는 앱에서 숨겨 둔다
