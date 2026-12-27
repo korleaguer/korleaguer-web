@@ -30,7 +30,10 @@ export default function NewsPlayerPicker({
   /** 명단 선수 번호 → 팀 약어(사진 원 바탕 팀 색). 없으면 회색 원 */
   teams?: Record<number, string | null>;
   selected: string | null;
-  /** 지금 검색어. 선수를 바꿔도 그대로 찾는다 */
+  /**
+   * 지금 검색어. 선수를 바꿔도 그대로 찾는다. 고른 이야기는 이어 가지 않는다(이슈 #678): 이야기는 대개 한두 선수의 일이라
+   * 다른 선수로 넘어가면 거의 빈 목록이 되고, 그 선수의 이야기 알약이 새로 뜬다
+   */
   query?: string | null;
   /** 내 선수(★)로 고른 선수 이름 */
   mine?: readonly string[];

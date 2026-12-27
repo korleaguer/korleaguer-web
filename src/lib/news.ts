@@ -104,14 +104,21 @@ export function titleLang(text: string): "en" | undefined {
   return /[A-Za-z]/.test(text) && !/[ᄀ-ᇿ㄰-㆏가-힣]/.test(text) ? "en" : undefined;
 }
 
-/** 뉴스 탭 주소. 선수를 주면 그 선수 기사로 거른 화면(/news?player=이정후), 검색어를 주면 그 말로 찾은 화면(&q=FA) */
-export function newsHref(player?: string | null, q?: string | null): string {
+/**
+ * 뉴스 탭 주소. 선수를 주면 그 선수 기사로 거른 화면(/news?player=이정후), 검색어를 주면 그 말로 찾은 화면(&q=FA),
+ * 이야기 이름을 주면 그 이야기 기사만 모은 화면(&story=키움 복귀설, 이슈 #678)
+ */
+export function newsHref(player?: string | null, q?: string | null, story?: string | null): string {
   const params = new URLSearchParams();
   if (player) params.set("player", player);
   if (q) params.set("q", q);
+  if (story) params.set("story", story);
   const qs = params.toString();
   return qs ? `/news?${qs}` : "/news";
 }
 
 /** 뉴스 탭 검색어 길이 상한(api와 같다) */
 export const NEWS_QUERY_MAX = 30;
+
+/** 뉴스 탭 이야기 이름 길이 상한(api와 같다. 이름은 보통 14자까지다) */
+export const NEWS_STORY_MAX = 30;
