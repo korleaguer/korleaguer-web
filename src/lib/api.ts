@@ -385,7 +385,8 @@ function normalizeNewsList(raw: NewsList): NewsList {
     next: raw.next || null,
     query: raw.query || null,
     story: raw.story || null,
-    stories: raw.stories.filter((s) => s.name !== ""),
+    // 옛 서버(korleaguer-server#619 전으로 되돌린 때)는 이 칸을 주지 않는다. 알약만 없이 기사 목록은 그대로 보인다
+    stories: (raw.stories ?? []).filter((s) => s.name !== ""),
   };
 }
 
