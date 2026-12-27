@@ -708,7 +708,7 @@ export async function getMyPlayers(ids: readonly number[], days: number): Promis
 const NEW_COUNTS_PER_REQUEST = 20;
 
 /**
- * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표·내 선수 카드의 '새 기사 n건', 이슈 #566).
+ * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표의 '새 기사 n건', 이슈 #566).
  * 기준 시각은 마지막 방문 쿠키에서 읽는다(lib/visit.ts). 처음 온 기기이거나, api가 이 기능보다 오래됐거나(400·404) 실패하면
  * 빈 표라 화면은 '새 기사' 없이 그대로 그린다. 0건인 선수는 표에 넣지 않는다
  */

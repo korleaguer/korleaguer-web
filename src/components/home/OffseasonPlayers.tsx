@@ -83,7 +83,7 @@ export default async function OffseasonPlayers({
     getNewCounts(offseason.playerIds),
   ]);
   const my = myResult?.ok ? myResult.data : null;
-  // 서버가 성적표를 주면(사용자 11-12 결정 '시즌 성적표') 내 선수 다음 그 순서로, 성적표가 비면 예전 순서와 카드로
+  // 서버가 성적표를 주면(사용자 11-12 결정 '시즌 성적표') 내 선수 다음 그 순서로, 성적표가 비면 예전 순서로
   const reportIndex = new Map(offseason.report.map((r, i) => [r.playerId, i]));
   const hasReport = reportIndex.size > 0;
   const entries = my ? (hasReport ? reportOrder(my.players, reportIndex, myIds) : order(my.players, myIds)) : [];

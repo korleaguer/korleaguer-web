@@ -175,7 +175,7 @@ export default function GameDetailSheet({
 }
 
 /**
- * 앞뒤 경기 버튼: 내 선수 카드와 같은 화살표 버튼(StepButton, 첫·끝 경기면 꺼진다) + 누르면 앱 안이면 고르기 틱.
+ * 앞뒤 경기 버튼: 화살표 버튼(StepButton, 첫·끝 경기면 꺼진다) + 누르면 앱 안이면 고르기 틱.
  * 흰 창 위라 마우스를 올리면 surface-2 원
  */
 function NavButton({ label, onClick, dir }: { label: string; onClick: (() => void) | null; dir: "prev" | "next" }) {

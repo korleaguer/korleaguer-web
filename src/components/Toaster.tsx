@@ -4,7 +4,6 @@
 // 토스(TDS Toast)처럼: 머리글 바로 아래에 떴다가 3초(버튼이 있으면 10초) 뒤 사라지고, 위로 밀면 바로 치워진다.
 // 앱(웹뷰) 안에서는 아래 네이티브 탭 막대가 화면 아래를 덮고 있어서 위쪽에 둔다.
 // 위에 붙은 줄(앱 머리글, 선수 화면 바로 가기 탭)이 있으면 그 아래에 띄운다(이슈 #535, 아래 bar의 top)
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { currentToast, dismissToast, subscribeToast, type ToastItem } from "@/lib/toast";
@@ -112,15 +111,11 @@ function ActionButton({ item }: { item: ToastItem }) {
   const className =
     "press tap-target shrink-0 rounded-lg px-2 py-1 text-button text-toast-action focus-visible:outline-toast-action";
   // 누를 때 이 버튼에 포커스가 있었는지 함께 넘긴다. 알림이 사라지면 그 포커스도 사라지니 할 일 쪽이 옮길 곳을 정한다
-  const onClick = (e: MouseEvent<HTMLElement>) => {
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     action.onClick?.({ focused: document.activeElement === e.currentTarget, keyboard: e.detail === 0 });
     dismissToast(item.id);
   };
-  return action.href ? (
-    <Link href={action.href} onClick={onClick} className={className}>
-      {action.label}
-    </Link>
-  ) : (
+  return (
     <button type="button" onClick={onClick} className={className}>
       {action.label}
     </button>
