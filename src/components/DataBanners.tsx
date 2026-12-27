@@ -36,8 +36,8 @@ function Banner({
 }: {
   mark: string;
   title: string;
-  /** 설명 한 줄. 없으면 제목만 */
-  children?: ReactNode;
+  /** 설명 한 줄 */
+  children: ReactNode;
 }) {
   return (
     <div
@@ -52,7 +52,7 @@ function Banner({
       </span>
       <div className="min-w-0 flex-1 basis-[11rem]">
         <p className="text-summary">{title}</p>
-        {children != null && <p className="mt-0.5 text-meta opacity-90">{children}</p>}
+        <p className="mt-0.5 text-meta opacity-90">{children}</p>
       </div>
     </div>
   );
