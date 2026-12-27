@@ -69,7 +69,7 @@ async function HomeContent() {
           <SeasonFloors recent={home.recent} asOf={asOf} />
         </>
       )}
-      {/* 비시즌에만 성적표 아래에 접힌 기록 표를 둔다 */}
+      {/* 비시즌에만 성적표 아래에 기록 표를 둔다. 접지 않고 늘 보인다(사용자 12-27, 이슈 #671) */}
       {home.offseason && (
         <SeasonStats
           season={home.season}
@@ -79,7 +79,6 @@ async function HomeContent() {
           pitchers={home.pitchers}
           minorHitters={home.minorHitters}
           minorPitchers={home.minorPitchers}
-          folded
         />
       )}
     </div>

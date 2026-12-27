@@ -10,10 +10,9 @@ const HISTORY_STATE = "korleaguerHistorySheet";
 
 /**
  * MLB 도전 카드의 '역대 포스팅 계약' 줄(사용자 11-12 결정: 매일 같은 목록이 늘 펼쳐져 있지 않게, 이슈 #326).
- * 줄 모양은 HistoryToggle과 같고(제목 + 흐린 둘째 줄 + 오른쪽 글자), 누르면 줄 아래로 펼쳐 카드를 밀어 내리는 대신
+ * 줄 모양은 제목 + 흐린 둘째 줄 + 오른쪽 글자이고, 누르면 줄 아래로 펼쳐 카드를 밀어 내리는 대신
  * 아래에서 올라오는 창(640px 이상은 가운데 창)에 목록을 보인다. 그래서 오른쪽은 '펼치기'가 아니라 다른 곳을 연다는 '보기 ›'.
  * 목록(children)은 창이 열렸을 때만 그린다. 창 안 '달러·원화' 고르기(MoneyUnitScope)는 열 때마다 새로 시작한다.
- * 비시즌 홈 '시즌 기록' 표는 밑에 밀 내용이 없어 계속 HistoryToggle을 쓴다.
  */
 export default function HistorySheetRow({
   title,
