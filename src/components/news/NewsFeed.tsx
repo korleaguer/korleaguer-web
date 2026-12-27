@@ -21,6 +21,7 @@ import NewsTitleList from "@/components/NewsTitleList";
  * @param seen   이 화면을 열 때의 '본 때'(선수별). 그 뒤 나온 기사 줄 왼쪽에 파란 점을 찍는다. 이어 받은 쪽도 같은 값으로 본다
  *               (화면을 연 뒤 본 때가 바뀌어도 이 화면에서는 처음 값을 쓴다)
  * @param query  검색어(없으면 null). 다음 쪽도 같은 말로 받고, 제목에서 굵게 보인다
+ * @param story  고른 이야기 이름(없으면 null). 다음 쪽도 같은 이야기로 받는다. 제목에 그 이름이 그대로 나오지 않아 굵게 하지 않는다
  */
 export default function NewsFeed({
   items: first,
@@ -29,12 +30,14 @@ export default function NewsFeed({
   photos,
   seen = null,
   query = null,
+  story = null,
 }: {
   items: NewsListItem[];
   next: string | null;
   player: string | null;
   photos: Record<string, string | null>;
   query?: string | null;
+  story?: string | null;
   seen?: SeenMap | null;
 }) {
   // 보이는 줄 전부(첫 쪽 + 이어 받은 쪽). 앱에 돌아와 화면을 다시 받으면(router.refresh) 첫 쪽이 새로 오는데,
@@ -80,7 +83,7 @@ export default function NewsFeed({
     startTransition(async () => {
       // 서버까지 닿지 못하면(연결 끊김) 서버 함수가 오류를 던진다. 그대로 두면 화면 전체가 오류 화면으로 바뀌어서 값으로 받고
       // (callAction), api 실패와 같이 '기사를 더 불러오지 못했어요' + '다시 시도'로 둔다(전수조사 L324와 같은 단계적 저하)
-      const called = await callAction(() => loadMoreNews(player, next, query));
+      const called = await callAction(() => loadMoreNews(player, next, query, story));
       if (!called.ok || !called.value.ok) {
         setFailure(called.ok ? "failed" : called.failure);
         return;

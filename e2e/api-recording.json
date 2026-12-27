@@ -4317,7 +4317,34 @@
      "count": 28
     }
    ],
-   "queryCount": null
+   "queryCount": null,
+   "story": null,
+   "stories": [
+    {
+     "name": "키움 복귀설",
+     "count": 11
+    },
+    {
+     "name": "김혜성 자리 경쟁",
+     "count": 10
+    },
+    {
+     "name": "다저스 토로 영입",
+     "count": 9
+    },
+    {
+     "name": "김혜성 트레이드설",
+     "count": 8
+    },
+    {
+     "name": "김혜성 타격 숙제",
+     "count": 7
+    },
+    {
+     "name": "김하성 계약 혹평",
+     "count": 5
+    }
+   ]
   }
  },
  "/api/news/new-counts?ids=1,2,5,6,4,3&since=2026-12-13T12%3A07%3A07Z": {

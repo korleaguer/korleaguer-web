@@ -1303,6 +1303,8 @@ export interface components {
             topics: components["schemas"]["NewsTopic"][];
             /** Format: int32 */
             queryCount: number | null;
+            story: string | null;
+            stories: components["schemas"]["NewsStory"][];
         };
         NewsListResponseItem: {
             /** Format: int64 */
@@ -1344,6 +1346,11 @@ export interface components {
             lead: string | null;
             more: components["schemas"]["PostingSummaryHeadline"][];
             alsoBy: string[];
+        };
+        NewsStory: {
+            name: string;
+            /** Format: int32 */
+            count: number;
         };
         NewsTopic: {
             word: string;
@@ -4084,6 +4091,7 @@ export interface operations {
                 player?: string;
                 before?: string;
                 q?: string;
+                story?: string;
             };
             header?: never;
             path?: never;
