@@ -4,7 +4,6 @@ import InfoTip from "@/components/InfoTip";
 import Section from "@/components/Section";
 import HitterTable from "./HitterTable";
 import PitcherTable from "./PitcherTable";
-import HistoryToggle from "./HistoryToggle";
 import { cacheLife } from "next/cache";
 
 interface Props {
@@ -15,8 +14,6 @@ interface Props {
   pitchers: PitcherSeason[];
   minorHitters: HitterSeason[];
   minorPitchers: PitcherSeason[];
-  /** 비시즌: 시즌 성적표가 같은 숫자를 보이므로 표를 접어 둔다(이슈 #191) */
-  folded?: boolean;
 }
 
 /**
@@ -31,7 +28,6 @@ export default async function SeasonStats({
   pitchers,
   minorHitters,
   minorPitchers,
-  folded = false,
 }: Props) {
   // 잠깐 재사용: 같은 데이터면 30초 동안 그려 둔 것을 다시 쓴다(쿠키와 상관없는 부품이라 모두에게 같다).
   // 운영 서버(라즈베리파이 4)는 화면 그리기가 느려서 큰 부품을 매번 그리지 않는다.
@@ -63,49 +59,29 @@ export default async function SeasonStats({
   const info = tips.length > 0 ? <InfoTip title="선수별 기록" lines={tips} /> : undefined;
   const aside = minorsPending ? "마이너 기록 받는 중" : undefined;
   // 제목은 '선수별 기록': 비시즌 홈의 '시즌 성적표'(카드)와 한 화면에 있어 이름이 거의 같았다(문구 점검 11-13)
-  const tables = (
-    <div className="space-y-5">
-      <Group title="타자" aside="타율 순 · 파란 숫자는 1위">
-        <TableCard>
-          {majorHitters.length + minorHitters.length > 0 ? (
-            <HitterTable hitters={majorHitters} minors={minorHitters} ranking={ranking} />
-          ) : (
-            <Empty />
-          )}
-        </TableCard>
-        {/* '타석이 적거나 주로 마이너에서 뛴 선수는 아래에 있어요'는 표 안 띠가 같은 말을 해서 뺐다(이슈 #277) */}
-      </Group>
-      <Group title="투수" aside="평균자책점 순">
-        <TableCard>
-          {majorPitchers.length + minorPitchers.length > 0 ? (
-            <PitcherTable pitchers={majorPitchers} minors={minorPitchers} ranking={ranking} />
-          ) : (
-            <Empty />
-          )}
-        </TableCard>
-      </Group>
-    </div>
-  );
-  if (!folded) {
-    return (
-      <Section id="stats-title" title={`${season} 선수별 기록`} info={info} aside={aside}>
-        {tables}
-      </Section>
-    );
-  }
-  // 몇 명의 표인지 접힌 줄에 적는다(메이저·마이너 줄은 같은 선수다)
-  const hitterCount = new Set([...majorHitters, ...minorHitters].map((h) => h.playerId)).size;
-  const pitcherCount = new Set([...majorPitchers, ...minorPitchers].map((p) => p.playerId)).size;
   return (
     <Section id="stats-title" title={`${season} 선수별 기록`} info={info} aside={aside}>
-      <HistoryToggle
-        title="타자·투수 기록 표"
-        hint={`타자 ${hitterCount}명 · 투수 ${pitcherCount}명`}
-        className=""
-        buttonClassName="card px-4 py-3.5"
-      >
-        <div className="mt-4">{tables}</div>
-      </HistoryToggle>
+      <div className="space-y-5">
+        <Group title="타자" aside="타율 순 · 파란 숫자는 1위">
+          <TableCard>
+            {majorHitters.length + minorHitters.length > 0 ? (
+              <HitterTable hitters={majorHitters} minors={minorHitters} ranking={ranking} />
+            ) : (
+              <Empty />
+            )}
+          </TableCard>
+          {/* '타석이 적거나 주로 마이너에서 뛴 선수는 아래에 있어요'는 표 안 띠가 같은 말을 해서 뺐다(이슈 #277) */}
+        </Group>
+        <Group title="투수" aside="평균자책점 순">
+          <TableCard>
+            {majorPitchers.length + minorPitchers.length > 0 ? (
+              <PitcherTable pitchers={majorPitchers} minors={minorPitchers} ranking={ranking} />
+            ) : (
+              <Empty />
+            )}
+          </TableCard>
+        </Group>
+      </div>
     </Section>
   );
 }
