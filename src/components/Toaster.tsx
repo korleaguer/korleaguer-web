@@ -11,7 +11,7 @@ import { subscribeModal, topModal } from "@/lib/useModalDialog";
 
 const SHOW_MS = 3000;
 /**
- * 버튼('되돌리기'·'보기' 등)이 있는 알림. 5초는 버튼을 찾아 누르기에 짧았다: 별로 뺀 내 선수를 되돌리는 버튼이 이 알림에만 있고,
+ * 버튼('되돌리기'·'다시 시도' 등)이 있는 알림. 5초는 버튼을 찾아 누르기에 짧았다: 별로 뺀 내 선수를 되돌리는 버튼이 이 알림에만 있고,
  * 알림이 문서 맨 끝이라 키보드로 가는 사이 사라졌다(11-17 점검, 버튼이 있으면 10초 이상). 포커스·마우스가 올라가 있는 동안은 멈춘다
  */
 const SHOW_WITH_ACTION_MS = 10000;
@@ -112,7 +112,7 @@ function ActionButton({ item }: { item: ToastItem }) {
     "press tap-target shrink-0 rounded-lg px-2 py-1 text-button text-toast-action focus-visible:outline-toast-action";
   // 누를 때 이 버튼에 포커스가 있었는지 함께 넘긴다. 알림이 사라지면 그 포커스도 사라지니 할 일 쪽이 옮길 곳을 정한다
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
-    action.onClick?.({ focused: document.activeElement === e.currentTarget, keyboard: e.detail === 0 });
+    action.onClick({ focused: document.activeElement === e.currentTarget, keyboard: e.detail === 0 });
     dismissToast(item.id);
   };
   return (

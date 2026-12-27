@@ -178,10 +178,9 @@ export function HomeSkeleton() {
       </section>
       <section>
         <SectionTitle className="w-40" />
-        {/* 흐린 요약 한 줄('2027 개막 D-128 · …')과 오른쪽 '내 선수 n명 ›' */}
-        <div className="-mt-0.5 mb-3 flex h-6 items-center justify-between gap-3 px-1">
+        {/* 흐린 요약 한 줄('2027 개막 D-128 · …') */}
+        <div className="-mt-0.5 mb-3 flex h-4 items-center px-1">
           <Bone onPage className="h-3 w-48" />
-          <Bone onPage className="h-3.5 w-20" />
         </div>
         <div className="card px-4 pb-1">
           {/* 휴대폰은 펼친 줄 없는 목록, PC는 왼쪽 목록 + 오른쪽 고른 선수 칸(SeasonReportRows) */}

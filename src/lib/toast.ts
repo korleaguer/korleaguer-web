@@ -7,7 +7,7 @@ interface ToastAction {
    * 누르면 할 일. 알림은 누르면 사라져서 그 버튼에 있던 포커스도 사라진다(문서 처음으로 돌아간 셈이라 키보드·화면 낭독기가
    * 자리를 잃었다). press.focused면 할 일이 닿는 곳(되돌린 별 등)으로 포커스를 옮겨 준다
    */
-  onClick?: (press: ToastPress) => void;
+  onClick: (press: ToastPress) => void;
 }
 
 /** 알림 버튼을 누른 방식 */

@@ -160,8 +160,8 @@ export function useAppModal(dialogRef: RefObject<HTMLDialogElement | null>): voi
 
 /**
  * 손끝 진동 종류(토스 앱인토스 triggerHaptic의 tap·tick·success·error와 같은 쓰임).
- * - tap: 가벼운 톡(빼기, 잡기)
- * - select: 고르기 틱(칸 옮기기, 사진·막대 고르기)
+ * - tap: 가벼운 톡(빼기)
+ * - select: 고르기 틱(칸 옮기기, 날짜·그래프 점 고르기)
  * - success / error: 성공·실패(내 선수 넣기 / 꽉 차서 못 넣음)
  */
 type HapticStyle = "tap" | "select" | "success" | "error";
