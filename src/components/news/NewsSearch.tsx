@@ -202,6 +202,15 @@ export default function NewsSearch({
     closeInput(() => setValue(""), byKeyboard);
   }
 
+  /**
+   * 줄의 알약으로 옮겨 갈 때: 기다리던 검색과 아직 찾지 않은 친 말을 버린다. 그대로 두면 PC에서 말을 친 직후 알약을 눌렀을 때
+   * 뒤늦은 검색이 방금 고른 이야기를 덮었다(이슈 #678)
+   */
+  function dropTyping() {
+    if (timer.current) clearTimeout(timer.current);
+    setValue("");
+  }
+
   // 고른 이야기가 지금 목록에 없으면(지난 이야기의 옛 주소) 줄 맨 앞에 켜진 알약으로 더해, 무엇으로 걸렀는지 보이고 끌 수 있게 한다
   const names = stories.map((s) => s.name);
   const shownNames = story !== null && !names.includes(story) ? [story, ...names] : names;
@@ -349,7 +358,7 @@ export default function NewsSearch({
           {query !== null && (
             // 직접 친 말. PC는 입력칸에 이미 보여 알약은 휴대폰에만
             <li className="shrink-0 lg:hidden">
-              <FilterChip text={query} label={`${query}, 검색 끄기`} href={newsHref(player)} on replace={inApp} />
+              <FilterChip text={query} label={`${query}, 검색 끄기`} href={newsHref(player)} on replace={inApp} onNavigate={dropTyping} />
             </li>
           )}
           {shownNames.map((name) => {
@@ -362,6 +371,7 @@ export default function NewsSearch({
                   href={newsHref(player, null, on ? null : name)}
                   on={on}
                   replace={inApp}
+                  onNavigate={dropTyping}
                 />
               </li>
             );
@@ -398,6 +408,7 @@ function FilterChip({
   href,
   on,
   replace,
+  onNavigate,
 }: {
   text: string;
   /** 화면 낭독기 이름(보이는 글자로 시작한다) */
@@ -405,6 +416,8 @@ function FilterChip({
   href: string;
   on: boolean;
   replace: boolean;
+  /** 이 화면에서 옮겨 갈 때만 부른다(새 탭으로 열 때는 부르지 않는다) */
+  onNavigate: () => void;
 }) {
   return (
     <Link
@@ -414,6 +427,7 @@ function FilterChip({
       aria-current={on ? "true" : undefined}
       aria-label={label}
       onClick={() => haptic("select")}
+      onNavigate={onNavigate}
       className={`press tap-target flex h-9 items-center whitespace-nowrap rounded-full px-3 text-label ${
         on
           ? "bg-accent-soft text-accent-ink"

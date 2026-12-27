@@ -51,3 +51,17 @@ test("선수를 바꾸면 고른 이야기는 이어 가지 않는다", async ({
   await expect.poll(() => param(page, "player")).toBe("이정후");
   expect(param(page, "story")).toBeNull();
 });
+
+test("PC에서 말을 친 직후 이야기를 누르면 이야기가 남고, 기다리던 검색은 버린다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await load(page, "/news");
+  await page.getByRole("searchbox").fill("홈런");
+  await page.getByRole("link", { name: "키움 복귀설, 이 이야기 기사만 보기" }).click();
+
+  await expect.poll(() => param(page, "story")).toBe("키움 복귀설");
+  await expect(page.getByRole("searchbox")).toHaveValue("");
+  // 치다 멈춘 뒤 찾기까지 가장 긴 기다림(1.5초, typingPause)이 지나도 그대로인지 본다
+  await page.waitForTimeout(1700);
+  expect(param(page, "story")).toBe("키움 복귀설");
+  expect(param(page, "q")).toBeNull();
+});
