@@ -1804,14 +1804,6 @@ export interface components {
             lines: components["schemas"]["GameLine"][];
             buzz: components["schemas"]["GameBuzz"][];
         };
-        RecordBest: {
-            key: string;
-            label: string;
-            /** @enum {string} */
-            group: "HITTING" | "PITCHING";
-            unit: string;
-            rows: components["schemas"]["RecordSeasonRow"][];
-        };
         RecordCategory: {
             key: string;
             label: string;
@@ -1878,20 +1870,6 @@ export interface components {
             /** Format: int32 */
             passedValue: number;
         };
-        RecordSeasonRow: {
-            /** Format: int32 */
-            rank: number;
-            /** Format: int64 */
-            playerId: number | null;
-            /** Format: int64 */
-            mlbId: number;
-            nameKo: string;
-            /** Format: int32 */
-            season: number;
-            /** Format: int32 */
-            value: number;
-            active: boolean;
-        };
         RecordsResponse: {
             /** @enum {string} */
             dataMode: "sample" | "mlb";
@@ -1902,7 +1880,6 @@ export interface components {
             categories: components["schemas"]["RecordCategory"][];
             next: components["schemas"]["RecordNext"][];
             passed: components["schemas"]["RecordPassed"][];
-            singleSeason: components["schemas"]["RecordBest"][];
         };
         SeasonReport: {
             /** Format: int64 */
