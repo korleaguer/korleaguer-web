@@ -258,7 +258,7 @@ export function PlayerSkeleton() {
   );
 }
 
-/** 뉴스 탭(제목 '뉴스' 아래): 선수 알약 줄(PC는 왼쪽 칸), 자주 나온 말 줄, 날짜 이름표 + 사진 있는 기사 줄 카드 */
+/** 뉴스 탭(제목 '뉴스' 아래): 선수 알약 줄(PC는 왼쪽 칸), 이번 주 이야기 줄, 날짜 이름표 + 사진 있는 기사 줄 카드 */
 export function NewsSkeleton() {
   return (
     <Frame className="space-y-3 lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-3 lg:space-y-0">

@@ -63,7 +63,7 @@ export type NewsListItem = S["NewsListResponseItem"];
 /** GET /api/news: 뉴스 탭 한 쪽 */
 type NewsList = S["NewsListResponse"];
 
-export type NewsTopic = S["NewsTopic"];
+export type NewsStory = S["NewsStory"];
 
 export type PostingPlayer = S["PostingSummaryPlayer"];
 
@@ -340,7 +340,7 @@ function normalizeVideos(raw: VideosResponse): VideosResponse {
   };
 }
 
-/** 뉴스 탭 한 쪽. 링크를 걸 수 없는 기사(원문 주소가 http(s)가 아님)와 이름이 빈 선수·빈 낱말은 뺀다 */
+/** 뉴스 탭 한 쪽. 링크를 걸 수 없는 기사(원문 주소가 http(s)가 아님)와 이름이 빈 선수·이야기는 뺀다 */
 function normalizeNewsList(raw: NewsList): NewsList {
   return {
     ...raw,
@@ -355,7 +355,9 @@ function normalizeNewsList(raw: NewsList): NewsList {
     // 빈 글자는 없는 것으로 본다(빈 커서로 '더 보기'를 만들지 않는다)
     next: raw.next || null,
     query: raw.query || null,
-    topics: raw.topics.filter((t) => t.word !== ""),
+    story: raw.story || null,
+    // 옛 서버(korleaguer-server#619 전으로 되돌린 때)는 이 칸을 주지 않는다. 알약만 없이 기사 목록은 그대로 보인다
+    stories: (raw.stories ?? []).filter((s) => s.name !== ""),
   };
 }
 
@@ -507,12 +509,13 @@ async function newsFromApi(id: number) {
   return result;
 }
 
-async function newsListFromApi(player: string, before: string, q: string) {
+async function newsListFromApi(player: string, before: string, q: string, story: string) {
   "use cache";
   const query = new URLSearchParams();
   if (player) query.set("player", player);
   if (before) query.set("before", before);
   if (q) query.set("q", q);
+  if (story) query.set("story", story);
   const qs = query.toString();
   const result = await requestApi(`/api/news${qs ? `?${qs}` : ""}`, normalizeNewsList);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
@@ -611,12 +614,14 @@ export const getNews = cache(async (id: number) => {
 
 /**
  * GET /api/news: 뉴스 탭 한 쪽. player(한글 이름)가 null이면 전체, before는 앞 쪽의 next(null이면 첫 쪽),
- * q는 검색어(제목, null이면 거르지 않음)
+ * q는 검색어(제목, null이면 거르지 않음), story는 이야기 이름(null이면 거르지 않음)
  */
-export const getNewsList = cache(async (player: string | null, before: string | null, q: string | null = null) => {
-  await connection();
-  return newsListFromApi(player ?? "", before ?? "", q ?? "");
-});
+export const getNewsList = cache(
+  async (player: string | null, before: string | null, q: string | null = null, story: string | null = null) => {
+    await connection();
+    return newsListFromApi(player ?? "", before ?? "", q ?? "", story ?? "");
+  },
+);
 
 /** GET /api/my: 고른 선수들의 최근 days일 경기. ids는 "1,5,2"처럼 1명 이상(빈 목록은 api가 400) */
 const getMyPlayersCached = cache(async (ids: string, days: number) => {

@@ -66,6 +66,9 @@ createServer(async (req, res) => {
     send(res, 404, { message: `녹화에 없는 요청: ${key}` });
     return;
   }
+  // 뉴스 목록은 거르지 않고 같은 목록을 주되, 고른 선수는 돌려준다(없으면 웹이 모르는 선수로 본다)
+  const player = url.pathname === "/api/news" ? url.searchParams.get("player") : null;
+  const body = player === null ? hit.body : { ...hit.body, player };
   if (req.method === "HEAD") send(res, hit.status);
-  else send(res, hit.status, hit.body);
+  else send(res, hit.status, body);
 }).listen(PORT, () => console.log(`mock api ${RECORD_FROM ? "녹화" : "재생"} :${PORT}`));
