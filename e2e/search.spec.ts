@@ -60,8 +60,12 @@ test("내용과 상관없는 ?값은 대표 주소에서 빠지고, 내용을 �
     const { canonical } = await read(request, `${path}?utm_source=kakao`);
     expect(canonical && new URL(canonical).pathname + new URL(canonical).search, path).toBe(path);
   }
+  // 뺀 묶음('한 시즌 최다')의 옛 주소도 기록 화면으로 열린다(이슈 #672)
+  const old = await read(request, "/records?best=hits");
+  expect(old.status).toBe(200);
+  expect(old.canonical && new URL(old.canonical).pathname).toBe("/records");
   const picked = [
-    ...["/news?player=이정후", "/news?q=홈런", "/records?stat=hits", "/records?best=hits"],
+    ...["/news?player=이정후", "/news?q=홈런", "/records?stat=hits"],
     ...[`${RECORDED_PLAYER}?game=1`, "/videos?player=1", "/videos?v=1"],
   ];
   for (const path of picked) expect((await read(request, path)).canonical, path).toBeNull();
