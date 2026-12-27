@@ -161,12 +161,6 @@ export type GameHighlight = S["GameDetailGameHighlight"];
 type VideosResponse = S["VideosResponse"];
 export type VideoItem = S["VideosResponseVideo"];
 
-/** 내 선수 카드의 기간 합계(타자). avg는 타수가 없으면 null */
-export type HitterPeriod = S["PeriodHitting"];
-
-/** 내 선수 카드의 기간 합계(투수). era는 이닝이 없으면 null */
-export type PitcherPeriod = S["PeriodPitching"];
-
 /**
  * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
  * form·pitchingForm은 시즌 중 홈 선수 줄의 최근 폼(타자·투수, 서버 #570·#592, lib/recentForm)
@@ -181,29 +175,6 @@ export type MyPlayer = S["MyPlayersResponseMyPlayer"];
 export type CardStatusKind = S["CardStatus"]["kind"];
 
 export type CardStatus = S["CardStatus"];
-
-/** 팀 경기 하나에서의 출전: 선발 · 교체 · 출전(선발·교체 모름) · 결장 */
-export type PlayCode = NonNullable<S["CardPlay"]["recent"]>[number];
-
-/**
- * 출전 줄. 타자는 recent(지금 단계 기간이 시작된 뒤 팀 최근 10경기, 오래된 것부터)와
- * after(10경기가 안 되고 복귀·콜업 뒤면 그 시작), 투수는 최근 14일 등판 수와 마지막 등판이 며칠 전인지.
- */
-export type PlayLine = S["CardPlay"];
-
-/** 한 줄 소식. HOT은 좋은 일(주황), COLD는 안 좋은 일(본문 글자, 파랑은 쓰지 않는다) */
-export type FormFact = S["CardFact"];
-
-/**
- * RECENT 오늘까지 · LAST_PLAYED 마지막으로 뛴 날까지 · BEFORE_INJURY 다치기 전 ·
- * SEASON 시즌 합계(seasonTotals) · NONE 보여 줄 기록 없음
- */
-export type CardBasis = S["MyPlayersResponseMyPlayer"]["basis"];
-
-/** 한 단계의 시즌 합계. 타자는 atBats·hits·homeRuns·avg, 투수는 outs·inningsText·era·strikeouts·saves·holds */
-export type LevelTotals = S["LevelTotals"];
-
-export type SeasonTotals = S["MyPlayersResponseSeasonTotals"];
 
 /** GET /api/my?ids=1,2&days=7 */
 type MyPlayersResponse = S["MyPlayersResponse"];

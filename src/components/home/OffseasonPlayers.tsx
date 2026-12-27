@@ -1,15 +1,11 @@
 import type { MyPlayer, OffSeason } from "@/lib/api";
-import { getMyPlayers, getNewCounts, getPlayers } from "@/lib/api";
+import { getMyPlayers, getNewCounts } from "@/lib/api";
 import { formatUsDate } from "@/lib/format";
 import { readMyPlayers } from "@/lib/myPlayers";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import Section from "@/components/Section";
-// 예외: 서버가 성적표를 만들지 못할 때만 내 선수 카드로 대신 그린다(그 카드는 딸린 파일이 많아 옮기지 않는다, #453)
-// eslint-disable-next-line no-restricted-imports
-import FormCard from "@/components/my/FormCard";
 import SeasonReportList from "@/components/home/SeasonReportList";
 import LeagueInfo from "@/components/LeagueInfo";
-import MyPlayersLink from "@/components/home/MyPlayersLink";
 
 /** 비시즌 카드는 시즌 합계라 기간이 뜻이 없다. /api/my가 요구하는 기간만 채운다 */
 const DAYS = 7;
@@ -65,9 +61,9 @@ function summaryParts(offseason: OffSeason, entries: MyPlayer[]): string[] {
 
 /**
  * 비시즌 홈의 첫 묶음(홈 응답에 offseason이 있을 때). 지난 경기 한 줄과 '한국 선수 중 1위' 카드 대신 선수 전원의 시즌을 보인다.
- * 서버가 성적표를 주면 흰 카드 한 장 안 한 줄 목록(누르면 펼치기, 이슈 #276). 서버가 성적표를 만들지 못하면(재료 읽기·계산 실패면
- * 빈 목록) '내 선수' 카드의 시즌 합계 모양 카드로 대신한다. 이 대신 그리기 하나만 홈이 내 선수 화면 조각(FormCard)을 빌린다.
- * 별은 실제로 '내 선수'로 골랐는지를 따른다.
+ * 흰 카드 한 장 안 한 줄 목록이다(누르면 창, 이슈 #276). 서버가 성적표를 만들지 못하면(재료 읽기·계산 실패면 빈 목록)
+ * 같은 목록을 판정·꺾은선 없이 그린다(줄마다 성적표가 없어도 그려진다, SeasonReportList). 예전에는 그때 '내 선수' 화면의
+ * 카드를 빌려 그렸는데 그 화면을 덜면서 뺐다(#668). 별은 실제로 '내 선수'로 골랐는지를 따른다.
  */
 export default async function OffseasonPlayers({
   offseason,
@@ -80,18 +76,12 @@ export default async function OffseasonPlayers({
   /** 이 묶음이 홈 맨 위면(MLB 도전 카드가 없을 때) true: 성적표 앞 줄 사진을 바로 받는다(첫 화면 안) */
   onTop?: boolean;
 }) {
-  const [myResult, myIds, playersResult, newCounts] = await Promise.all([
+  const [myResult, myIds, newCounts] = await Promise.all([
     offseason.playerIds.length > 0 ? getMyPlayers(offseason.playerIds, DAYS) : Promise.resolve(null),
     readMyPlayers(),
-    getPlayers(),
     // 줄 오른쪽 '새 기사 n건'(사용자 12-13 B안). 못 받으면 빈 표라 표시 없이 그린다
     getNewCounts(offseason.playerIds),
   ]);
-  // 입구에 보일 '내 선수 n명'은 /my 머리말과 같은 기준으로 센다: 쿠키에 남은 없는 선수 id는 뺀다(리뷰 지적, 이슈 #262).
-  // 선수 목록을 못 받았으면 쿠키 그대로
-  const myCount = playersResult.ok
-    ? myIds.filter((id) => playersResult.data.some((p) => p.id === id)).length
-    : myIds.length;
   const my = myResult?.ok ? myResult.data : null;
   // 서버가 성적표를 주면(사용자 11-12 결정 '시즌 성적표') 내 선수 다음 그 순서로, 성적표가 비면 예전 순서와 카드로
   const reportIndex = new Map(offseason.report.map((r, i) => [r.playerId, i]));
@@ -107,21 +97,14 @@ export default async function OffseasonPlayers({
       aside={aside}
       info={hasReport ? <LeagueInfo title="시즌 성적표" /> : undefined}
     >
-      {/* 큰 글씨에서 둘이 한 줄에 못 들어가면 '내 선수 n명'이 다음 줄 오른쪽으로 내려간다 */}
-      <div className="-mt-0.5 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-        <p className="text-caption text-muted tabular-nums">{summaryParts(offseason, entries).join(" · ")}</p>
-        {/* '내 선수'(/my)로 가는 입구(이슈 #262). 줄 오른쪽 끝 */}
-        <span className="ml-auto">
-          <MyPlayersLink count={myCount} />
-        </span>
-      </div>
+      <p className="-mt-0.5 mb-3 px-1 text-caption text-muted tabular-nums">{summaryParts(offseason, entries).join(" · ")}</p>
 
       {myResult && !myResult.ok ? (
         // /api/my는 404를 주지 않는다. 404면 api가 이 기능보다 오래된 것이다.
         <ApiErrorNotice failure={myResult.failure === "notFound" ? "badResponse" : myResult.failure} />
       ) : !my || entries.length === 0 ? (
         <p className="card px-4 py-6 text-body text-muted">선수 기록이 모이면 선수별 시즌 성적이 여기에 나와요.</p>
-      ) : hasReport ? (
+      ) : (
         <SeasonReportList
           entries={entries}
           reports={offseason.report}
@@ -129,21 +112,6 @@ export default async function OffseasonPlayers({
           eagerPhotos={onTop ? EAGER_ROWS : 0}
           newCounts={newCounts}
         />
-      ) : (
-        // 서버가 성적표를 만들지 못함: 시즌 합계 카드. 같은 줄 카드는 높이를 맞춘다(시즌 합계 카드는 펼치는 목록이 없다)
-        <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {entries.map((entry) => (
-            <FormCard
-              key={entry.player.id}
-              entry={entry}
-              days={my.days}
-              season={my.season}
-              statsAvailable={my.statsAvailable}
-              isMine={myIds.includes(entry.player.id)}
-              nameAs="h3"
-            />
-          ))}
-        </ul>
       )}
     </Section>
   );

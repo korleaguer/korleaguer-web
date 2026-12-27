@@ -14,12 +14,10 @@ export type RecordsOrder = ("passed" | "next")[];
 type Props = {
   home?: HomeTop;
   records?: RecordsOrder;
-  /** 내 선수 수. 0이면 /my가 편집 목록을 펼친 채 열린다 */
-  my?: number;
 };
 
 /** 보이는 화면 하나가 자기 몫의 모양만 알린다(앱이 화면별로 합쳐 저장한다). 화면에 아무것도 그리지 않는다 */
-export default function AppShape({ home, records, my }: Props) {
+export default function AppShape({ home, records }: Props) {
   // 배열은 글자로 바꿔 의존 값에 둔다(다시 그릴 때마다 새 배열이라 매번 보내지 않게)
   const order = records?.join(",");
   useEffect(() => {
@@ -27,8 +25,7 @@ export default function AppShape({ home, records, my }: Props) {
       type: "shape",
       ...(home !== undefined && { home }),
       ...(order !== undefined && { records: order === "" ? [] : order.split(",") }),
-      ...(my !== undefined && { my }),
     });
-  }, [home, order, my]);
+  }, [home, order]);
   return null;
 }

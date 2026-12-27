@@ -72,14 +72,13 @@ export default function Toaster() {
   // '되돌리기' 알림이 가려졌다(이슈 #326). 창은 위치를 바꾸지 않는(transform 없는) 전체 화면이라 fixed 위치는 그대로다
   const host = useSyncExternalStore(subscribeModal, topModal, () => null);
   const bar = (
-    // 화면 낭독기가 새 알림을 읽도록 자리는 늘 둔다. data-toast: 포커스가 아직 사라지는 알림 안에 있는지 알아볼 때 쓴다(useFocusAfterRemove)
+    // 화면 낭독기가 새 알림을 읽도록 자리는 늘 둔다.
     // 자리: 위에 붙은 줄 높이(--sticky-top-rem, globals.css) + 8px. 붙은 줄이 없으면 머리글(3.5rem) 아래 8px로 전과 같다.
     // 앱 선수 화면은 머리글 밑에 바로 가기 탭이 붙어 있어(7.25rem) 그 아래로 내려간다. 예전에는 늘 4rem이라 탭 줄을 덮어
     // '이동'을 누르면 알림의 '보기'가 눌렸다(이슈 #535)
     <div
       role="status"
       aria-live="polite"
-      data-toast
       className="pointer-events-none fixed inset-x-0 top-[calc(var(--sticky-top-rem,3.5)*1rem_+_0.5rem)] z-50 flex justify-center px-3"
     >
       {toastItem && (

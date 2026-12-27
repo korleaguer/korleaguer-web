@@ -30,15 +30,6 @@
   --accent-ink: #1d4ed8;
   --accent-soft: #e8efff; /* 현재 메뉴 알약 */
 
-  /*
-   * 내 선수 경기별 막대(이슈 #273). 안 고른 막대는 한 단계 옅은 단색(흰 카드 대비 3.31:1), 고른 막대는 파랑 + 본문색 테두리.
-   * 예전에는 파랑을 35%(다크 55%)로 흐려 흰 카드 대비 1.67:1이었고, 다크에서는 고른 막대와 거의 같았다(WCAG 1.4.11)
-   */
-  --game-bar: #5c8af0;
-  --game-bar-on: var(--accent);
-  /* 내 선수 출전 줄의 '선발·교체를 모르는 출전' 칸. 밝은 모드는 안 고른 막대 색이고, 다크 모드는 아래에서 따로 정한다 */
-  --strip-played: var(--game-bar);
-
   /* 패·무 알약 */
   --neutral-pill: #e5e7eb;
   --neutral-pill-fg: #374151;
@@ -98,12 +89,6 @@
     --accent-ink: #8db1ff;
     --accent-soft: #1d2a47;
 
-    /* 어두운 카드에서는 파랑 그대로가 안 고른 막대(3.27:1), 고른 막대는 밝은 파랑 */
-    --game-bar: var(--accent);
-    --game-bar-on: var(--accent-ink);
-    /* 출전 줄 '출전' 칸: 안 고른 막대 색(accent)이면 선발 칸(accent)과 같아져서 밝은 파랑 */
-    --strip-played: var(--game-bar-on);
-
     --neutral-pill: #2e3440;
     --neutral-pill-fg: #d3d8e0;
 
@@ -159,9 +144,6 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
-  --color-game-bar: var(--game-bar);
-  --color-game-bar-on: var(--game-bar-on);
-  --color-strip-played: var(--strip-played);
   --color-neutral-pill: var(--neutral-pill);
   --color-neutral-pill-fg: var(--neutral-pill-fg);
   --color-notice-bg: var(--notice-bg);
@@ -717,39 +699,8 @@
   }
 
   /*
-   * 내 선수 카드 위쪽 팀 색 무대. 배경 없는 선수 사진이 서는 자리다.
-   * 사진 뒤(오른쪽)를 가장 진하게 두고 머리 뒤에 은은한 빛을 넣어, 사진이 바랜 색 위에 떠 보이지 않게 한다.
-   * 아래 끝을 살짝 어둡게 해서 띠 아래로 잘린 어깨가 바닥에 닿아 보이게 한다. --team = 팀 색
-   */
-  .player-stage {
-    --stage: var(--team);
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(72px 60px at calc(100% - 62px) 38%, color-mix(in srgb, white 34%, transparent), transparent 70%),
-      linear-gradient(100deg, color-mix(in srgb, var(--stage) 78%, var(--surface)) 0%, var(--stage) 55%, color-mix(in oklab, var(--stage), black 18%) 100%);
-  }
-
-  .player-stage::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 22px;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.12));
-    pointer-events: none;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .player-stage {
-      /* 어두운 팀 색(남색·갈색)이 어두운 카드에 묻히지 않게 조금만 밝힌다. 너무 밝히면 사진 뒤가 바래 보인다 */
-      --stage: color-mix(in oklab, var(--team), white 20%);
-    }
-  }
-
-  /*
    * 홈 MLB 도전 카드 맨 위 원소속 KBO 구단 색 띠(선수 1명일 때). 사진이 왼쪽에 걸치므로 왼쪽이 가장 진하고 오른쪽으로 옅어진다.
-   * 선수 페이지 무대(.player-stage)의 흰 빛 얼룩은 오른쪽에 선 사진 뒤 조명이라 여기서는 쓰지 않는다
-   * (PC에서 카드 폭으로 늘면 얼룩이 찌꺼기처럼 보였다, 11-12 PC 평가). --team = 구단 색
+   * 사진 뒤 흰 빛 얼룩은 쓰지 않는다(PC에서 카드 폭으로 늘면 얼룩이 찌꺼기처럼 보였다, 11-12 PC 평가). --team = 구단 색
    */
   .posting-band {
     --stage: var(--team);
@@ -777,13 +728,6 @@
   .celebrate[data-play] {
     transform-origin: var(--celebrate-origin, center);
     animation: celebrate-pop 300ms var(--ease-out-expo) var(--celebrate-delay, 0ms) backwards;
-  }
-
-  /* 내 선수 카드의 경기별 막대가 처음 그려질 때 아래에서 자란다. --i = 막대 순서 */
-  .bar-rise {
-    transform-origin: bottom;
-    animation: bar-rise 260ms var(--ease-out-expo) backwards;
-    animation-delay: calc(min(var(--i, 0), 10) * 30ms);
   }
 
   /*
@@ -845,7 +789,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .card-rise,
-    .bar-rise,
     .celebrate[data-play],
     .reveal {
       animation: none;
@@ -1039,34 +982,6 @@
   }
 
   /*
-   * 내 선수 경기별 막대 아래 날짜(GameBars, 이슈 #303). 칸 폭은 카드에 묶여 있는데 앱 큰 글씨에서는 글자와 칸 사이(rem)가 함께 커져,
-   * 2배 360px에서 14일 칸이 10px로 줄고 날짜가 '8910111213'처럼 붙었다. 날짜는 큰 글씨 그대로 두고 걸러 쓴다(하루 걸러 등):
-   * GameBars가 날짜마다 오른쪽 이웃 날짜까지 비워 둘 자리(--day-room, 칸 수)를 주고, 칸 간격((묶음 폭 + 칸 사이) / 칸 수) × 자리가
-   * 날짜 폭과 틈(두 자리 굵게 약 1.3em + 0.2em = 1.5em)보다 좁으면 그 글씨를 0으로 접는다(잰 값 × 1000을 0~글자 크기로 자른다).
-   * 줄 높이는 그대로라 막대가 움직이지 않는다. 자리가 없는 날짜(고른 날짜·가장 최근 날짜 등)는 늘 보인다. 보통 크기에서는 320px 휴대폰
-   * 14일 칸 간격(18.6px)도 날짜 폭(18px)보다 넓어 지금처럼 날마다 보인다. 한 자리 날짜(1~9일)도 같은 문턱으로 재서 한 줄 안에서 거르는
-   * 간격이 고르다(2배 360px에서는 한 자리 날짜끼리도 틈이 3px 안팎이라 붙어 보인다). 30일의 5칸마다 날짜는 앱 배율 상한(2배)·320px에서도
-   * 틈이 4px 넘어 재지 않고, 마지막 날짜와 붙는 바로 앞 날짜만 잰다(PR #305 리뷰에서 잼).
-   */
-  .bar-days {
-    container-type: inline-size;
-  }
-
-  .bar-day {
-    --day-fit: calc(((100cqi + var(--bar-gap)) / var(--bar-n) * var(--day-room, 99) - var(--text-caption) * 1.5) * 1000);
-  }
-
-  .bar-day-num {
-    font-size: clamp(0px, var(--day-fit), var(--text-caption));
-    line-height: var(--text-caption--line-height);
-  }
-
-  .bar-day-week {
-    font-size: clamp(0px, var(--day-fit), var(--text-micro));
-    line-height: var(--text-micro--line-height);
-  }
-
-  /*
    * 선수 페이지 타격 흐름 그래프 오른쪽 값 눈금 숫자('+20%'·'0'·'−20%', WrcTrend, 이슈 #279). 눈금 사이 간격은 그래프 높이
    * (150·180px)에 묶여 글자를 따라 커지지 않아서, 글자만 키우면 숫자끼리 붙는다(2배 22px에서 김하성 '100'·'80' 사이 틈 약 4px,
    * 범위가 더 넓은 선수는 맞닿는다). 숫자 크기를 가장 좁은 눈금 사이 간격(--tick-gap, 그래프 높이에 대한 비율)까지만 키운다:
@@ -1203,15 +1118,6 @@
   }
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
     transform: none;
   }
 }

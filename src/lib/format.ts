@@ -57,15 +57,6 @@ export function formatAsOf(value: string | null | undefined): string {
   return `기준 ${formatDate(value)} ${formatTime(value)}`;
 }
 
-/** 기간: "9월 21일(월) ~ 27일(일)". 달이 다르면 "8월 31일(월) ~ 9월 6일(일)" */
-export function formatDateRange(from: string, to: string): string {
-  const start = formatDate(from);
-  const end = formatDate(to);
-  if (start === "-" || end === "-") return "-";
-  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
-  return `${start} ~ ${sameMonth ? end.replace(/^\d+월 /, "") : end}`;
-}
-
 /** 선발·교체: 타자는 "선발"/"교체", 투수는 "선발"/"구원". 모르면 null (부르는 쪽에서 뺀다) */
 export function formatLineup(line: Pick<GameLine, "lineup" | "role">): string | null {
   if (line.lineup === "STARTER") return "선발";

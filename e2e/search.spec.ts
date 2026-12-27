@@ -86,9 +86,15 @@ test("선수 화면에서 경기 창을 열면 대표 주소도 그 경기 주�
 });
 
 test("검색에 넣지 않는 화면은 noindex이고 대표 주소가 없다", async ({ request }) => {
-  for (const path of ["/my", "/moves/1"]) {
+  for (const path of ["/moves/1"]) {
     const page = await read(request, path);
     expect(page.noindex, path).toBe(true);
     expect(page.canonical, path).toBeNull();
   }
+});
+
+test("덜어낸 '내 선수' 화면 주소(/my)는 홈으로 보낸다", async ({ request }) => {
+  const res = await request.get("/my", { maxRedirects: 0 });
+  expect(res.status()).toBe(307);
+  expect(res.headers().location).toBe("/");
 });

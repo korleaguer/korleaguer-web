@@ -45,37 +45,6 @@ function SectionTitle({ className = "w-36" }: { className?: string }) {
   return <Bone onPage className={`mb-2.5 h-[1.625rem] ${className}`} />;
 }
 
-/** '내 선수'·성적표 카드: 위 92px 팀 색 무대 + 이름 줄 + 알약 + 숫자 칸 + 한 줄 */
-function StageCard() {
-  return (
-    <div className="card overflow-hidden">
-      <div className="h-[92px] bg-surface-2" />
-      <div className="px-4 pb-4 pt-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-2">
-            <Bone className="h-6 w-20" />
-            <Bone className="h-3.5 w-28" />
-          </div>
-          <Circle className="size-9" />
-        </div>
-        <Bone className="mt-3 h-[1.375rem] w-36" />
-        <div className="mt-3.5 flex items-end justify-between gap-3">
-          <div className="space-y-2">
-            <Bone className="h-3 w-20" />
-            <Bone className="h-10 w-24 rounded-lg" />
-          </div>
-          <div className="grid w-1/2 grid-cols-3 gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-surface-2" />
-            ))}
-          </div>
-        </div>
-        <Bone className="mt-3 h-3.5 w-48" />
-      </div>
-    </div>
-  );
-}
-
 /** 글 한 줄 자리: 줄 높이(h)만큼 칸을 잡고 그 가운데 회색 막대(bone 클래스)를 둔다. 실제 글줄과 높이를 맞추려고 쓴다 */
 function Line({ h, bone }: { h: string; bone: string }) {
   return (
@@ -344,29 +313,6 @@ export function ArticleSkeleton() {
         <div className="mt-5 h-11 rounded-xl bg-surface-2" />
       </div>
     </Frame>
-  );
-}
-
-/**
- * 내 선수: 제목 줄('내 선수' + 아래 한 줄 + 오른쪽 '편집')과 카드 격자. 제목은 데이터 머리 줄(MyHeader) 안에 있어서,
- * 뼈대도 같은 자리에 진짜 제목을 그린다(회색 막대로 두면 첫 화면에 제목이 없었다). 오면 MyHeader의 같은 제목으로 바뀐다
- */
-export function MySkeleton() {
-  return (
-    <div className="min-h-[100dvh] space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 px-1">
-        <div className="min-w-0 flex-1 basis-[5rem]">
-          <h1 className="text-display">내 선수</h1>
-          <Bone onPage className="mt-1.5 h-3.5 w-48 animate-pulse motion-reduce:animate-none" />
-        </div>
-        <Bone white className="h-8 w-[4.25rem] animate-pulse motion-reduce:animate-none" />
-      </div>
-      <Frame className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StageCard />
-        <StageCard />
-        <StageCard />
-      </Frame>
-    </div>
   );
 }
 

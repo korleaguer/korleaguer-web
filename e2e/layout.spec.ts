@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // 휴대폰(375px)에서 가로로 넘치는 곳이 없는지 본다. 앱 큰 글씨(글자 2배, 웹이 따르는 최대)에서도 본다.
 // 리뷰에서 되풀이된 지적(넘침·큰 글씨 깨짐)을 사람 눈 대신 잡는다(이슈 #623)
 
-const PAGES = ["/", "/players", "/players/1", "/news", "/records", "/videos", "/moves", "/moves/1", "/my"];
+const PAGES = ["/", "/players", "/players/1", "/news", "/records", "/videos", "/moves", "/moves/1"];
 
 /** 화면 오른쪽 밖으로 나간 요소(가로 스크롤 칸 안의 것은 뺀다). 실패 메시지에 어디가 넘쳤는지 보이려고 몇 개만 고른다 */
 async function overflowing(page: Page) {

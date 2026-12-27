@@ -17,7 +17,6 @@ import PlayerAvatar from "@/components/PlayerAvatar";
 import Section from "@/components/Section";
 import RecentGames from "./RecentGames";
 import FloorBuzz, { pickFloorBuzz } from "./FloorBuzz";
-import MyPlayersLink from "@/components/home/MyPlayersLink";
 import StarIcon from "@/components/StarIcon";
 import Words from "@/components/Words";
 import WeekPair from "./WeekPair";
@@ -282,8 +281,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   }
   const players = myResult.data.players;
   const floors = buildFloors(players, mine);
-  // 입구의 '내 선수 n명'은 /my 머리말과 같은 기준: 쿠키에 남은 없는 선수 id는 뺀다(리뷰 지적, 이슈 #262)
-  const myCount = playersResult.ok ? mine.filter((id) => playersResult.data.some((p) => p.id === id)).length : mine.length;
   // '오늘'의 기준일: 지금 시각(new Date)이 아니라 경기 목록을 만든 응답 시각의 한국 날짜다. 캐시된 화면에서도 날짜 말이 목록과 맞는다
   const today = kstDayKey(myResult.data.generatedAt);
   // 지금 시즌. 이 시즌이 아닌 날짜(지난 시즌 마지막 경기)에는 연도를 붙인다
@@ -313,10 +310,6 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
         aside={asOf}
         info={<InfoTip title="최근 폼" lines={FORM_INFO} />}
       >
-        {/* '내 선수'(/my)로 가는 입구(이슈 #262). 내 선수는 층마다 먼저 놓이고 사진 파란 고리와 이름 끝 ★로 보인다 */}
-        <div className="-mt-1 mb-2 flex justify-end px-1">
-          <MyPlayersLink count={myCount} />
-        </div>
         {/* 그날 화제 문구를 모은 카드. 화제가 없으면 카드 자체가 없다(11-21 B안) */}
         {buzzItems.length > 0 && <FloorBuzz items={buzzItems} />}
         {derby && <DerbyCard pair={derby} series={derbySeries} />}

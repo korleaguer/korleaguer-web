@@ -59,8 +59,6 @@ export default function AppBackButton() {
   // 뉴스(/news)는 뉴스 탭이 있는 앱에서만 탭 첫 화면이고, 옛 앱에서는 쌓인 하위 화면이다.
   // 기록(/records)은 기록 탭 앱(korleaguer-app#46)에서만 탭 첫 화면이다. 옛 앱(4번째 칸이 '내 선수')과 3칸 앱(three-tabs,
   // korleaguer-app#60)에서는 주소로 열거나 쌓아 여는 하위 화면이라 뒤로 버튼을 둔다.
-  // 내 선수(/my)는 반대로 옛 앱('내 선수' 탭)에서만 탭 첫 화면이다. 기록 탭 앱과 3칸 앱에서는 알림 '보기'·홈 입구로 쌓아 여는
-  // 하위 화면이라 뒤로 버튼을 둔다(전수조사 P1, 이슈 #262).
   // 서버 그리기는 모든 기능을 있다고 보므로 서버 HTML은 3칸 앱 기준(두 화면 모두 뒤로 버튼 있음)이다. 옛 앱에서는 이어받은 뒤 고쳐 그린다.
   const newsTab = useAppFeature("news-tab");
   const recordsTab = useAppFeature("records-tab");
@@ -74,8 +72,7 @@ export default function AppBackButton() {
     (inPlayersTab && pathname.startsWith("/players/")) ||
     (pathname === "/news" && newsTab) ||
     (pathname === "/videos" && videosTab) ||
-    (pathname === "/records" && recordsTab && !threeTabs) ||
-    (pathname === "/my" && !recordsTab && !threeTabs)
+    (pathname === "/records" && recordsTab && !threeTabs)
   )
     return null;
 
