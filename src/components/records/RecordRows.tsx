@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import type { RecordBest, RecordLeader, RecordNext, RecordPassed } from "@/lib/api";
+import type { RecordLeader, RecordNext, RecordPassed } from "@/lib/api";
 import Chevron from "@/components/Chevron";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { formatCount, formatMonthDay } from "@/lib/format";
@@ -178,39 +178,6 @@ export function PassedRow({ group, teamAbbr = null }: { group: PassedGroup; team
             넘음
           </span>
         </span>
-      </RowShell>
-    </li>
-  );
-}
-
-/**
- * 한 시즌 최다 한 줄. 화면에서는 위 알약(고른 기록)과 칸 자리로 단위·시즌인 줄 알지만, 낭독기는 '이정후 2025 149'로만 읽어서
- * '시즌'과 단위를 낭독기에만 붙인다('2025시즌 149안타', 통산 순위 줄과 같은 방식)
- */
-export function BestRow({ row, unit }: { row: RecordBest["rows"][number]; unit: string }) {
-  return (
-    <li className={row.active ? "bg-accent-soft/40" : undefined}>
-      <RowShell playerId={row.playerId}>
-        <span
-          className={`w-6 shrink-0 text-center text-heading tabular-nums ${row.active ? "text-accent-ink" : "text-muted"}`}
-        >
-          {row.rank}
-          <span className="sr-only">위</span>
-        </span>
-        <span className="min-w-0 flex-1 basis-[3.5rem] text-heading">{row.nameKo}</span>
-        {/* 시즌·값·›는 붙여 둔다: 이름 칸이 모자라면 함께 다음 줄 오른쪽으로 내려간다 */}
-        <RowEnd linked={row.playerId != null}>
-          <span className="flex items-baseline gap-3">
-            <span className="text-caption text-muted tabular-nums">
-              {row.season}
-              <span className="sr-only">시즌</span>
-            </span>
-            <span className="w-14 text-right text-stat tabular-nums">
-              {formatCount(row.value)}
-              <span className="sr-only">{unit}</span>
-            </span>
-          </span>
-        </RowEnd>
       </RowShell>
     </li>
   );

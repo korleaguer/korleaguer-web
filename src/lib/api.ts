@@ -464,8 +464,6 @@ export type RecordNext = S["RecordNext"];
 
 export type RecordPassed = S["RecordPassed"];
 
-export type RecordBest = S["RecordBest"];
-
 /** 호출 실패 이유. 화면은 이 값을 보고 안내 문구를 고른다. */
 export type ApiFailure = "unreachable" | "notFound" | "badResponse";
 
