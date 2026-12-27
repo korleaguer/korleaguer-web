@@ -8,7 +8,7 @@ import { appHas, postToApp, useAppFeature } from "@/lib/app";
 
 /**
  * 앱 아래 탭의 첫 화면. 여기서는 뒤로 버튼을 두지 않는다. 앱(korleaguer-app src/app)의 탭과 같다.
- * 기록(/records)·내 선수(/my)·뉴스(/news)·영상(/videos)은 앱에 따라 다르다(아래).
+ * 기록(/records)·뉴스(/news)·영상(/videos)은 앱에 따라 다르다(아래).
  */
 const TAB_ROOTS = new Set(["/", "/players"]);
 
