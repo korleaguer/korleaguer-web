@@ -483,8 +483,6 @@ export type RecordNext = S["RecordNext"];
 
 export type RecordPassed = S["RecordPassed"];
 
-export type RecordBest = S["RecordBest"];
-
 /** 같은 경기에 나온 상대 선수 한 명과의 묶음(GET /api/players/{id}/same-games의 pairs) */
 export type SamePair = S["SameGamesResponsePair"];
 
