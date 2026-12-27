@@ -1,5 +1,5 @@
 import type { GameLine, HomeResponse, MyPlayer } from "@/lib/api";
-import { getMyPlayers, getPlayers, getSameGames, getVideos } from "@/lib/api";
+import { getMyPlayers, getPlayers, getVideos } from "@/lib/api";
 import {
   formatDate,
   formatLineup,
@@ -19,9 +19,7 @@ import RecentGames from "./RecentGames";
 import FloorBuzz, { pickFloorBuzz } from "./FloorBuzz";
 import StarIcon from "@/components/StarIcon";
 import Words from "@/components/Words";
-import WeekPair from "./WeekPair";
-import { formatWeekLabel, weekHitters, weekPair, weekRange, type WeekHitter, type WeekSame } from "@/lib/week";
-import DerbyCard, { findDerbySeries } from "./DerbyCard";
+import DerbyCard from "./DerbyCard";
 import FormLine from "./FormLine";
 import FormSheetRow from "./FormSheetRow";
 import InfoTip from "@/components/InfoTip";
@@ -286,12 +284,7 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
   // 지금 시즌. 이 시즌이 아닌 날짜(지난 시즌 마지막 경기)에는 연도를 붙인다
   const season = myResult.data.season;
   const derby = findDerby(players, today);
-  const derbySeries = derby ? await findDerbySeries(derby) : null;
   const buzzItems = pickFloorBuzz(players, myResult.data.buzz, mine, myResult.data.generatedAt);
-  // 이번 주(한국 날짜 월~일) 10타석 이상 친 타자가 둘 이상일 때만 층 아래에 '이번 주 두 선수' 카드를 둔다(11-22 시안 3B)
-  const week = today ? weekHitters(players, today, mine) : [];
-  const weekSames = today && week.length >= 2 ? await findWeekSames(week, today) : [];
-  const weekDays = today ? weekRange(today) : null;
   // 영상이 있는 '선수-경기' 짝(이슈 #563). 같은 경기에 두 선수가 나오면 선수마다 따로 온다.
   // 영상 목록은 ▶을 달지 정하는 데만 쓰므로 층을 붙잡지 않는다: 미리 받기(preloadFloors)로 이미 받기 시작했고, 여기까지 와서도
   // 잠깐(CLIP_WAIT_MS) 안에 오지 않으면 ▶ 없이 그린다. 홈 맨 위는 5초 확인 자리라 ▶ 하나 때문에 늦어지면 안 된다
@@ -312,7 +305,7 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
       >
         {/* 그날 화제 문구를 모은 카드. 화제가 없으면 카드 자체가 없다(11-21 B안) */}
         {buzzItems.length > 0 && <FloorBuzz items={buzzItems} />}
-        {derby && <DerbyCard pair={derby} series={derbySeries} />}
+        {derby && <DerbyCard pair={derby} />}
         {/* 층 순서가 곧 순위라 PC에서도 층은 위에서 아래로 한 줄씩 두고 세로선으로 잇는다. 층 안 선수만 PC에서 두 칸으로
             나눠 한 줄이 화면 끝까지 늘어나지 않게 한다(사용자 11-17 '추천대로', 전수조사 L307). 예전처럼 층을 두 칸에 흘리면
             2위 층(트리플A)이 1위(메이저) 옆, 3위 층이 다음 줄 왼쪽에 놓였다 */}
@@ -350,29 +343,8 @@ export default async function SeasonFloors({ recent, asOf }: Props) {
           ))}
         </div>
       </Section>
-      {weekDays && week.length >= 2 && (
-        <WeekPair label={formatWeekLabel(weekDays.from, weekDays.to)} hitters={week} sames={weekSames} />
-      )}
     </>
   );
-}
-
-/**
- * 이번 주 카드의 타자들이 이번 주 같은 경기에 나온 짝(앞 선수 기준). 창 맨 아래 '같은 경기 n번 · 팀 전적 ›' 줄에 쓴다.
- * 선수마다 시즌 같은 경기 묶음을 받아(마지막 선수는 앞 선수들 묶음에 다 나온다) 이번 주 경기만 남긴다. 못 받으면 그 짝은 줄이 없다
- */
-async function findWeekSames(hitters: WeekHitter[], today: string): Promise<WeekSame[]> {
-  const results = await Promise.all(hitters.slice(0, -1).map((h) => getSameGames(h.playerId)));
-  const sames: WeekSame[] = [];
-  results.forEach((result, i) => {
-    if (!result.ok) return;
-    for (const b of hitters.slice(i + 1)) {
-      const season = result.data.pairs.find((p) => p.other.playerId === b.playerId);
-      const pair = season ? weekPair(season, today) : null;
-      if (pair) sames.push({ aId: hitters[i].playerId, bId: b.playerId, pair });
-    }
-  });
-  return sames;
 }
 
 function clipKey(playerId: number, gameId: number): string {

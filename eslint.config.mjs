@@ -30,7 +30,7 @@ const DATA_APP = String.raw`data-app($|[^\w-])`;
 /*
  * 폴더 방향 규칙(ARCHITECTURE.md 2절)에 쓰는 import 경로 패턴. AREAS는 src/components 아래 화면 영역 폴더다(새 영역을 만들면 더한다).
  */
-const AREAS = ["admin", "compare", "home", "news", "player", "players", "records", "videos"];
+const AREAS = ["admin", "home", "news", "player", "players", "records", "videos"];
 const LIB_UP = {
   regex: "^@/(components|app)(/|$)",
   message: "lib는 화면 조각(components)과 라우트(app)를 모른다(ARCHITECTURE.md 2절). 필요한 값은 lib로 옮긴다.",

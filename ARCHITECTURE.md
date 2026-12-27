@@ -18,7 +18,7 @@ app(라우트, 서버 컴포넌트) ──▶ components ──▶ lib
 | 자리 | 담는 것 | 모르는 것 |
 |---|---|---|
 | `src/app/` | 라우트(페이지, 레이아웃, 메타데이터, 라우트 핸들러) | — |
-| `src/components/<영역>/` | 한 화면 영역만 쓰는 조각(`home`, `player`, `players`, `news`, `records`, `compare`) | 다른 영역 폴더, `app` |
+| `src/components/<영역>/` | 한 화면 영역만 쓰는 조각(`home`, `player`, `players`, `news`, `records`) | 다른 영역 폴더, `app` |
 | `src/components/` 바로 아래 | 두 영역 이상이 쓰는 조각 | 영역 폴더, `app` |
 | `src/lib/` | 화면 없는 코드: 서버 응답 타입과 호출(`api.ts`), 표시 규칙, 계산, 훅, 서버 함수 | `components`, `app` |
 
