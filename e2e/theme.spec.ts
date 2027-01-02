@@ -29,10 +29,54 @@ for (const system of ["light", "dark"] as const) {
   });
 }
 
-test("앱 안에서는 바꾸기 버튼을 숨긴다", async ({ page }) => {
+test("바꿀 때 화면을 겹쳐 넘기고, 동작 줄이기면 바로 바꾼다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document);
+    Object.assign(window, { fades: 0 });
+    document.startViewTransition = (callback) => {
+      (window as unknown as { fades: number }).fades += 1;
+      return start(callback);
+    };
+  });
+  const fades = () => page.evaluate(() => (window as unknown as { fades: number }).fades);
   await page.goto("/");
-  await expect(toDark(page)).toBeVisible();
-  await page.evaluate(() => document.documentElement.setAttribute("data-app", "ios"));
+  await toDark(page).click();
+  await expect.poll(() => background(page)).toBe(DARK);
+  expect(await fades()).toBe(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toLight(page).click();
+  await expect.poll(() => background(page)).toBe(LIGHT);
+  expect(await fades()).toBe(1);
+});
+
+/** 앱이 문서를 그리기 전에 넣는 값(korleaguer-app src/lib/site.ts appBootScript). 앱으로 보낸 메시지는 window.sent에 모은다 */
+const openInApp = async (page: Page, features: string[]) => {
+  await page.addInitScript((list) => {
+    const sent: string[] = [];
+    Object.assign(window, {
+      sent,
+      KORLeaguerApp: { platform: "ios", version: "0.2.0", features: list },
+      ReactNativeWebView: { postMessage: (message: string) => sent.push(message) },
+    });
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement) return;
+      document.documentElement.setAttribute("data-app", "ios");
+      observer.disconnect();
+    }).observe(document, { childList: true });
+  }, features);
+  await page.goto("/");
+};
+
+test("바꾸기를 지원하는 앱에서는 앱에 맡기고 웹은 기기 저장소를 쓰지 않는다", async ({ page }) => {
+  await openInApp(page, ["login", "theme"]);
+  await toDark(page).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sent: string[] }).sent)).toContain('{"type":"toggle-theme"}');
+  expect(await page.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("kl_theme")])).toEqual([null, null]);
+});
+
+test("바꾸기를 모르는 옛 앱에서는 버튼을 숨긴다", async ({ page }) => {
+  await openInApp(page, ["login"]);
   await expect(toDark(page)).toBeHidden();
 });
 

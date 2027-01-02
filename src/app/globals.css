@@ -144,6 +144,14 @@
   color-scheme: dark;
 }
 
+/* 밝은·어두운 화면을 바꿀 때 두 화면이 겹치며 넘어가는 길이와 곡선(lib/theme.ts fadeTheme).
+ * 곡선이 out-expo가 아닌 까닭은 DESIGN.md의 화면 바꾸기 단추. 앱 상태 막대 띠(korleaguer-app StatusBarFill)와 같은 값이다 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: ease-in-out;
+}
+
 /*
  * 팀 색(--team)을 색으로 등록한다. 그래야 값이 바뀔 때 전환(transition)이 된다:
  * 선수 페이지에서 소속팀 사진을 넘기면 머리 카드 띠가 그 팀 색으로 부드럽게 옮겨 간다(.team-band).
