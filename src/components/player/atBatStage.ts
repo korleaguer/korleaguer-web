@@ -142,7 +142,7 @@ type Scene = {
   reset: number;
   /** 다 본 뒤 지난 공 궤적을 밝히는 정도 */
   fan: number;
-  /** 이어 보기에서 친 공을 보이는 중인지(맞은 때부터 투구 화면으로 돌아올 때까지) */
+  /** 이어 보기에서 친 공이 나는 것을 투구 화면에서 보이는 중인지(맞은 때부터 타구 화면으로 바뀔 때까지) */
   flying: boolean;
 };
 
@@ -614,9 +614,12 @@ export function createStage(o: Options): Stage {
     return head;
   }
 
-  /** 받은 구장 파노라마 */
+  /** 받아 둔 구장 파노라마. 새로 요청하지 않는다(받는 차례는 preload가 정한다) */
   function panoramas(): [PanoramaView, HTMLImageElement][] {
-    return (["wide", "far"] as const).map((view): [PanoramaView, HTMLImageElement] => [view, image(parkUrl(view, o.light))]).filter(([, img]) => loaded(img));
+    return (["wide", "far"] as const).flatMap((view) => {
+      const img = images.get(parkUrl(view, o.light));
+      return img && loaded(img) ? [[view, img] as [PanoramaView, HTMLImageElement]] : [];
+    });
   }
   const loadPark = () => {
     if (hit) for (const [view, img] of panoramas()) park?.load(view, img);
