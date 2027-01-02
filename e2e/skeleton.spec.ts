@@ -18,14 +18,7 @@ const SKELETON_PAGES = PAGES.filter((p) => p !== "/videos" && p !== "/players");
  * 지금 뼈대가 실제와 달라 걸리는 화면(얼림). 후속 이슈에서 뼈대를 고치고 여기서 뺀다. 얼린 화면도 뼈대와 실제 카드가 있는지는
  * 그대로 보고, 튐은 아직 8px을 넘는지 본다. 고쳐서 8px 안이 되면 시험이 실패하니 그때 이 목록에서 지운다. 새 화면은 더하지 않는다
  */
-const FROZEN: Record<string, string> = {
-  "/": "#631 맨 위가 이적 소식 카드인데 뼈대는 옛 포스팅 카드(아래 끝 75px)",
-  "/players/1": "#631 첫 카드 아래 끝 12px",
-  "/records": "#631 첫 카드 아래 끝 127px",
-  "/moves": "#631 첫 카드 위 끝 46px",
-  "/moves/1": "#631 첫 카드가 첫 화면 끝까지 이어지는데 뼈대는 255px",
-  "/my": "#631 첫 카드 위 끝 21px",
-};
+const FROZEN: Record<string, string> = {};
 
 /** 첫 화면 안에서 보이는 첫 카드의 위·아래 끝(문서 기준 px). 아래 끝은 첫 화면 끝에서 자른다 */
 async function firstCard(page: Page) {
