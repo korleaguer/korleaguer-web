@@ -44,14 +44,14 @@ export const PANORAMAS = {
   far: { top: 0.13, bottom: -0.22, density: 1600 },
 } as const;
 
-/** 떨어진 뒤 이만큼(초) 있다가 타구 길 전체가 보이게 물러난다 */
+/** 타구가 끝까지 간 뒤 이만큼(초) 있다가 타구 길 전체가 보이게 물러난다 */
 const PULL_AFTER = 0.9;
 /** 물러나기까지 다 끝나는 데 걸리는 시간(초). 그 뒤로 카메라는 멈춰 있다 */
 const SETTLE = 4;
-/** 공을 따라가는 동안의 줌(px): 처음과, 떨어질 자리로 당겼을 때의 가장 가까운 쪽 */
+/** 공을 따라가는 동안의 줌(px): 처음과, 타구가 끝나는 자리로 당겼을 때의 가장 가까운 쪽 */
 const WIDE = 430;
 const CLOSEST = 1350;
-/** 공을 따라갈 때 화면에서 공과 떨어질 자리의 가운데가 놓이는 높이(px) */
+/** 공을 따라갈 때 화면에서 공과 타구가 끝나는 자리의 가운데가 놓이는 높이(px) */
 const CENTER_Y = 168;
 /** 공이 그 가운데보다 이만큼(px) 넘게 위로 가지 않게 고개를 든다 */
 const ABOVE_CENTER = 110;
@@ -85,7 +85,7 @@ class Follow {
 }
 
 /**
- * 맞은 뒤 시각(초)마다 카메라가 보는 곳. 공과 떨어질 자리를 함께 담다가 떨어질 자리로 당기고, 떨어진 뒤에는 홈부터 타구 길 전체가 보이게 물러난다.
+ * 맞은 뒤 시각(초)마다 카메라가 보는 곳. 공과 타구가 끝나는 자리를 함께 담다가 끝나는 자리로 당기고, 타구가 끝까지 간 뒤에는 홈부터 타구 길 전체가 보이게 물러난다.
  * flown은 맞은 뒤 시각에 공이 간 만큼(0~1), land는 공이 끝에 닿는 시각, width는 무대 폭(px)이다.
  * 앞 장면에 기대는 움직임이라 60분의 1초마다 미리 계산해 두고, 그 사이는 이어 쓴다
  */
@@ -117,7 +117,7 @@ export function liveTrack(hit: HitPath, flown: (after: number) => number, land: 
       Math.min(closest, (width * 0.37) / Math.max(0.02, Math.abs(ball.side - side), Math.abs(end.side - side)), 205 / Math.max(0.05, Math.abs(ball.up - end.up))),
     );
     let up = (ball.up + end.up) / 2 + (22 / focal) * smoother((u - 0.5) / 0.5);
-    // 홈 근처에 아주 높이 뜬 공은 떨어질 자리와 한 화면에 담기지 않는다. 그때는 공을 놓치지 않는 쪽으로 고개를 든다
+    // 홈 근처에 아주 높이 뜬 공은 타구가 끝나는 자리와 한 화면에 담기지 않는다. 그때는 공을 놓치지 않는 쪽으로 고개를 든다
     const lowest = ball.up - ABOVE_CENTER / focal;
     let quickTilt = 4.2;
     if (lowest > up) {

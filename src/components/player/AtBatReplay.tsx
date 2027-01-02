@@ -171,7 +171,7 @@ export default function AtBatReplay({
     };
     const timer = window.setTimeout(start, PRELOAD_WAIT_MS);
     const [first, ...rest] = batterUrls(uniform, light, atBat.pitches, bats);
-    // 타구 화면 그림은 친 공이 있는 타석만 받는다. 촘촘한 외야 그림은 공이 떨어질 때쯤에야 쓰여서 뒤 묶음에 둔다
+    // 타구 화면 그림은 친 공이 있는 타석만 받는다. 촘촘한 외야 그림은 타구가 끝날 때쯤에야 쓰여서 뒤 묶음에 둔다
     const [second, ...last] = rest;
     const field = (view: "wide" | "far") => (atBat.hasHitPath ? [parkUrl(view, light)] : []);
     void preload([[parkUrl("zone", light), ...field("wide"), ...first], [...second, ...field("far")], ...last], made.redraw, (received) => {

@@ -224,7 +224,7 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
 }
 
 /**
- * 맞은 공이 날아가는 시간(초). 높이 뜬 공일수록 길다. 카메라가 공을 따라가다 떨어질 자리로 당길 틈이 있어야 해서, 위에서 내려다본 그림
+ * 맞은 공이 날아가는 시간(초). 높이 뜬 공일수록 길다. 카메라가 공을 따라가다 타구가 끝나는 자리로 당길 틈이 있어야 해서, 위에서 내려다본 그림
  * 한 장이던 때의 1.45배다(2027-01-03 사용자가 고른 시안의 빠르기)
  */
 export function hitSeconds(atBat: ReplayAtBat): number {
