@@ -4,9 +4,9 @@ import { teamLogoUrl } from "@/lib/teams";
 import { useImageFailed } from "@/lib/useImageFailed";
 
 /**
- * 이적 소식의 팀 로고 원 칸(36px, small은 20px). 이적 소식 페이지와 선수 페이지가 쓰고, 홈 이적 소식 카드는 이름 줄 끝에 small로 둔다.
+ * 이적 소식의 팀 로고 원 칸(36px, small은 20px). 이적 소식 페이지가 쓰고, 홈과 선수 페이지의 이적 소식 카드는 줄 끝에 small로 둔다.
  * 밝은 모드는 surface-2, 다크 모드는 흰 칸(어두운 팀 로고가 묻히지 않게, DESIGN 팀 로고 규칙).
- * faded는 떠나는 팀·팀 영입: 흑백으로 흐리게(다크 모드는 흰 칸째 흐리게). 팀이 없으면 '?'(faded면 빈 칸)
+ * faded는 떠나는 팀: 흑백으로 흐리게(다크 모드는 흰 칸째 흐리게). 거론 팀이 없는 줄은 부르는 쪽이 칸째 두지 않는다. 로고를 못 받으면 '?'(faded면 빈 칸)
  */
 export default function TeamDisc({ team, faded = false, small = false }: { team: string | null; faded?: boolean; small?: boolean }) {
   const logo = teamLogoUrl(team);
