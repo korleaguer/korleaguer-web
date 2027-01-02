@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   // 영상은 받지 않고 기다리게만 둔다. 끊으면 '받지 못함'이라 다음 장면으로 건너뛴다(받지 못하는 시험만 따로 끊는다)
   await page.route(/\.(m3u8|mp4)(\?|$)/, () => {});
   await page.addInitScript(() => {
-    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number; loading?: boolean }>();
+    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number; loading?: boolean; asked?: boolean }>();
     const of = (el: HTMLMediaElement) => {
       let s = state.get(el);
       if (!s) state.set(el, (s = { time: 0 }));
@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
         const el = e.target as HTMLMediaElement;
         const s = of(el);
         window.clearInterval(s.timer);
-        Object.assign(s, { time: 0, timer: undefined, loading: true });
+        Object.assign(s, { time: 0, timer: undefined, loading: true, asked: false });
         const arrive = () => {
           if ((window as { holdVideo?: boolean }).holdVideo) return void setTimeout(arrive, 50);
           s.loading = false;
@@ -47,6 +47,7 @@ test.beforeEach(async ({ page }) => {
     proto.play = function () {
       const s = of(this);
       if (s.loading) {
+        s.asked = true;
         this.dispatchEvent(new Event("play"));
         this.dispatchEvent(new Event("waiting"));
       } else if (s.timer === undefined) {
@@ -61,9 +62,10 @@ test.beforeEach(async ({ page }) => {
     };
     proto.pause = function () {
       const s = of(this);
-      if (s.timer === undefined) return;
+      if (s.timer === undefined && !s.asked) return;
       window.clearInterval(s.timer);
       s.timer = undefined;
+      s.asked = false;
       this.dispatchEvent(new Event("pause"));
     };
   });
@@ -305,6 +307,10 @@ test.describe("경기 이어 보기", () => {
     const hold = (on: boolean) => page.evaluate((v) => void ((window as { holdVideo?: boolean }).holdVideo = v), on);
     await hold(true);
     await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(spinner).toBeVisible();
+    // 답답해서 한 번 더 눌러도 표시가 다시 뜬다
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(spinner).toBeHidden();
     await expect(spinner).toBeVisible();
     await pause.click();
     await expect(play).toBeVisible();

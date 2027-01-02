@@ -632,8 +632,8 @@ function Player({
     if (!wantPlay || !waiting) return;
     const timer = setTimeout(() => setSlow(true), 400);
     return () => clearTimeout(timer);
-    // 받는 중에 다음 영상으로 바뀌면(key) 다시 잰다
-  }, [wantPlay, waiting, key]);
+    // 받는 중에 다음 영상으로 바뀌거나(key) 같은 영상을 다시 고르면(turn) 위에서 표시를 끄므로 다시 잰다
+  }, [wantPlay, waiting, key, turn]);
 
   // MLB 영상은 영어 자막이 '기본으로 켜기'로 붙어 와서 브라우저가 저절로 띄운다. 기본은 끄고 CC 단추로 켠다(이슈 #547, 사용자 12-10).
   // 자막 트랙은 영상을 받으면서 늦게 붙고, 붙은 뒤 브라우저가 기본 트랙을 다시 켠다. 그래서 트랙이 붙거나 바뀔 때마다 맞춘다.
