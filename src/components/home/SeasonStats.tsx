@@ -51,6 +51,7 @@ export default async function SeasonStats({
 
   // 표 아래 각주는 제목 옆 ⓘ 하나로, '마이너 기록 받는 중'은 제목 오른쪽 이름표로(이슈 #329). 1위 표시 기준이 없으면 ⓘ도 없다
   const tips = [
+    (majorHitters.length > 1 || majorPitchers.length > 1) && "파란 숫자는 1위예요",
     ranking && majorHitters.length > 0 && `타율·OPS 1위는 ${ranking.minPlateAppearances}타석 이상인 선수 중에서 골라요`,
     ranking && majorPitchers.length > 0 && `평균자책점 1위는 ${ranking.minInningsText}이닝 이상인 투수 중에서 골라요`,
     hasMinors && "마이너 기록은 모든 단계를 더한 것이라 1위를 표시하지 않아요",
@@ -62,7 +63,7 @@ export default async function SeasonStats({
   return (
     <Section id="stats-title" title={`${season} 선수별 기록`} info={info} aside={aside}>
       <div className="space-y-5">
-        <Group title="타자" aside="타율 순 · 파란 숫자는 1위">
+        <Group title="타자" aside="타율 순">
           <TableCard>
             {majorHitters.length + minorHitters.length > 0 ? (
               <HitterTable hitters={majorHitters} minors={minorHitters} ranking={ranking} />

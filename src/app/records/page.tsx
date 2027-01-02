@@ -127,7 +127,7 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
     ) : null;
 
   const rankingSection = (
-    <Section title="통산 순위" aside={`${people}명 · MLB 정규시즌`}>
+    <Section title="통산 순위" aside="MLB 정규시즌">
       {/* 고른 기록은 주소 ?stat=에 둔다. 같은 화면이라 맨 위로 튀지 않게 한다 */}
       <PillNav
         label="통산 기록 고르기"

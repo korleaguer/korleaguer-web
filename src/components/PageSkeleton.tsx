@@ -383,7 +383,7 @@ export function RecordsSkeleton() {
 
 /**
  * 이적 소식(MovesView). 줄 높이는 실제와 같다(이슈 #631):
- * - 목록(/moves): 화면 제목(30px) 아래 선수마다 카드. 머리(사진 44px, 68px) 아래 묶음 줄(로고 원 36px · 종류 / 날짜·건수, 줄 64.5px).
+ * - 목록(/moves): 화면 제목(30px) 아래 선수마다 카드. 머리(사진 44px, 68px) 아래 묶음 줄(종류 / 날짜·건수, 줄 64.5px. 거론 팀 로고는 있는 줄만이라 그리지 않는다).
  *   첫 카드는 1월 2일 운영 녹화처럼 다섯 줄, 다음 카드는 세 줄이다. 전에는 제목 자리가 없어 첫 카드가 46px 내려갔다.
  * - 선수 페이지(player): 휴대폰은 목록 대신 선수 칸 하나(머리 + 묶음마다 머리 42px와 기사 줄 89px). 실제는 첫 화면보다 길어서
  *   뼈대도 첫 화면 끝까지 닿게 묶음 둘(기사 넷 · 셋)을 둔다. 전에는 255px라 내용이 오면 아래가 485px 늘었다.
@@ -401,12 +401,9 @@ export function MovesSkeleton({ player = false }: { player?: boolean }) {
       </div>
       <div className="divide-y divide-line pb-1">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="flex items-center gap-3 py-3">
-            <Circle className="size-9" />
-            <div className="flex-1">
-              <Line h="h-[1.40625rem]" bone="h-4 w-36" />
-              <Line h="mt-0.5 h-4" bone="h-3 w-24" />
-            </div>
+          <div key={i} className="py-3">
+            <Line h="h-[1.40625rem]" bone="h-4 w-36" />
+            <Line h="mt-0.5 h-4" bone="h-3 w-24" />
           </div>
         ))}
       </div>
@@ -430,12 +427,9 @@ export function MovesSkeleton({ player = false }: { player?: boolean }) {
       </div>
       {[4, 3].map((stories, g) => (
         <div key={g} className="mt-3 border-t border-line pt-3">
-          <div className="flex items-center gap-3 pb-1">
-            <Circle className="size-9" />
-            <div>
-              <Line h="h-[1.38125rem]" bone="h-4 w-28" />
-              <Line h="h-4" bone="h-3 w-24" />
-            </div>
+          <div className="pb-1">
+            <Line h="h-[1.38125rem]" bone="h-4 w-28" />
+            <Line h="h-4" bone="h-3 w-24" />
           </div>
           <div className="divide-y divide-line">{Array.from({ length: stories }, (_, i) => story(i))}</div>
         </div>

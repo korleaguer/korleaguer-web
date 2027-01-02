@@ -44,8 +44,6 @@ export default function SiteHeader() {
         <Suspense fallback={<NavLinks pathname={null} />}>
           <SiteNav />
         </Suspense>
-        {/* 앱에서 제목이 뜨면(data-titled) 가운데 제목과 겹치지 않게 숨긴다(768px 이상 태블릿, 펼친 폴더블) */}
-        <span className="ml-auto hidden text-caption text-muted group-data-titled:invisible md:inline">해외파 한국 선수 기록 모아보기</span>
         {/* 앱 안에서만: 화면 제목이 지나가면 가운데에 그 제목. 현재 주소가 바뀌면 다시 보므로 Suspense 안에 둔다 */}
         <Suspense fallback={null}>
           <HeaderTitle />
