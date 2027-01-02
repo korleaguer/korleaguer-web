@@ -53,7 +53,7 @@ export default function SiteHeader() {
         {/* 사람 원(로그인·계정 창, 12-08 로그인 1안). 앱 안에서는 시스템 로그인 창을 여는 앱에서만 보이고 공유 버튼 왼쪽에 선다(AccountSlot).
             로그인 상태를 읽으므로 Suspense 안에 둔다 */}
         <AccountSlot>
-          {/* 밝은·어두운 화면 바꾸기. 브라우저에서만 보인다 */}
+          {/* 밝은·어두운 화면 바꾸기. 앱 안에서는 앱 전체를 바꿀 수 있는 앱에서만 보인다 */}
           <ThemeButton />
           <Suspense fallback={<AccountButtonFallback />}>
             <AccountButton />

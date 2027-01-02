@@ -20,7 +20,9 @@ type AppWindow = Window & {
  * "three-tabs" = 아래 탭이 홈·선수·뉴스 3칸뿐이라 /records는 쌓아 여는 하위 화면이다(korleaguer-app#60부터 알린다. 이 앱은 "records-tab"을 알리지 않는다),
  * "videos-tab" = 아래 탭에 '영상'(/videos)이 있다(4칸, 사용자 12-08 결정). 이 값이 없는 앱에서 /videos는 쌓아 여는 하위 화면이다,
  * "share-image" = 앱이 {type:"share-image", imageUrl, url, title}을 받아 그림을 내려받고 기기 공유 창에 그림 + 링크를 붙인다(korleaguer-app#64부터, 아이폰만 알린다),
- * "login" = 웹의 로그인 시작 주소를 앱이 가로채 시스템 로그인 창으로 연다(korleaguer-app#77·#79). 이 값이 있어야 머리글 사람 원을 보인다(korleaguer-web#503)
+ * "login" = 웹의 로그인 시작 주소를 앱이 가로채 시스템 로그인 창으로 연다(korleaguer-app#77·#79). 이 값이 있어야 머리글 사람 원을 보인다(korleaguer-web#503),
+ * "theme" = {type:"toggle-theme"}을 받으면 앱 전체(아래 탭·상태 막대·모든 탭의 웹)를 밝게·어둡게 바꾸고 기기에 저장한다(korleaguer-app#126).
+ *   이 값이 있어야 앱 머리글에 바꾸기 단추를 보인다(ThemeButton)
  */
 type AppFeature =
   | "stack"
@@ -31,7 +33,8 @@ type AppFeature =
   | "three-tabs"
   | "videos-tab"
   | "share-image"
-  | "login";
+  | "login"
+  | "theme";
 
 /** 지금 이 웹을 띄운 앱이 그 기능을 갖고 있나. 브라우저나 옛 앱이면 false */
 export function appHas(feature: AppFeature): boolean {
