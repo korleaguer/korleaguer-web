@@ -6,6 +6,7 @@ import { loadMoreNews } from "@/lib/actions/news";
 import { callAction, type ActionFailure } from "@/lib/callAction";
 import { formatDate, kstDayKey, kstPrevDayKey } from "@/lib/format";
 import { newsHref } from "@/lib/news";
+import { renewDays } from "@/lib/newsTopics";
 import { isNewArticle, type SeenMap } from "@/lib/newsSeen";
 import LoadingDots from "@/components/LoadingDots";
 import { useReload } from "@/components/ReloadButton";
@@ -44,13 +45,16 @@ export default function NewsFeed({
 }) {
   // 보이는 줄 전부(첫 쪽 + 이어 받은 쪽). 앱에 돌아와 화면을 다시 받으면(router.refresh) 첫 쪽이 새로 오는데,
   // 새 기사가 맨 위에 붙어도 받아 둔 쪽을 버리지 않고 합친다(키를 바꿔 처음부터 그리면 읽던 아래 목록이 사라진다)
+  // 검색어나 이야기로 거른 목록은 묶지 않고, 쪽이 하루 가운데서 끝날 수 있다
+  const grouped = query === null && story === null;
+  const renew = grouped ? renewDays : merge;
   const listKey = newsHref(player, query, story);
   const [kept] = useState(() => keptFor(listKey, first));
-  const [rows, setRows] = useState(() => (kept ? merge(first, kept.rows) : first));
+  const [rows, setRows] = useState(() => (kept ? renew(first, kept.rows) : first));
   const [firstSeen, setFirstSeen] = useState(first);
   if (first !== firstSeen) {
     setFirstSeen(first);
-    setRows((shown) => merge(first, shown));
+    setRows((shown) => renew(first, shown));
   }
   // 본 때는 이 목록을 처음 그릴 때 값으로 고정한다. 보고 있는 동안 NewsSeenMarker가 쿠키를 바꾸고, 앱에 돌아와 화면을
   // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 새 기사 점이 한꺼번에 꺼진다
@@ -135,7 +139,7 @@ export default function NewsFeed({
           <h2 id={`news-day-${day.date}`} className="mb-1.5 px-1 text-label text-muted" suppressHydrationWarning>
             {day.label}
           </h2>
-          {query === null && story === null ? (
+          {grouped ? (
             <NewsDay
               items={day.items}
               player={player}

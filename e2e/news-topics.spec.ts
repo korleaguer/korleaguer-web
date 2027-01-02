@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playersSeenIn, renewDays } from "../src/lib/newsTopics";
 
 // 뉴스 목록에서 같은 이야기 기사를 하루 안에서 카드 하나로 묶기(이슈 #698). 기사와 이야기 이름은 e2e/api-recording.json에 있다
 
@@ -148,4 +149,22 @@ test("더 보기로 받은 날짜의 주제 카드를 눌렀다가 뒤로 가면
 
   await expect(topic).toBeInViewport();
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+});
+
+test("새로 받은 첫 쪽이 덮는 날짜는 새 것만 쓰고, 앞 날짜는 받아 둔 것을 잇는다", () => {
+  const row = (id: number, date: string) => ({ id, url: `https://example.com/${id}`, day: date });
+  // 같은 기사 묶음의 대표가 1번에서 2번으로 바뀌었다
+  const shown = [row(1, "2026-12-13"), row(3, "2026-12-12"), row(4, "2026-12-11")];
+  expect(renewDays([row(2, "2026-12-13"), row(3, "2026-12-12")], shown).map((n) => n.id)).toEqual([2, 3, 4]);
+
+  // 첫 쪽이 꽉 차 마지막 날이 잘렸으면 그날 받아 둔 줄을 버리지 않는다
+  const full = Array.from({ length: 100 }, (_, i) => row(1000 + i, "2026-12-13"));
+  expect(renewDays(full, [...full, row(1, "2026-12-13")])).toHaveLength(101);
+});
+
+test("가장 최근 기사가 주제 카드에 가려진 선수는 본 것으로 세지 않는다", () => {
+  const row = (who: string, story: string | null) => ({ who: [who], story, day: "2026-12-13" });
+  expect(
+    playersSeenIn([row("이정후", "키움 복귀설"), row("김혜성", "키움 복귀설"), row("김혜성", null), row("김하성", "김하성 계약")]),
+  ).toEqual(["이정후", "김하성"]);
 });
