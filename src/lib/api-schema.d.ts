@@ -1319,6 +1319,9 @@ export interface components {
             who: string[];
             /** @enum {string|null} */
             moveKind: "TRADE_RUMOR" | "RELEASE_RUMOR" | "FA_RUMOR" | "SIGNED" | "TEAM_ADDITION" | null;
+            story: string | null;
+            /** Format: date */
+            day: string;
         };
         NewsListResponseSubject: {
             nameKo: string;

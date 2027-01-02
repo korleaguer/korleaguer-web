@@ -7,6 +7,7 @@ import { NEWS_QUERY_MAX, NEWS_STORY_MAX, newsHref } from "@/lib/news";
 import { hasNewSince, NEWS_SEEN_COOKIE, parseSeen, toSeconds } from "@/lib/newsSeen";
 import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
+import { playersSeenIn } from "@/lib/newsTopics";
 import { NewsSkeleton } from "@/components/PageSkeleton";
 import PageSuspense from "@/components/PageSuspense";
 import StateNotice, { stateActionClass } from "@/components/StateNotice";
@@ -109,7 +110,7 @@ async function NewsContent({ searchParams }: Pick<Props, "searchParams">) {
         <NewsSeenMarker
           players={players}
           selected={unknown || searched !== null ? null : player}
-          shownWho={player === null && !unknown && searched === null ? [...new Set(items.flatMap((n) => n.who))] : []}
+          shownWho={player === null && !unknown && searched === null ? playersSeenIn(items) : []}
         />
       </div>
       <div className="lg:col-start-2 lg:row-start-1">

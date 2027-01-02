@@ -22,7 +22,7 @@ function writeSeen(seen: SeenMap): void {
  * 뉴스 탭을 본 것을 이 기기에 남긴다(이슈 #210). 그리는 것은 없다.
  * - 처음 온 기기: 지금 있는 선수를 모두 본 것으로 시작한다(처음부터 점이 가득하지 않게)
  * - 선수로 거른 화면: 그 선수를 본 것으로
- * - 전체 화면: 첫 쪽에 기사가 보인 선수만 본 것으로(그 선수의 가장 최근 기사는 늘 그 선수의 다른 기사보다 위라 첫 쪽에 보였다)
+ * - 전체 화면: 첫 쪽에 가장 최근 기사가 보인 선수만 본 것으로(주제 카드에 가려 보이지 않았으면 남기지 않는다, playersSeenIn)
  * 이 화면의 기사 줄 점과 알약 점은 열 때의 값으로 그렸으므로 그대로 두고, 다음에 열 때부터 바뀐다.
  */
 export default function NewsSeenMarker({
@@ -33,7 +33,7 @@ export default function NewsSeenMarker({
   players: NewsListPlayer[];
   /** 거른 선수(전체면 null) */
   selected: string | null;
-  /** 전체 화면 첫 쪽에 기사가 보인 선수 */
+  /** 전체 화면 첫 쪽에 가장 최근 기사가 보인 선수 */
   shownWho: readonly string[];
 }) {
   useEffect(() => {

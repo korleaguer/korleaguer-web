@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { NewsHeadline } from "@/lib/api";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatTimeOn } from "@/lib/format";
 import { titleLang } from "@/lib/news";
 import { isKnownMoveKind, MOVE_DOT, MOVE_LABEL } from "@/lib/winterMoves";
 import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import NewsThumb from "@/components/NewsThumb";
 import Words from "@/components/Words";
 
-interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
+export interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
   /** 여러 선수의 기사를 모았을 때 누구 기사인지. 한 명이면 null */
   who?: string | null;
   /** 그 기사 선수의 사진(우리가 호스팅). 기사 사진이 없거나 안 뜨면 썸네일 자리에 대신 보인다 */
@@ -20,6 +20,8 @@ interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
    * 여기로 온다. 없거나(옛 api, 이적 소식이 아닌 기사) 웹이 모르는 종류면 아무것도 보이지 않는다
    */
   moveKind?: string | null;
+  /** 날짜별 머리줄 아래 놓일 때 그 날짜 "2026-12-12"(timeOnly) */
+  day?: string;
 }
 
 /**
@@ -49,6 +51,7 @@ export default function NewsTitleList({
         // 줄 사이에만 선을 긋는다. 두 칸이면 첫 줄 두 칸 모두 위 선이 없다
         <li
           key={n.id ?? n.url}
+          data-news={n.id ?? n.url}
           className={i === 0 ? undefined : `border-t border-line ${twoColumns && i === 1 ? "lg:border-t-0" : ""}`}
         >
           <NewsTitleRow item={n} timeOnly={timeOnly} highlight={highlight} />
@@ -59,7 +62,7 @@ export default function NewsTitleList({
 }
 
 /** 앞 줄에서 이미 쓴 기사 사진이면 그 줄의 기사 사진을 비운다(썸네일은 선수 사진으로 대신한다) */
-function withoutRepeatedPhotos(items: NewsTitleItem[]): NewsTitleItem[] {
+export function withoutRepeatedPhotos<T extends NewsTitleItem>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.map((n) => {
     if (!n.imageUrl) return n;
@@ -90,6 +93,16 @@ function Highlighted({ text, word }: { text: string; word: string | null }) {
   return parts;
 }
 
+/** 새 기사 파란 점. 기준이 되는 글 칸(relative) 왼쪽 여백 가운데에 놓인다. 화면 낭독기에는 쓰는 곳이 글로 알린다 */
+export function NewArticleDot() {
+  return (
+    <span
+      aria-hidden
+      className="absolute -left-[13px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent forced-colors:bg-[Highlight]"
+    />
+  );
+}
+
 function NewsTitleRow({
   item: n,
   timeOnly,
@@ -105,12 +118,7 @@ function NewsTitleRow({
       {/* 새 기사: 줄 왼쪽 여백(카드 안쪽 16px)에 파란 점 하나. 메일·RSS 앱(애플 메일, NetNewsWire)의 안 읽음 점과 같은 자리이고,
           위 선수 알약의 새 기사 점과 같은 색이다. 글자 '새'는 출처 줄을 붐비게 하고 다른 앱에 없는 표시였다(사용자 12-13, 이슈 #578).
           출처 줄 옆이 아니라 글 칸 가운데에 둔다: 출처 줄 맨 앞 이적 소식 점(● 계약)과 나란히 '●●'로 붙어 보였다 */}
-      {n.isNew && (
-        <span
-          aria-hidden
-          className="absolute -left-[13px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent forced-colors:bg-[Highlight]"
-        />
-      )}
+      {n.isNew && <NewArticleDot />}
       {/* 제목은 두 줄까지. 글자 칸이 11rem보다 좁으면(큰 글씨, 아주 좁은 칸) 두 줄에 몇 낱말밖에 안 들어가 네 줄까지(이슈 #264).
           보통 크기에서 걸리는 칸은 320px 휴대폰(약 10.25rem)과 640~675px 창의 두 칸 홈 카드(약 9.9rem)뿐이다. 운영에서 그 폭은
           제목이 모두 두 줄에서 잘렸고(640px 홈 8건 중 8건, 320px 뉴스 20건 중 20건), 네 줄이면 2건·9건만 잘린다(11-17 측정).
@@ -166,7 +174,7 @@ function NewsTitleRow({
         )}{" "}
         <span className="shrink-0 pl-[0.25em] @max-[11rem]:pl-0">
           {/* '·'와 첫 낱말은 한 덩어리로(아이폰은 줄바꿈 없는 공백에서도 줄을 바꿔 '·'만 윗줄에 남았다) */}
-          <Words text={`·\u00a0${timeOnly ? formatTime(n.publishedAt) : formatDate(n.publishedAt)}`} />
+          <Words text={`·\u00a0${timeOnly ? formatTimeOn(n.publishedAt, n.day) : formatDate(n.publishedAt)}`} />
         </span>
       </span>
     </span>

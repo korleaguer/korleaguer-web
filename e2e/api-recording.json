@@ -4021,7 +4021,9 @@
      "who": [
       "김하성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": "김하성 계약 혹평",
+     "day": "2026-12-13"
     },
     {
      "id": 1104,
@@ -4035,7 +4037,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-13"
     },
     {
      "id": 1093,
@@ -4049,7 +4053,9 @@
      "who": [
       "김하성"
      ],
-     "moveKind": "SIGNED"
+     "moveKind": "SIGNED",
+     "story": "김하성 계약 혹평",
+     "day": "2026-12-13"
     },
     {
      "id": 1092,
@@ -4063,7 +4069,9 @@
      "who": [
       "김혜성"
      ],
-     "moveKind": "TEAM_ADDITION"
+     "moveKind": "TEAM_ADDITION",
+     "story": null,
+     "day": "2026-12-13"
     },
     {
      "id": 1091,
@@ -4077,7 +4085,9 @@
      "who": [
       "김하성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": "김하성 계약 혹평",
+     "day": "2026-12-13"
     },
     {
      "id": 1089,
@@ -4091,7 +4101,9 @@
      "who": [
       "송성문"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-13"
     },
     {
      "id": 1088,
@@ -4105,7 +4117,9 @@
      "who": [
       "김하성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-12"
     },
     {
      "id": 1083,
@@ -4121,7 +4135,9 @@
       "김혜성",
       "김하성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-12"
     },
     {
      "id": 1079,
@@ -4135,7 +4151,9 @@
      "who": [
       "김혜성"
      ],
-     "moveKind": "RELEASE_RUMOR"
+     "moveKind": "RELEASE_RUMOR",
+     "story": null,
+     "day": "2026-12-11"
     },
     {
      "id": 1076,
@@ -4149,7 +4167,9 @@
      "who": [
       "김혜성"
      ],
-     "moveKind": "RELEASE_RUMOR"
+     "moveKind": "RELEASE_RUMOR",
+     "story": null,
+     "day": "2026-12-11"
     },
     {
      "id": 1075,
@@ -4163,7 +4183,9 @@
      "who": [
       "김하성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-11"
     },
     {
      "id": 1071,
@@ -4177,7 +4199,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": "TRADE_RUMOR"
+     "moveKind": "TRADE_RUMOR",
+     "story": "이정후 트레이드설",
+     "day": "2026-12-10"
     },
     {
      "id": 1070,
@@ -4191,7 +4215,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": "이정후 트레이드설",
+     "day": "2026-12-10"
     },
     {
      "id": 1069,
@@ -4205,7 +4231,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-10"
     },
     {
      "id": 1068,
@@ -4219,7 +4247,9 @@
      "who": [
       "김혜성"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-10"
     },
     {
      "id": 1063,
@@ -4233,7 +4263,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-10"
     },
     {
      "id": 1060,
@@ -4247,7 +4279,9 @@
      "who": [
       "김혜성"
      ],
-     "moveKind": "TEAM_ADDITION"
+     "moveKind": "TEAM_ADDITION",
+     "story": null,
+     "day": "2026-12-09"
     },
     {
      "id": 1059,
@@ -4261,7 +4295,9 @@
      "who": [
       "송성문"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-09"
     },
     {
      "id": 1055,
@@ -4275,7 +4311,9 @@
      "who": [
       "이정후"
      ],
-     "moveKind": "TRADE_RUMOR"
+     "moveKind": "TRADE_RUMOR",
+     "story": "이정후 트레이드설",
+     "day": "2026-12-09"
     },
     {
      "id": 1053,
@@ -4289,10 +4327,60 @@
      "who": [
       "송성문"
      ],
-     "moveKind": null
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-08"
+    },
+    {
+     "id": 1049,
+     "title": "“계약 리스크에 중복 우려” 그럼에도 “끌릴만한 이유 있어”…이정후 ‘우상’ 이치로의 팀으로? 트레이드 후보 거론",
+     "url": "https://www.chosun.com/sports/world-baseball/2026/12/08/GJSWEMLEGYYTGNZRGBTDGYJYMI/",
+     "publisher": "조선일보",
+     "publishedAt": "2026-12-08T00:20:00Z",
+     "titleKo": null,
+     "imageUrl": "https://www.chosun.com/resizer/v2/GJSTEZTFHE4GGNZZMVQTONZSMU.jpg?auth=2d8538f982583eb3d375bb2a33fc8385677885207d18a106d812651e36a329b4&smart=true&width=650&height=433",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": "TRADE_RUMOR",
+     "story": "이정후 트레이드설",
+     "day": "2026-12-08"
+    },
+    {
+     "id": 1048,
+     "title": "“시애틀이 이정후에게 끌릴만한 이유가 있다” 락아웃 끝나면 트레이드설 재점화? 잘 따져봐야 될 일",
+     "url": "https://www.mydaily.co.kr/page/view/2026120803562786374",
+     "publisher": "마이데일리",
+     "publishedAt": "2026-12-07T21:00:00Z",
+     "titleKo": null,
+     "imageUrl": "https://img.mydaily.co.kr/photos/2026/11/23/2026112318585745361_l.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": "TRADE_RUMOR",
+     "story": "이정후 트레이드설",
+     "day": "2026-12-08"
+    },
+    {
+     "id": 1046,
+     "title": "“김하성 계약에 화 내기 어려운데…플래툰 적응해야” DET 주전 유격수 보장 아니다? 66억원이니까",
+     "url": "https://www.mydaily.co.kr/page/view/2026120801120518612",
+     "publisher": "마이데일리",
+     "publishedAt": "2026-12-07T16:34:40Z",
+     "titleKo": null,
+     "imageUrl": "https://img.mydaily.co.kr/photos/2026/11/28/2026112813005301325_l.jpg",
+     "alsoBy": [],
+     "who": [
+      "김하성"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-08"
     }
    ],
-   "next": "2026-12-08T07:28:12Z_1053",
+   "next": "2026-12-07T16:34:40Z_1046",
    "query": null,
    "topics": [
     {
@@ -4376,6 +4464,368 @@
      "count": 0
     }
    ]
+  }
+ },
+ "/api/news?before=2026-12-07T16%3A34%3A40Z_1046": {
+  "status": 200,
+  "body": {
+   "players": [
+    {
+     "nameKo": "노시환",
+     "photoUrl": "/photos/kbo-si-hwan-roh-2026?v=d042c672",
+     "playerId": null,
+     "posting": true,
+     "latestAt": "2026-12-04T05:23:00Z"
+    },
+    {
+     "nameKo": "이정후",
+     "photoUrl": "/photos/mlb-808982?v=e40c32f8",
+     "playerId": 1,
+     "posting": false,
+     "latestAt": "2026-12-13T05:35:24Z"
+    },
+    {
+     "nameKo": "김혜성",
+     "photoUrl": "/photos/mlb-808975?v=6c7a024f",
+     "playerId": 2,
+     "posting": false,
+     "latestAt": "2026-12-13T01:39:00Z"
+    },
+    {
+     "nameKo": "김하성",
+     "photoUrl": "/photos/mlb-673490?v=84b00b12",
+     "playerId": 3,
+     "posting": false,
+     "latestAt": "2026-12-13T09:25:01Z"
+    },
+    {
+     "nameKo": "송성문",
+     "photoUrl": "/photos/mlb-823550?v=ade82159",
+     "playerId": 4,
+     "posting": false,
+     "latestAt": "2026-12-12T19:40:00Z"
+    },
+    {
+     "nameKo": "배지환",
+     "photoUrl": "/photos/mlb-678225?v=304b24b8",
+     "playerId": 6,
+     "posting": false,
+     "latestAt": "2026-11-24T19:40:00Z"
+    }
+   ],
+   "player": null,
+   "items": [
+    {
+     "id": 1044,
+     "title": "\"SF에서 여전히 중요한 선수\" 반전 평가, 이정후와 짝 이룰 외야수 온다면 금상첨화",
+     "url": "https://www.sportschosun.com/baseball/2026-12-07/202612070100046040003436",
+     "publisher": "스포츠조선",
+     "publishedAt": "2026-12-07T12:12:29Z",
+     "titleKo": null,
+     "imageUrl": "https://www.sportschosun.com/article/html/2026/12/07/2026120701000460400034362.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1043,
+     "title": "송성문 뛸 자리 없고 日113홈런 외야수에 이정후 동료까지 트레이드 추진했는데 “진정한 WS 우승후보? 부족해”",
+     "url": "https://www.mydaily.co.kr/page/view/2026120718573723929",
+     "publisher": "마이데일리",
+     "publishedAt": "2026-12-07T11:00:00Z",
+     "titleKo": null,
+     "imageUrl": "https://img.mydaily.co.kr/photos/2026/06/29/2026062908215870584_l.jpg",
+     "alsoBy": [],
+     "who": [
+      "송성문"
+     ],
+     "moveKind": "TRADE_RUMOR",
+     "story": null,
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1040,
+     "title": "'이례적 발표' 日 선수협, '직장 폐쇄' 겪는 이정후·김하성 등 MLB 선수 지지 성명 \"우리가 함께 하겠다\"",
+     "url": "https://www.sportschosun.com/baseball/2026-12-07/202612070100044240003204",
+     "publisher": "스포츠조선",
+     "publishedAt": "2026-12-07T08:41:12Z",
+     "titleKo": null,
+     "imageUrl": "https://www.sportschosun.com/article/html/2026/12/07/2026120701000442400032042.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후",
+      "김하성"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1039,
+     "title": "“김하성 500만달러 계약은 합리적 선택” ML 25위 개선? 탬파베이·애틀랜타 시절 경기력은 곤란해",
+     "url": "https://www.mydaily.co.kr/page/view/2026120715452227916",
+     "publisher": "마이데일리",
+     "publishedAt": "2026-12-07T07:03:37Z",
+     "titleKo": null,
+     "imageUrl": "https://img.mydaily.co.kr/photos/2026/11/28/2026112813005301325_l.jpg",
+     "alsoBy": [],
+     "who": [
+      "김하성"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1038,
+     "title": "김혜성에게 이런 기회가…\"김혜성 트레이드로 영입해야\" 텍사스 전문 매체 주장, 왜?",
+     "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1023974",
+     "publisher": "스포티비뉴스",
+     "publishedAt": "2026-12-07T05:13:34Z",
+     "titleKo": null,
+     "imageUrl": "https://7lgigmttrjuyfehsudec15072.edge.naverncp.com/news/photo/202612/1023974_2051106_9315.jpg",
+     "alsoBy": [],
+     "who": [
+      "김혜성"
+     ],
+     "moveKind": "TRADE_RUMOR",
+     "story": null,
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1035,
+     "title": "'충격' 이정후가 ML 최악 계약 7위라니! 美 현지도 혹평 \"연 237억 원 가치엔 못 미쳤다... 트레이드도 힘들어\"",
+     "url": "https://www.mt.co.kr/sports/2026/12/07/2026120710552517165",
+     "publisher": "머니투데이",
+     "publishedAt": "2026-12-07T02:11:04Z",
+     "titleKo": null,
+     "imageUrl": "https://thumb.mt.co.kr/cdn-cgi/image/f=avif/21/2026/12/2026120710552517165_1.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1032,
+     "title": "이정후, 미국 매체 선정 2027 MLB 최악의 계약 7위",
+     "url": "https://www.newsis.com/view/NISX20261207_0003897921",
+     "publisher": "뉴시스",
+     "publishedAt": "2026-12-07T00:22:18Z",
+     "titleKo": null,
+     "imageUrl": "https://image.newsis.com/2026/09/17/NISI20260917_0001585277_web.jpg?rnd=20260917103043",
+     "alsoBy": [
+      "동아일보",
+      "세계일보",
+      "조선일보"
+     ],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1031,
+     "title": "1490억 받는 이정후, 美 매체 선정 최악의 계약 7위…”연봉값 못하고 있는 건 사실”",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1726509",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-06T23:28:12Z",
+     "titleKo": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/07082811/thumb_ccms_96862.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1030,
+     "title": "‘1490억 초대박’ 이정후 먹튀 논란 터졌다! 美 충격 혹평 “LEE 연평균 237억 수령, 성적이 그 수준에 못 미쳐”",
+     "url": "https://www.chosun.com/sports/world-baseball/2026/12/07/GY3DOZDDGQ3DQYZZMVTDGZRXGU/",
+     "publisher": "조선일보",
+     "publishedAt": "2026-12-06T22:41:00Z",
+     "titleKo": null,
+     "imageUrl": "https://www.chosun.com/resizer/v2/GIYDENTCHEYDEMZQGEYWGMJSHE.jpg?auth=a4476c09370094a38febb4a96c861e2eaf2c3ea5dc6e6bb4b832160be41dfd91&smart=true&width=650&height=499",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1028,
+     "title": "'이럴수가' FA 최악의 계약 7위라니…이정후 이렇게 혹평 받을 정도인가 \"기준치 어디든 못 미쳐\"",
+     "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1023837",
+     "publisher": "스포티비뉴스",
+     "publishedAt": "2026-12-06T16:12:00Z",
+     "titleKo": null,
+     "imageUrl": "https://7lgigmttrjuyfehsudec15072.edge.naverncp.com/news/photo/202612/1023837_2050890_1722.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1027,
+     "title": "\"이정후 트레이드? 잔여 연봉 832억이야!\"…ML 최악의 계약 7위 혹평 '바람의 손자', 내년엔 반전 만들 수 있나",
+     "url": "https://www.xportsnews.com/article/2226655",
+     "publisher": "엑스포츠뉴스",
+     "publishedAt": "2026-12-06T15:30:00.009840Z",
+     "titleKo": null,
+     "imageUrl": "https://image.xportsnews.com/contents/images/upload/article/2026/1207/1796570920173992.webp",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": "TRADE_RUMOR",
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1026,
+     "title": "‘충격’ 이정후 1억3000만달러 계약이 2027 ML 최악의 계약 7위라니…”파워·스피드·수비력 부족해”",
+     "url": "https://www.mydaily.co.kr/page/view/2026120619470741398",
+     "publisher": "마이데일리",
+     "publishedAt": "2026-12-06T15:10:00Z",
+     "titleKo": null,
+     "imageUrl": "https://img.mydaily.co.kr/photos/2026/11/23/2026112318585745361_l.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": "이정후 최악 계약",
+     "day": "2026-12-07"
+    },
+    {
+     "id": 1024,
+     "title": "류현진 잡고 동점타까지 터트린 이정후, 감독 대결서 웃었다!…'홈런 서든데스'까지 간 맞대결→웃음과 나눔으로 물든 고척돔 [고척:스코어]",
+     "url": "https://www.xportsnews.com/article/2226630",
+     "publisher": "엑스포츠뉴스",
+     "publishedAt": "2026-12-06T14:10:18Z",
+     "titleKo": null,
+     "imageUrl": "https://image.xportsnews.com/contents/images/upload/article/2026/1206/1796559585501125.webp",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-06"
+    },
+    {
+     "id": 1023,
+     "title": "타자 류현진-투수 이정후, 웃음바다 된 고척 [더 제너레이션 매치]",
+     "url": "https://www.newsq.co.kr/news/articleView.html?idxno=501202",
+     "publisher": "스포츠Q",
+     "publishedAt": "2026-12-06T13:21:04Z",
+     "titleKo": null,
+     "imageUrl": "https://cdn.newsq.co.kr/news/photo/202612/501202_580414_4958.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-06"
+    },
+    {
+     "id": 1021,
+     "title": "'타자' 류현진 병살 잡는 '투수' 이정후라니! 강백호-최형우 역투부터 곽빈-최준용 홈런쇼까지, 팬과 선수 함께 웃었다 [오!쎈 고척]",
+     "url": "https://www.chosun.com/sports/baseball/2026/12/06/GRRTQMRQMZQTKYJSGUYTCZBYGE/",
+     "publisher": "조선일보",
+     "publishedAt": "2026-12-06T12:55:00Z",
+     "titleKo": null,
+     "imageUrl": "https://www.chosun.com/resizer/v2/GNRTOYJVGJQTSMJWMJSGINZZGA.jpg?auth=2b9e7ccf840946406775e6707665711a41f8292e23dba52a9b2598687b05383f&smart=true&width=530&height=710",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-06"
+    },
+    {
+     "id": 1017,
+     "title": "이정후 던지고 류현진 치고! 한국 야구 신구 세대가 벌인 훈훈한 대결 [MK현장]",
+     "url": "https://www.mk.co.kr/news/sports/12227334",
+     "publisher": "매일경제",
+     "publishedAt": "2026-12-06T12:14:01Z",
+     "titleKo": null,
+     "imageUrl": "https://pimg.mk.co.kr/news/cms/202612/06/news-p.v1.20261206.109be3e39bb44369ba9dcf0f12de9afd_R.jpg",
+     "alsoBy": [
+      "MK스포츠"
+     ],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-06"
+    },
+    {
+     "id": 994,
+     "title": "[포토] 이정후, 류현진 병살 처리 후 포효",
+     "url": "https://www.mt.co.kr/sports/2026/12/06/2026120620352761937",
+     "publisher": "머니투데이",
+     "publishedAt": "2026-12-06T11:36:49Z",
+     "titleKo": null,
+     "imageUrl": "https://thumb.mt.co.kr/cdn-cgi/image/f=avif/21/2026/12/2026120620352761937_1.jpg",
+     "alsoBy": [],
+     "who": [
+      "이정후"
+     ],
+     "moveKind": null,
+     "story": null,
+     "day": "2026-12-06"
+    }
+   ],
+   "next": null,
+   "query": null,
+   "topics": [
+    {
+     "word": "계약",
+     "count": 141
+    },
+    {
+     "word": "다저스",
+     "count": 112
+    },
+    {
+     "word": "영입",
+     "count": 89
+    },
+    {
+     "word": "트레이드",
+     "count": 60
+    },
+    {
+     "word": "포스팅",
+     "count": 57
+    },
+    {
+     "word": "직장폐쇄",
+     "count": 28
+    }
+   ],
+   "queryCount": null,
+   "story": null,
+   "stories": []
   }
  },
  "/api/players": {

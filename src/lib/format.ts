@@ -88,6 +88,15 @@ export function formatTime(value: string | null | undefined): string {
 }
 
 /**
+ * 날짜 머리줄(day, "2026-12-12") 아래 두는 시각 "05:05". 그 날짜의 시각이 아니면 "13일 00:10"처럼 날짜를 붙인다. 뉴스 목록은
+ * 같은 글을 가장 먼저 낸 언론사의 날짜에 놓여서, 보이는 기사가 자정을 넘겨 실렸으면 머리줄과 하루가 다르다(이슈 #698)
+ */
+export function formatTimeOn(value: string, day: string | undefined): string {
+  const own = kstDayKey(value);
+  return own && day && own !== day ? `${Number(own.slice(8))}일 ${formatTime(value)}` : formatTime(value);
+}
+
+/**
  * 경기 시작 시각 "05:05". MLB가 시각을 아직 정하지 않은 경기(startTimeTbd)는 "시각 미정"이다.
  * 그때 서버가 준 시각은 어림한 값(공식 날짜 다음 날 한국 12:00)이라 날짜는 믿어도 되지만 시각은 보이지 않는다.
  * 옛 서버 응답에는 startTimeTbd가 없어 지금처럼 시각을 보인다.
