@@ -85,8 +85,8 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
               <span aria-hidden className="ml-auto inline-flex shrink-0 items-center gap-0.5 self-center">
                 {p.team && (
                   // 가장 긴 이름 줄('● 트레이드설 · 12월 27일' + 로고 둘)이 들어가는 폭이 18.5rem이다. 더 좁으면(320px 휴대폰, PC 1024px 세 칸,
-                  // 큰 글씨) 거론 팀 로고만 둔다
-                  <span className="inline-flex items-center gap-0.5 @max-[18.5rem]:hidden">
+                  // 큰 글씨) 거론 팀 로고만 둔다. 문장이 없으면 ›가 이름 줄 옆으로 와 24px 좁아지므로 기준이 19.9rem이다
+                  <span className={`inline-flex items-center gap-0.5 ${p.sentence ? "@max-[18.5rem]:hidden" : "@max-[19.9rem]:hidden"}`}>
                     <TeamDisc team={p.team} faded small />
                     <Chevron small />
                   </span>
