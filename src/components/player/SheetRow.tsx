@@ -34,7 +34,8 @@ export default function SheetRow({
     <SheetOpener
       stateKey={stateKey}
       sheetTitle={title}
-      className="press-soft flex min-h-14 w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-left"
+      // 카드가 넘친 것을 자르므로(overflow-hidden) 포커스 테두리는 안쪽에 그린다
+      className="press-soft flex min-h-14 w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-left focus-visible:-outline-offset-2"
       label={
         <>
           {inner}
