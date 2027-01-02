@@ -17,6 +17,8 @@ import {
   type ReplayAtBat,
   type ReplayPitch,
 } from "../src/lib/atbat";
+import { LIVE_LIFT, PANORAMAS, PANORAMA_HALF, drawnAt, liveProject, liveTrack } from "../src/lib/atbatCamera";
+import { AFTERMATH, HOLD, STAGE_HEIGHT, hitClock } from "../src/components/player/atBatStage";
 
 // 타구 길 계산(src/lib/atbat.ts, 화면 없이 계산만 본다).
 // MLB의 타구 자리는 공이 떨어진 곳이 아니라 야수가 처음 잡은 곳이고, 비거리는 처음 땅에 닿은(또는 뜬 채 잡힌) 곳까지다.
@@ -100,15 +102,15 @@ test("홈 근처에서 잡힌 뜬공은 비거리가 땅볼만큼 짧아도 땅�
   expect(hitPath(atBat({ x: 4, y: 17, launchAngle: -20, distanceM: 2, out: true }))!.landing).toBeNull();
 });
 
-test("홈 뒤에서 잡힌 파울 뜬공은 방향을 살려 무대에 보이는 자리까지만 간다", () => {
-  // 발사각 82도, 비거리 8m, 포수가 홈 뒤 42피트에서 잡음(서버 기록에서 본 타구). 타구 화면은 홈 뒤 27피트에서 잘린다
+test("홈 뒤에서 잡힌 파울 뜬공은 방향을 살려 홈 뒤 18피트까지만 간다", () => {
+  // 발사각 82도, 비거리 8m, 포수가 홈 뒤 42피트에서 잡음(서버 기록에서 본 타구)
   const foul = hitPath(atBat({ x: 28, y: -42, launchAngle: 82, distanceM: 8, out: true }));
   const end = foul!.at(1);
   expect(end[2]).toBeCloseTo(-18, 1);
   expect(end[0] / end[2]).toBeCloseTo(28 / -42, 2);
   expect(foul!.landing!.u).toBe(1);
   for (let n = 0; n <= 20; n++) expect(foul!.at(n / 20)[2]).toBeGreaterThanOrEqual(-18.01);
-  // 홈 뒤라도 화면 안에서 잡힌 공은 잡힌 자리 그대로다
+  // 홈 뒤라도 그 안에서 잡힌 공은 잡힌 자리 그대로다
   const near = hitPath(atBat({ x: 1, y: -10, launchAngle: 86, distanceM: 2, out: true }));
   expect(near!.at(1)[2]).toBeCloseTo(-10, 1);
 });
@@ -151,18 +153,70 @@ test("땅볼의 비거리는 날아간 거리가 아니라서 보이지 않고, 
   expect(carryOf(atBat({ x: 0, y: 380, launchAngle: 28, distanceM: null }).play)).toBeNull();
 });
 
-test("아주 높이 뜬 공도 타구 화면 위 끝을 넘지 않고, 보통 뜬공의 높이는 그대로다", () => {
+test("아주 높이 뜬 공은 꼭대기를 낮추고, 보통 뜬공의 높이는 그대로다", () => {
   const peak = (ball: Parameters<typeof atBat>[0]) => {
     const path = hitPath(atBat(ball))!;
     return Math.max(...Array.from({ length: 101 }, (_, i) => path.at(i / 100)[1]));
   };
-  // 발사각 78도로 150피트쯤 간 내야 뜬공: 식 그대로면 260피트를 넘어 무대(약 223피트) 밖으로 나간다
+  // 발사각 78도로 150피트쯤 간 내야 뜬공: 식 그대로면 260피트를 넘어, 길 전체를 담은 화면에서 구장이 너무 작아진다
   expect(peak({ x: 30, y: 150, launchAngle: 78, distanceM: 47, out: true })).toBeLessThan(190);
   expect(peak({ x: 2, y: 18, launchAngle: 89, distanceM: 6, out: true })).toBeLessThan(190);
   // 67도 171피트 뜬공은 상한에 닿지 않는다(tan 67° × 1.45 × 171 / 4 ≈ 146)
   const usual = peak({ x: -120, y: 122, launchAngle: 67, distanceM: 52, out: true });
   expect(usual).toBeGreaterThan(140);
   expect(usual).toBeLessThan(155);
+});
+
+// 타구 화면의 카메라(src/lib/atbatCamera.ts). 2026 시즌 서버 기록에서 고른 타구들이다. 기록 430개를 모두 돌려 보고,
+// 공이 화면 밖으로 나가던 것(홈 근처에 아주 높이 뜬 공)을 넣었다
+const BATTED: [string, Ball][] = [
+  ["오른쪽 홈런", { x: 289.3, y: 306.4, launchAngle: 33, distanceM: 115, homeRun: true }],
+  ["왼쪽 깊은 뜬공", { x: -215.6, y: 216, launchAngle: 32, distanceM: 93, out: true }],
+  ["떨어진 뒤 구른 안타", { x: 131.7, y: 245.8, launchAngle: 11, distanceM: 59 }],
+  ["선을 따라 구른 2루타", { x: 198.3, y: 247, launchAngle: 3, distanceM: 28 }],
+  ["내야 땅볼", { x: 28.5, y: 117.7, launchAngle: -19, distanceM: 2, out: true }],
+  ["3루 쪽 파울 뜬공", { x: -86.9, y: 9.1, launchAngle: 79, distanceM: 27, out: true }],
+  ["포수 뒤 파울 뜬공", { x: -22.4, y: -36.3, launchAngle: 88, distanceM: 9, out: true }],
+  ["홈 앞 번트", { x: 1.4, y: -3.3, launchAngle: 34, distanceM: 4, out: true }],
+];
+for (const width of [320, 375, 576]) {
+  test(`타구 화면은 공을 놓치지 않고, 마지막에 홈부터 타구 길 전체를 담는다(무대 폭 ${width}px)`, () => {
+    for (const [name, ball] of BATTED) {
+      const hit = hitPath(atBat(ball))!;
+      const { land, flown } = hitClock(atBat(ball));
+      const camera = liveTrack(hit, flown, land, width);
+      const inside = (after: number, u: number, what: string) => {
+        const [x, y] = liveProject(camera(after), width)(...drawnAt(hit, u, LIVE_LIFT));
+        expect(x, `${name} ${what} 가로 ${after.toFixed(2)}초`).toBeGreaterThan(0);
+        expect(x, `${name} ${what} 가로 ${after.toFixed(2)}초`).toBeLessThan(width);
+        expect(y, `${name} ${what} 세로 ${after.toFixed(2)}초`).toBeGreaterThan(0);
+        expect(y, `${name} ${what} 세로 ${after.toFixed(2)}초`).toBeLessThan(STAGE_HEIGHT);
+      };
+      const finish = land + AFTERMATH;
+      for (let after = HOLD; after <= finish; after += 1 / 30) {
+        inside(after, flown(after), "공");
+        // 구장 그림이 덮지 않는 곳은 비어 보인다
+        const { focal, yaw, hy } = camera(after);
+        expect(Math.abs(yaw) + Math.atan(width / 2 / focal), name).toBeLessThan(PANORAMA_HALF);
+        expect(hy / focal, name).toBeLessThan(PANORAMAS.wide.top);
+        expect((hy - STAGE_HEIGHT) / focal, name).toBeGreaterThan(PANORAMAS.wide.bottom);
+      }
+      for (let n = 0; n <= 20; n++) inside(finish, n / 20, "길");
+    }
+  });
+}
+
+test("타구 화면의 구장 그림은 화면과 같은 카메라 값으로 뽑은 것이다", () => {
+  // 어긋나면 공이 그림 속 구장과 다른 자리에 떨어진다. 스크립트는 불러오면 그림을 뽑기 시작해서 글자로 읽는다
+  const script = readFileSync("scripts/atbat/render.mjs", "utf8");
+  const camera = readFileSync("src/lib/atbatCamera.ts", "utf8");
+  const number = (text: string, pattern: RegExp) => Number(pattern.exec(text)?.[1]);
+  expect(script).toContain(`const LIVE_CAMERA = [0, ${number(camera, /^const HEIGHT = (.+);$/m)}, -${number(camera, /^const BACK = (.+);$/m)}];`);
+  expect(number(script, /^const PANORAMA_HALF = (.+);$/m)).toBe(PANORAMA_HALF);
+  for (const [view, { top, bottom, density }] of Object.entries(PANORAMAS)) {
+    expect(script).toContain(`${view}: { top: ${top}, bottom: ${bottom}, density: ${density},`);
+    for (const light of ["day", "night"]) expect(existsSync(`public/atbat/v3/${view}-${light}.webp`)).toBe(true);
+  }
 });
 
 test("타석에 든 공에 맞는 타자 그림만 받는다", () => {

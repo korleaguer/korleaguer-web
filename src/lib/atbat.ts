@@ -144,12 +144,12 @@ const FENCE_MARGIN = 6;
  */
 const CAUGHT_ABOVE_DEG = 25;
 /**
- * 홈 뒤쪽 타구(포수 뒤 파울 뜬공)를 두는 가장 먼 자리(피트). 타구 화면(atBatStage.ts의 FIELD_CAMERA)은 홈 뒤 27피트가
- * 무대 아래 끝이라, 더 뒤에서 잡힌 공은 방향만 살려 이 안으로 당겨 그린다(점과 고리가 잘리지 않게)
+ * 홈 뒤쪽 타구(포수 뒤 파울 뜬공)를 두는 가장 먼 자리(피트). 더 뒤에서 잡힌 공은 방향만 살려 이 안으로 당겨 그린다.
+ * 투구 화면 카메라가 홈 뒤 16피트, 타구 화면 카메라(atbatCamera.ts)가 112피트라, 카메라에 너무 가까워지지 않게 한다
  */
 const BEHIND_HOME = 18;
-/** 뜬공 그림이 땅에서 올라가는 가장 큰 높이(피트). 타구 화면(atBatStage.ts의 FIELD_CAMERA)은 약 223피트가 무대 위 끝이고,
- * 그 아래 위쪽에는 점수판과 공 정보가 놓인다. 서버 기록 769타석에서 가장 높이 그려진 공은 147피트라, 그 기록에서 이 상한에 걸리는 타구는 없다 */
+/** 뜬공 그림이 땅에서 올라가는 가장 큰 높이(피트). 이보다 높으면 타구 화면(atbatCamera.ts)이 길 전체를 담으려고 너무 멀리 물러나
+ * 구장이 작아진다. 서버 기록 769타석에서 가장 높이 그려진 공은 147피트라, 그 기록에서 이 상한에 걸리는 타구는 없다 */
 const PEAK_MAX = 180;
 
 /**
@@ -200,7 +200,7 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
   // 잡은 자리와 비거리가 거의 같으면(7% 안) 뜬 채 잡혔거나 떨어진 자리에서 잡은 것이다
   else if (!atBat.homeRun && !caught && carried != null && carried < reach * 0.93) land = carried;
   const rolls = land < reach;
-  // 아주 높이 뜬 공은 그림의 꼭대기를 PEAK_MAX에서 멈춘다(그 위는 타구 화면 밖이라 공과 타구 선이 사라졌다 돌아온다)
+  // 아주 높이 뜬 공은 그림의 꼭대기를 PEAK_MAX에서 멈춘다(그 위까지 담으면 타구 화면에서 구장이 너무 작아진다)
   const lift = Math.min(Math.tan(launch) * (launch < 0.7 ? 1.95 : 1.45), (PEAK_MAX * 4) / land);
   // 굴러가는 공은 갈수록 느려지고, 떠서 끝까지 간 공은 거의 같은 빠르기로 간다
   const reachAt = (u: number) => reach * (rolls ? 1 - (1 - u) ** 1.5 : u * (1.12 - 0.12 * u));
@@ -223,11 +223,14 @@ export function hitPath(atBat: ReplayAtBat): HitPath | null {
   return { at, landing: { u: landedAt, spot: at(landedAt) } };
 }
 
-/** 타구 화면에서 공이 날아가는 시간(초). 높이 뜬 공일수록 길다 */
+/**
+ * 맞은 공이 날아가는 시간(초). 높이 뜬 공일수록 길다. 카메라가 공을 따라가다 타구가 끝나는 자리로 당길 틈이 있어야 해서, 위에서 내려다본 그림
+ * 한 장이던 때의 1.45배다(2027-01-03 사용자가 고른 시안의 빠르기)
+ */
 export function hitSeconds(atBat: ReplayAtBat): number {
   if (!atBat.hasHitPath) return 0;
   const angle = atBat.play.launchAngle ?? DEFAULT_LAUNCH_DEG;
-  return atBat.homeRun ? 2.7 : angle > 45 ? 2.5 : angle > 8 ? 1.9 : 1.5;
+  return atBat.homeRun ? 3.9 : angle > 45 ? 3.6 : angle > 8 ? 2.75 : 2.2;
 }
 
 /**
@@ -404,7 +407,7 @@ export function batterUrls(uniform: string, light: Light, pitches: ReplayPitch[]
   );
 }
 
-/** 구장 배경: 타자 뒤에서 본 그림(zone)과 위에서 본 그림(field) */
-export function parkUrl(view: "zone" | "field", light: Light): string {
-  return `${ASSETS}/${view === "zone" ? "bg" : "field"}-${light}.jpg`;
+/** 구장 배경: 타자 뒤에서 본 그림(zone)과, 홈 뒤 높은 자리에서 둘러본 파노라마 두 장(전체 wide · 외야만 촘촘한 far) */
+export function parkUrl(view: "zone" | "wide" | "far", light: Light): string {
+  return view === "zone" ? `${ASSETS}/bg-${light}.jpg` : `${ASSETS}/${view}-${light}.webp`;
 }

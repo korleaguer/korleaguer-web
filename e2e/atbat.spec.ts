@@ -91,6 +91,69 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(page.getByRole("group", { name: "보는 화면" })).toHaveCount(0);
   });
 
+  /** 타구 화면에 구장이 보이는지: 가운데 아래는 내야 잔디라 초록이 가장 세다 */
+  const grassShown = async (page: Page) => {
+    const shot = (await page.locator('canvas[role="img"]').screenshot()).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const [r, g, b] = context.getImageData(Math.round(image.width * 0.3), Math.round(image.height * 0.78), 1, 1).data;
+      return g > r + 15 && g > b + 15;
+    }, shot);
+  };
+
+  for (const webgl of ["있음", "없음", "보는 중에 잃음"]) {
+    test(`'타구'를 누르면 구장 위에 타구 길이 바로 보인다(WebGL ${webgl})`, async ({ page }) => {
+      if (webgl === "없음")
+        await page.addInitScript(() => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+            return type.startsWith("webgl") ? null : Reflect.apply(original, this, [type, ...rest]);
+          } as typeof original;
+        });
+      await open(page);
+      const layer = page.locator("div.pointer-events-none").filter({ has: page.locator("canvas") });
+      await expect(layer).toHaveCSS("opacity", "0");
+      await page.getByRole("group", { name: "보는 화면" }).getByRole("button", { name: "타구" }).click();
+      await expect(layer).toHaveCSS("opacity", "1");
+      await expect.poll(() => grassShown(page)).toBe(true);
+      if (webgl !== "보는 중에 잃음") return;
+      const park = layer.locator("canvas").first();
+      /** WebGL을 잃게 하거나 되살리고, 그 알림이 온 뒤 구장이 무엇으로 그려지는지(WebGL 캔버스에 그림이 올라가 있는지) */
+      const change = (to: "lost" | "restored") =>
+        park.evaluate(async (canvas: HTMLCanvasElement, to) => {
+          const gl = canvas.getContext("webgl")!;
+          const keep = window as unknown as { loser?: WEBGL_lose_context };
+          keep.loser ??= gl.getExtension("WEBGL_lose_context")!;
+          // 그리기가 멈춘 뒤에 바꿔야 멈춘 화면을 다시 그리는지 볼 수 있다
+          await new Promise((done) => setTimeout(done, 300));
+          let draws = 0;
+          const draw = gl.drawArrays.bind(gl);
+          gl.drawArrays = (...args) => {
+            draws++;
+            draw(...args);
+          };
+          const told = new Promise((done) => canvas.addEventListener(`webglcontext${to}`, done, { once: true }));
+          if (to === "lost") keep.loser.loseContext();
+          else keep.loser.restoreContext();
+          await told;
+          await new Promise((done) => setTimeout(done, 100));
+          return draws;
+        }, to);
+      expect(await change("lost")).toBe(0);
+      expect(await grassShown(page)).toBe(true);
+      // 되살아나면 느린 세로 띠에서 WebGL로 돌아간다
+      expect(await change("restored")).toBeGreaterThan(0);
+      expect(await grassShown(page)).toBe(true);
+    });
+  }
+
   test("공을 누르면 그 공까지의 볼카운트가 보인다", async ({ page }) => {
     await open(page);
     await pitches(page).nth(1).click();
@@ -222,6 +285,11 @@ test("공이 차례로 들어오고, 아직 안 던진 공은 가려 둔다", as
   await open(page);
   // 첫 공이 닿기 전: 목록은 번호만 보인다
   await expect(pitches(page).nth(3)).toHaveAccessibleName("4구");
+  // 친 공의 결과 글자는 맞는 순간이 아니라 타구가 끝까지 갔을 때 뜬다
+  const call = page.locator("div[aria-hidden]").filter({ has: page.locator(".atbat-call") });
+  await expect(pitches(page).nth(3)).not.toHaveAccessibleName("4구", { timeout: 30_000 });
+  await expect(call).toHaveCSS("opacity", "0");
+  await expect(call).toHaveCSS("opacity", "1", { timeout: 10_000 });
   // 다 보고 나면 마지막 공까지 드러나고 타구 화면으로 바꿀 수 있다
   await expect(page.getByRole("group", { name: "보는 화면" })).toBeVisible({ timeout: 30_000 });
   await expect(pitches(page).nth(3)).toContainText("타격");

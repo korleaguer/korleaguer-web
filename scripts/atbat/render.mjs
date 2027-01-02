@@ -46,6 +46,17 @@ const BALL_HEIGHTS = [LOW_FEET, HIGH_FEET];
 /** 카메라: 홈플레이트 뒤 16피트, 높이 2.7피트. 화면 식은 src/components/player/atBatStage.ts의 ZONE_CAMERA와 같다 */
 const CAMERA = [0, 2.7, -16];
 const FOCAL = 864;
+/** 타구 화면 카메라: 홈 뒤 112피트, 높이 58피트. 자리는 그대로 두고 고개와 줌만 움직여서, 그 자리에서 둘러본 그림 두 장이면 된다 */
+const LIVE_CAMERA = [0, 58, -112];
+/**
+ * 파노라마가 덮는 범위: 가로는 가운데에서 좌우로 잰 각도(라디안), 세로는 기울기(높이 ÷ 수평 거리), density는 1라디안이 몇 px인지.
+ * wide는 하늘부터 홈플레이트까지 다, far는 줌을 당겼을 때 보이는 외야·관중석만 촘촘하게. src/lib/atbatCamera.ts의 값과 같아야 한다
+ */
+const PANORAMA_HALF = 1.25;
+const PANORAMAS = {
+  wide: { top: 1.1, bottom: -0.9, density: 900, quality: 0.8 },
+  far: { top: 0.13, bottom: -0.22, density: 1600, quality: 0.72 },
+};
 /** 타자 그림 한 장이 덮는 상자(홈플레이트 끝을 원점으로 한 화면 좌표 [왼쪽, 위, 오른쪽, 아래]). src/lib/atbat.ts의 BATTER_BOX와 같아야 한다 */
 const BOX = [-54, -238, 310, 174];
 /**
@@ -119,13 +130,19 @@ async function renderBackgrounds(page) {
       [shader, { ...common, ap: 0.2, focus: 16.8, cam: CAMERA, org: [390, 212], F: FOCAL }],
     );
     await writeFile(join(OUT, `bg-${light}.jpg`), bytes(zone));
-    // 위에서 내려다본 구장(700×380). 타구가 날아가는 화면
-    const field = await page.evaluate(
-      ([f, u]) => shoot(f, 700 * 2, 380 * 2, 40, u, { type: "image/jpeg", q: 0.8 }),
-      [shader, { ...common, ap: 0, focus: 300, cam: [0, 230, -260], org: [350, 24], F: 360 }],
-    );
-    await writeFile(join(OUT, `field-${light}.jpg`), bytes(field));
-    console.log(`배경 ${light}: ${zone.length >> 10}KB, ${field.length >> 10}KB`);
+    // 홈 뒤 높은 자리에서 둘러본 구장(타구 화면의 파노라마 두 장)
+    const sizes = [];
+    for (const [name, p] of Object.entries(PANORAMAS)) {
+      const width = Math.round(PANORAMA_HALF * 2 * p.density);
+      const height = Math.round((p.top - p.bottom) * p.density);
+      const shot = await page.evaluate(
+        ([f, u, w, h, q]) => shoot(f, w, h, 48, u, { type: "image/webp", q }),
+        [shader, { ...common, k: 1, ap: 0, focus: 300, pano: 1, cam: LIVE_CAMERA, org: [PANORAMA_HALF * p.density, p.top * p.density], F: p.density }, width, height, p.quality],
+      );
+      await writeFile(join(OUT, `${name}-${light}.webp`), bytes(shot));
+      sizes.push(`${name} ${width}×${height} ${(shot.length * 0.75) >> 10}KB`);
+    }
+    console.log(`배경 ${light}: ${[`${(zone.length * 0.75) >> 10}KB`, ...sizes].join(", ")}`);
   }
 }
 
