@@ -112,19 +112,20 @@ export default async function LeaguePosition({ saber, bare = false }: { saber: P
 
 /**
  * 선수 페이지 한 줄의 오른쪽 말: 위치가 있으면 '종합 상위 60%', 표본이 모자라면 '메이저 4타석 · 50타석부터 비교'(LeaguePosition의
- * 안내 줄과 같은 말). ok가 false면 창에 보일 막대가 없다
+ * 안내 줄과 같은 말). ok가 false면 창에 보일 막대가 없다.
+ * top은 종합이 중간(백분위 50) 위인지(PositionRow의 진한 파랑과 같은 기준)
  */
-export function positionSummary(saber: PlayerSaber): { text: string; ok: boolean } {
+export function positionSummary(saber: PlayerSaber): { text: string; ok: boolean; top: boolean } {
   const hitter = isHitterSaber(saber);
   const rows = rowsOf(saber);
   const total = rows?.[0];
   if (rows && total) {
-    return { text: total.pct == null ? `${total.label} 비교 전` : `${total.label} 상위 ${100 - total.pct}%`, ok: true };
+    return { text: total.pct == null ? `${total.label} 비교 전` : `${total.label} 상위 ${100 - total.pct}%`, ok: true, top: total.pct != null && total.pct >= 50 };
   }
   const count = hitter ? (saber.plateAppearances ?? 0) : (saber.inningsOuts ?? 0);
   const sample = hitter ? `${count}타석` : `${formatInningsOuts(count)}이닝`;
   const from = hitter ? "50타석" : "10이닝";
-  return { text: count > 0 ? `메이저 ${sample} · ${from}부터 비교` : `${from}부터 비교`, ok: false };
+  return { text: count > 0 ? `메이저 ${sample} · ${from}부터 비교` : `${from}부터 비교`, ok: false, top: false };
 }
 
 /**
