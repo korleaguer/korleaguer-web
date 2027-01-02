@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /**
- * 뉴스 탭(이슈 #206). 선수 기사를 한곳에서 늦은 순으로 본다. 홈·선수 화면의 '전체 기사 보기'가 이 화면을
+ * 뉴스 탭(이슈 #206). 선수 기사를 한곳에서 늦은 순으로 본다. 홈·선수 화면의 '기사 전체 보기'가 이 화면을
  * 그 선수로 거른 채(?player=이정후) 연다. 휴대폰은 위에 선수 고르기 한 줄과 아래 목록, PC는 왼쪽 칸에 선수 목록이다.
  */
 export default function NewsTabPage({ searchParams }: Props) {

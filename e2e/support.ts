@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 // 화면 시험 여러 곳이 함께 쓰는 준비(이슈 #623·#630)
 
 /** 시험하는 화면. 녹화 파일(api-recording.json)에 응답이 있는 곳만 둔다 */
-export const PAGES = ["/", "/players", "/players/1", "/news", "/records", "/videos", "/moves", "/moves/1", "/my"];
+export const PAGES = ["/", "/players", "/players/1", "/news", "/news/1071", "/records", "/videos", "/moves", "/moves/1", "/my"];
 
 /** 화면을 열고 네트워크가 조용해질 때까지 기다린다 */
 export async function open(page: Page, path: string) {

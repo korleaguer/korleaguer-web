@@ -12,7 +12,8 @@ const JUMP = 8;
 const VIEWPORT = { width: 375, height: 812 };
 
 // 영상(/videos)은 카드가 없는 화면이고, /players는 첫 선수(/players/1)로 옮겨 가는 화면이라 /players/1이 대신 본다
-const SKELETON_PAGES = PAGES.filter((p) => p !== "/videos" && p !== "/players");
+// 기사 페이지는 제목 줄 수와 사진 유무가 기사마다 달라 뼈대와 높이를 맞출 수 없다
+const SKELETON_PAGES = PAGES.filter((p) => p !== "/videos" && p !== "/players" && !p.startsWith("/news/"));
 
 /**
  * 지금 뼈대가 실제와 달라 걸리는 화면(얼림). 후속 이슈에서 뼈대를 고치고 여기서 뺀다. 얼린 화면도 뼈대와 실제 카드가 있는지는

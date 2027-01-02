@@ -14,7 +14,7 @@ type AppEvent =
   /** 보고 있는 탭을 한 번 더 눌렀다. path = 그 탭의 첫 화면 */
   | { type: "tab-root"; path: string }
   /**
-   * 이 탭 첫 화면을 다른 주소로 바꿔 달라(뉴스 탭이 있는 앱, korleaguer-app#40). 다른 탭의 '전체 기사 보기'
+   * 이 탭 첫 화면을 다른 주소로 바꿔 달라(뉴스 탭이 있는 앱, korleaguer-app#40). 다른 탭의 '기사 전체 보기'
    * (/news?player=이정후)를 누르면 앱이 뉴스 탭으로 옮기고 이미 열린 뉴스 탭 웹에 이 이벤트를 보낸다
    */
   | { type: "navigate"; path: string };

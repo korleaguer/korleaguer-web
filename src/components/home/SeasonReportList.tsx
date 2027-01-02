@@ -352,7 +352,7 @@ function StatusText({ status }: { status: CardStatus }) {
   );
 }
 
-/** 자세히 맨 아래 글자 링크('전체 기사 보기'와 같은 진한 파랑 글자 + ›) */
+/** 자세히 맨 아래 글자 링크('기사 전체 보기'와 같은 진한 파랑 글자 + ›) */
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link

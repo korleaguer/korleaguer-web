@@ -4438,6 +4438,176 @@
    ]
   }
  },
+ "/api/news/1071": {
+  "status": 200,
+  "body": {
+   "id": 1071,
+   "player": "이정후",
+   "playerPhotoUrl": null,
+   "title": "이정후가 이치로 팀으로 간다고? 美 매체 트레이드 후보 지목…'51번은 못 달아' 日 언론도 가능성 조명",
+   "titleKo": null,
+   "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1024527",
+   "publisher": "스포티비뉴스",
+   "publishedAt": "2026-12-10T06:14:13Z",
+   "imageUrl": "https://7lgigmttrjuyfehsudec15072.edge.naverncp.com/news/photo/202612/1024527_2052331_5305.jpg",
+   "summary": "이정후가 시애틀 매리너스의 외야 트레이드 후보로 거론됐다고 스포티비뉴스가 전했다.\n미국 SI 시애틀 담당 매체는 시애틀이 주목할 외야수 후보 5명에 이정후를 포함했고, 시애틀이 외야 보강이 필요하다는 분석을 내놓았다.\n이정후는 시애틀이 이치로의 영구결번 51번을 쓸 수 없어 등번호가 문제가 된다는 점도 일본 언론과 SI를 통해 함께 조명됐다.",
+   "lead": "이치로 스즈키를 동경해 등번호 51번을 달고 뛰는 '바람의 손자' 이정후(28·샌프란시스코 자이언츠)가 이치로의 친정팀인 시애틀 매리너스의 트레이드 영입 후보로 거론됐다. 미국 스포츠 전문 매체 스포츠일러스트레이티드(SI)의 시애틀 담당 매체 '시애틀 매리너스 온 SI'는 8일(한국시간) 메이저리그 직장폐쇄(록아웃)가 끝",
+   "more": [
+    {
+     "id": 1104,
+     "title": "KIA 김도영, 연봉 8억원 계약…이정후 넘어 6년 차 최고액",
+     "url": "https://www.yna.co.kr/view/AKR20261213032900007",
+     "publisher": "연합뉴스",
+     "publishedAt": "2026-12-13T05:35:24Z",
+     "titleKo": null,
+     "lead": "(서울=연합뉴스) 이대호 기자 = 프로야구 KIA 타이거즈 내야수 김도영이 KBO리그 역대 6년 차 최고 연봉에 사인했다.",
+     "summary": "김도영이 KIA와 연봉 8억원에 재계약하며 KBO리그 6년 차 최고 연봉을 경신했다.\n종전 기록은 이정후의 7억5천만원이었으며, 김도영의 인상률은 220%다.",
+     "imageUrl": "https://img.yna.co.kr/etc/inner/KR/2026/12/13/AKR20261213032900007_01_i_P2.jpg",
+     "alsoBy": [],
+     "story": null
+    },
+    {
+     "id": 1083,
+     "title": "김하성.이정후.김혜성 어떡해, ‘전화 연락도 못한다’…메이저리그 직장폐쇄 여파, 시즌 준비도 차질",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1734569",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-12T02:33:12Z",
+     "titleKo": null,
+     "lead": "메이저리그 직장폐쇄로 인해 김하성, 이정후, 김혜성 등 한국 선수들은 소속팀의 도움 없이 독자적으로 훈련해야 하는 어려운 상황에 처해 있다. 선수들은 개인훈련의 중요성이 커졌으나, 직장폐쇄 종료 시점은 불확실해 새로운 시즌 준비에 차질이 우려된다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/12113311/thumb_ccms_98974.jpg",
+     "alsoBy": [],
+     "story": null
+    },
+    {
+     "id": 1070,
+     "title": "‘이정후는 포기 못해!’…몸값 못했어도 팬심은 굳건, SF 팬 설문조사서 1위",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1732188",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-10T05:26:12Z",
+     "titleKo": null,
+     "lead": "샌프란시스코 자이언츠의 이정후는 팬들의 신뢰 속에 가장 포기할 수 없는 선수로 평가받았다. 비록 계약에 비해 아쉬운 성과가 있지만 매 시즌 성장하는 모습을 보여주고 있어 팬들의 기대가 계속되고 있다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/10142611/thumb_ccms_98396.jpg",
+     "alsoBy": [],
+     "story": "이정후 트레이드설"
+    },
+    {
+     "id": 1069,
+     "title": "‘충격’ 오타니·이정후 내년 7월에야 볼 수 있다?…1년 전 MLB 직장폐쇄 예측 적중한 前 구단 사장의 전망",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1731732",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-10T01:12:18Z",
+     "titleKo": null,
+     "lead": "오타니 쇼헤이와 이정후가 내년 7월에서야 MLB에서 경기를 뛸 가능성을 보이고 있다. 직장폐쇄가 장기화되면서 시즌이 7월에 시작될 것이라는 비관적 전망이 나오고 있다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/10101217/thumb_ccms_98253-1.jpg",
+     "alsoBy": [],
+     "story": null
+    },
+    {
+     "id": 1055,
+     "title": "'이정후가 동네북인가'…美SI \"시애틀, 영입 가능성 낮아\" 현지 시선 냉혹→성사되기 어렵다면서 트레이드 후보 거론 왜 하나",
+     "url": "https://www.sportschosun.com/baseball/2026-12-08/202612090100054190004121",
+     "publisher": "스포츠조선",
+     "publishedAt": "2026-12-08T15:22:18Z",
+     "titleKo": null,
+     "lead": "이정후(28·샌프란시스코 자이언츠)가 또다시 미국 현지 매체의 트레이드 시나리오에 이름을 올렸다. 이번에는 시애틀 매리너스가 메이저리그(MLB) 직장폐쇄(락아웃) 종...",
+     "summary": "이정후는 미국 스포츠 매체 SI가 8일 시애틀 매리너스의 외야 트레이드 후보 5명 중 한 명으로 꼽은 선수다.\n다만 SI는 계약 구조와 팀 타선 구성 탓에 영입 가능성은 낮다고 평가했다.\nSI는 이정후가 타구 생산 능력과 우측 관중석으로 당겨치는 힘, 중견수와 우익수 수비 능력을 갖춘 점을 장점으로 꼽았다.",
+     "imageUrl": "https://www.sportschosun.com/article/html/2026/12/08/2026120901000541900041211.jpg",
+     "alsoBy": [],
+     "story": "이정후 트레이드설"
+    }
+   ],
+   "story": "이정후 트레이드설",
+   "alsoBy": []
+  }
+ },
+ "/api/news/1104": {
+  "status": 200,
+  "body": {
+   "id": 1104,
+   "player": "이정후",
+   "playerPhotoUrl": null,
+   "title": "KIA 김도영, 연봉 8억원 계약…이정후 넘어 6년 차 최고액",
+   "titleKo": null,
+   "url": "https://www.yna.co.kr/view/AKR20261213032900007",
+   "publisher": "연합뉴스",
+   "publishedAt": "2026-12-13T05:35:24Z",
+   "imageUrl": "https://img.yna.co.kr/etc/inner/KR/2026/12/13/AKR20261213032900007_01_i_P2.jpg",
+   "summary": "김도영이 KIA와 연봉 8억원에 재계약하며 KBO리그 6년 차 최고 연봉을 경신했다.\n종전 기록은 이정후의 7억5천만원이었으며, 김도영의 인상률은 220%다.",
+   "lead": "(서울=연합뉴스) 이대호 기자 = 프로야구 KIA 타이거즈 내야수 김도영이 KBO리그 역대 6년 차 최고 연봉에 사인했다.",
+   "more": [
+    {
+     "id": 1083,
+     "title": "김하성.이정후.김혜성 어떡해, ‘전화 연락도 못한다’…메이저리그 직장폐쇄 여파, 시즌 준비도 차질",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1734569",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-12T02:33:12Z",
+     "titleKo": null,
+     "lead": "메이저리그 직장폐쇄로 인해 김하성, 이정후, 김혜성 등 한국 선수들은 소속팀의 도움 없이 독자적으로 훈련해야 하는 어려운 상황에 처해 있다. 선수들은 개인훈련의 중요성이 커졌으나, 직장폐쇄 종료 시점은 불확실해 새로운 시즌 준비에 차질이 우려된다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/12113311/thumb_ccms_98974.jpg",
+     "alsoBy": [],
+     "story": null
+    },
+    {
+     "id": 1071,
+     "title": "이정후가 이치로 팀으로 간다고? 美 매체 트레이드 후보 지목…'51번은 못 달아' 日 언론도 가능성 조명",
+     "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1024527",
+     "publisher": "스포티비뉴스",
+     "publishedAt": "2026-12-10T06:14:13Z",
+     "titleKo": null,
+     "lead": "이치로 스즈키를 동경해 등번호 51번을 달고 뛰는 '바람의 손자' 이정후(28·샌프란시스코 자이언츠)가 이치로의 친정팀인 시애틀 매리너스의 트레이드 영입 후보로 거론됐다. 미국 스포츠 전문 매체 스포츠일러스트레이티드(SI)의 시애틀 담당 매체 '시애틀 매리너스 온 SI'는 8일(한국시간) 메이저리그 직장폐쇄(록아웃)가 끝",
+     "summary": "이정후가 시애틀 매리너스의 외야 트레이드 후보로 거론됐다고 스포티비뉴스가 전했다.\n미국 SI 시애틀 담당 매체는 시애틀이 주목할 외야수 후보 5명에 이정후를 포함했고, 시애틀이 외야 보강이 필요하다는 분석을 내놓았다.\n이정후는 시애틀이 이치로의 영구결번 51번을 쓸 수 없어 등번호가 문제가 된다는 점도 일본 언론과 SI를 통해 함께 조명됐다.",
+     "imageUrl": "https://7lgigmttrjuyfehsudec15072.edge.naverncp.com/news/photo/202612/1024527_2052331_5305.jpg",
+     "alsoBy": [],
+     "story": "이정후 트레이드설"
+    },
+    {
+     "id": 1070,
+     "title": "‘이정후는 포기 못해!’…몸값 못했어도 팬심은 굳건, SF 팬 설문조사서 1위",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1732188",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-10T05:26:12Z",
+     "titleKo": null,
+     "lead": "샌프란시스코 자이언츠의 이정후는 팬들의 신뢰 속에 가장 포기할 수 없는 선수로 평가받았다. 비록 계약에 비해 아쉬운 성과가 있지만 매 시즌 성장하는 모습을 보여주고 있어 팬들의 기대가 계속되고 있다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/10142611/thumb_ccms_98396.jpg",
+     "alsoBy": [],
+     "story": "이정후 트레이드설"
+    },
+    {
+     "id": 1069,
+     "title": "‘충격’ 오타니·이정후 내년 7월에야 볼 수 있다?…1년 전 MLB 직장폐쇄 예측 적중한 前 구단 사장의 전망",
+     "url": "https://mhnse.com/news/articleView.html?idxno=1731732",
+     "publisher": "MHN스포츠",
+     "publishedAt": "2026-12-10T01:12:18Z",
+     "titleKo": null,
+     "lead": "오타니 쇼헤이와 이정후가 내년 7월에서야 MLB에서 경기를 뛸 가능성을 보이고 있다. 직장폐쇄가 장기화되면서 시즌이 7월에 시작될 것이라는 비관적 전망이 나오고 있다.",
+     "summary": null,
+     "imageUrl": "https://cdn.mhnse.com/mhnsports/2026/12/10101217/thumb_ccms_98253-1.jpg",
+     "alsoBy": [],
+     "story": null
+    },
+    {
+     "id": 1063,
+     "title": "이정후, 최다득표로 1위! SF '찐사랑' 받았다…'끝까지 포기할 수 없는 선수' 설문조사→\"우리는 여전히 LEE 믿는다\"",
+     "url": "https://www.xportsnews.com/article/2227599",
+     "publisher": "엑스포츠뉴스",
+     "publishedAt": "2026-12-09T16:11:46Z",
+     "titleKo": null,
+     "lead": "(엑스포츠뉴스 이우진 기자) 미국 메이저리그(MLB) 샌프란시스코 자이언츠의 외야수 이정후(28)를 향한 현지 야구팬들의 믿음은 여전히 굳건한 것으로 나타났다.메이저리그 입성 당시 샌프란시스코 구단으로부터 받은 초대형 계약에 걸맞은 활약을 보여주지 못하면서 미국 현지 매체들의 냉정한 평가가 잇따르고 있는 이정후지만, 정작 샌프란시스코 팬들은 이정후의 잠재력…",
+     "summary": "이정후는 TJStats가 메이저리그 30개 구단 팬을 대상으로 한 '팬들이 포기할 수 없는 선수' 설문에서 샌프란시스코 소속 선수 중 가장 많은 10.5%의 득표율을 기록했다.\n이정후는 올 시즌 타율 0.276, 10홈런, 12도루, OPS 0.724를 기록했지만 후반기 부진과 계약 규모 대비 생산성에 대한 현지 비판이 이어지고 있다.\n2027시즌은 이정후가 6년 계약의 반환점을 돌고 옵트아웃 권리를 행사할 수 있는 해로, 팬들의 기대에 보답할 수 있을지 주목된다.",
+     "imageUrl": "https://image.xportsnews.com/contents/images/upload/article/2026/1209/1796817505691141.webp",
+     "alsoBy": [],
+     "story": null
+    }
+   ],
+   "story": null,
+   "alsoBy": []
+  }
+ },
  "/api/news/new-counts?ids=1,2,5,6,4,3&since=2026-12-13T12%3A07%3A07Z": {
   "status": 200,
   "body": {

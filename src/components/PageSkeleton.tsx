@@ -403,6 +403,13 @@ export function MovesSkeleton({ player = false }: { player?: boolean }) {
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="py-3">
             <Line h="h-[1.40625rem]" bone="h-4 w-36" />
+            {/* 홈 카드에 나온 소식 하나에만 한 문장(두 줄)이 붙는다 */}
+            {i === 0 && (
+              <div className="mt-0.5">
+                <Line h="h-[1.40625rem]" bone="h-4 w-full" />
+                <Line h="h-[1.40625rem]" bone="h-4 w-2/3" />
+              </div>
+            )}
             <Line h="mt-0.5 h-4" bone="h-3 w-24" />
           </div>
         ))}

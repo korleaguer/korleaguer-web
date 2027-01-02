@@ -146,7 +146,7 @@ interface GameCalendarData {
   /** 첫 경기 달부터 마지막 경기 달까지 빠짐없이(경기 없는 달도 넣는다) */
   months: CalendarMonth[];
   days: Map<string, CalendarDay>;
-  /** 처음 펼칠 달: 마지막 경기가 있는 달 */
+  /** 처음 펼칠 달: 마지막으로 타석에 선(투수는 던진) 달. 그런 경기가 없으면 마지막 경기가 있는 달 */
   defaultMonth: string | null;
 }
 
@@ -328,7 +328,15 @@ export function buildGameCalendar(games: GameLine[], minorGames: MinorGameLine[]
       year += 1;
     }
   }
-  return { months, days, defaultMonth: last.slice(0, 7) };
+  // 포스트시즌 명단에만 들어 결장만 이어진 달이 먼저 열려 볼 것이 없었다(김혜성 2026년 10월, 사용자 2027-01-03)
+  const lastActive = keys.findLast((k) => days.get(k)!.entries.some((e) => tookPart(lineOf(e), role)));
+  return { months, days, defaultMonth: (lastActive ?? last).slice(0, 7) };
+}
+
+/** 타석에 섰나(투수는 던졌나). 대주자·대수비로만 나온 경기는 아니다. 뛰었는데 기록을 못 받은 경기는 선 것으로 본다 */
+function tookPart(line: GameLine, role: Role): boolean {
+  if (!line.played) return false;
+  return role === "PITCHER" || !line.batting || line.batting.plateAppearances > 0;
 }
 
 /** 그달 달력 칸: 일요일부터 한 주 7칸. 앞뒤 빈칸은 null */
