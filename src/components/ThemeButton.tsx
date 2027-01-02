@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from "react";
 import { appHas, postToApp, useAppFeature } from "@/lib/app";
-import { applySavedTheme, THEME_KEY, toggleTheme } from "@/lib/theme";
+import { applySavedTheme, fadeTheme, THEME_KEY, toggleTheme, waitForAppTheme } from "@/lib/theme";
 
 /**
  * 머리글의 밝은·어두운 화면 바꾸기(이슈 #682). 누르면 바뀔 쪽 그림을 보인다: 밝을 때 달, 어두울 때 해.
@@ -26,7 +26,7 @@ export default function ThemeButton() {
   return (
     <button
       type="button"
-      onClick={() => (appHas("theme") ? postToApp({ type: "toggle-theme" }) : toggleTheme())}
+      onClick={() => fadeTheme(appHas("theme") ? () => waitForAppTheme(() => postToApp({ type: "toggle-theme" })) : toggleTheme)}
       // 누르는 자리 44px, 그림 20px. 옆 사람 원처럼 px로 둬서 큰 글씨에도 머리글 자리를 더 먹지 않는다
       className={`press grid size-[44px] shrink-0 place-items-center rounded-full text-muted hover:text-foreground ${appTheme ? "" : "in-app:hidden"}`}
     >

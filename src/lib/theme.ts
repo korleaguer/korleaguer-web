@@ -42,3 +42,29 @@ export function toggleTheme(): void {
     // 기기 저장소를 막은 브라우저면 이 화면에서만 바뀐다
   }
 }
+
+/** 앱이 창의 밝기를 바꾸기를 기다리는 가장 긴 시간. 앱이 기기 설정을 확인하느라 0.3초 늦을 수 있다(korleaguer-app themeChoice.ts) */
+const APP_WAIT_MS = 700;
+
+/** 앱에 바꿔 달라고 한 뒤(ask) 웹뷰의 밝기가 실제로 바뀔 때까지 기다린다. 늦으면 그만 기다린다 */
+export async function waitForAppTheme(ask: () => void): Promise<void> {
+  const before = systemTheme();
+  const deadline = performance.now() + APP_WAIT_MS;
+  ask();
+  // 겹쳐 넘기는 동안은 화면 그리기가 멈춰 matchMedia의 change 이벤트가 오지 않는다. 그래서 값을 직접 다시 읽는다
+  while (systemTheme() === before && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 16));
+}
+
+/**
+ * 바꾸기 전 화면과 바꾼 화면을 겹쳐 부드럽게 넘긴다(길이·곡선은 globals.css의 ::view-transition). 색 하나하나에 transition을 걸면
+ * 요소마다 따로 물들고 모든 화면의 그리기가 무거워져서, 브라우저가 화면 두 장을 겹치는 View Transitions를 쓴다.
+ * 지원하지 않는 브라우저와 '동작 줄이기'에서는 바로 바꾼다
+ */
+export function fadeTheme(change: () => void | Promise<void>): void {
+  if (!("startViewTransition" in document) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    void change();
+    return;
+  }
+  // 넘기는 중에 또 누르면 앞 효과는 건너뛴다(ready가 거절된다). 색은 그대로 바뀐다
+  document.startViewTransition(change).ready.catch(() => {});
+}

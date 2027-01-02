@@ -29,6 +29,27 @@ for (const system of ["light", "dark"] as const) {
   });
 }
 
+test("바꿀 때 화면을 겹쳐 넘기고, 동작 줄이기면 바로 바꾼다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document);
+    Object.assign(window, { fades: 0 });
+    document.startViewTransition = (callback) => {
+      (window as unknown as { fades: number }).fades += 1;
+      return start(callback);
+    };
+  });
+  const fades = () => page.evaluate(() => (window as unknown as { fades: number }).fades);
+  await page.goto("/");
+  await toDark(page).click();
+  await expect.poll(() => background(page)).toBe(DARK);
+  expect(await fades()).toBe(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toLight(page).click();
+  await expect.poll(() => background(page)).toBe(LIGHT);
+  expect(await fades()).toBe(1);
+});
+
 /** 앱이 문서를 그리기 전에 넣는 값(korleaguer-app src/lib/site.ts appBootScript). 앱으로 보낸 메시지는 window.sent에 모은다 */
 const openInApp = async (page: Page, features: string[]) => {
   await page.addInitScript((list) => {
