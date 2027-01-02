@@ -125,6 +125,7 @@ export default function AtBatReplay({
   const [stage, setStage] = useState<StageState>(INITIAL_STAGE);
   const zoneRef = useRef<HTMLCanvasElement>(null);
   const fieldRef = useRef<HTMLCanvasElement>(null);
+  const parkRef = useRef<HTMLCanvasElement>(null);
   const fieldLayerRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const replayRef = useRef<HTMLButtonElement>(null);
@@ -142,11 +143,12 @@ export default function AtBatReplay({
 
   useEffect(() => {
     const zone = zoneRef.current;
-    const field = fieldRef.current;
+    const fieldCanvas = fieldRef.current;
+    const park = parkRef.current;
     const fieldLayer = fieldLayerRef.current;
-    if (!zone || !field || !fieldLayer) return;
+    if (!zone || !fieldCanvas || !park || !fieldLayer) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const made = createStage({ zone, field, fieldLayer, atBat, bats, uniform, light, celebrate: !pitcher && atBat.homeRun, calm, onChange: setStage });
+    const made = createStage({ zone, field: fieldCanvas, park, fieldLayer, atBat, bats, uniform, light, celebrate: !pitcher && atBat.homeRun, calm, onChange: setStage });
     let started = false;
     const start = () => {
       if (started) return;
@@ -169,7 +171,10 @@ export default function AtBatReplay({
     };
     const timer = window.setTimeout(start, PRELOAD_WAIT_MS);
     const [first, ...rest] = batterUrls(uniform, light, atBat.pitches, bats);
-    void preload([[parkUrl("zone", light), parkUrl("field", light), ...first], ...rest], made.redraw, (received) => {
+    // 타구 화면 그림은 친 공이 있는 타석만 받는다. 촘촘한 외야 그림은 공이 떨어질 때쯤에야 쓰여서 뒤 묶음에 둔다
+    const [second, ...last] = rest;
+    const field = (view: "wide" | "far") => (atBat.hasHitPath ? [parkUrl(view, light)] : []);
+    void preload([[parkUrl("zone", light), ...field("wide"), ...first], [...second, ...field("far")], ...last], made.redraw, (received) => {
       if (received >= PLAY_AFTER_GROUPS) start();
     });
     const observer = new ResizeObserver(made.resize);
@@ -283,7 +288,8 @@ export default function AtBatReplay({
       <div className="relative overflow-hidden bg-[#0b0f17] select-none" style={{ height: STAGE_HEIGHT }}>
         <canvas ref={zoneRef} role="img" aria-label={`${title} 투구 그림`} className="block h-full w-full" />
         <div ref={fieldLayerRef} className="pointer-events-none absolute inset-0 opacity-0">
-          <canvas ref={fieldRef} aria-hidden className="block h-full w-full" />
+          <canvas ref={parkRef} aria-hidden className="absolute inset-0 h-full w-full" />
+          <canvas ref={fieldRef} aria-hidden className="absolute inset-0 h-full w-full" />
         </div>
         {!showingVideo && (
           <button
@@ -354,7 +360,7 @@ export default function AtBatReplay({
           </div>
         )}
 
-        {/* 타석 결과: 마지막 공이 닿으면 잠깐 크게(홈런은 타구가 담장을 넘을 때) */}
+        {/* 타석 결과: 마지막 공이 닿으면 잠깐 크게(친 공은 떨어질 때) */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-x-0 text-center text-white transition-[opacity,translate] duration-300 ease-out-expo motion-reduce:transition-none ${bigCall ? "top-[60px]" : "top-[54px]"} ${stage.call ? "opacity-100" : "translate-y-1.5 opacity-0"}`}
