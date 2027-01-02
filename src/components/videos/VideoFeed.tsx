@@ -286,7 +286,7 @@ function Feed({
           </p>
         )}
       </div>
-      <nav aria-label="영상 목록" className="hidden w-80 shrink-0 overflow-y-auto border-l border-white/10 py-3 lg:block">
+      <nav aria-label="영상 목록" className="dark-scrollbar hidden w-80 shrink-0 overflow-y-auto border-l border-white/10 py-3 lg:block">
         {wide && (
           <ol className="space-y-1 px-3">
             {shown.map((v, i) => (
