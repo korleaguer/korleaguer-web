@@ -42,7 +42,7 @@ export default function PlayerVideos({
           href={`/videos?player=${playerId}`}
           className="press tap-target inline-flex items-center gap-0.5 whitespace-nowrap text-label text-accent-ink hover:underline"
         >
-          영상 모두
+          전체 보기
           <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <path d="m6 3 5 5-5 5" />
           </svg>

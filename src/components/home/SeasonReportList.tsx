@@ -77,7 +77,7 @@ function statNode(s: Stat | undefined): ReactNode {
  * 홈 '2026 시즌 성적표'(사용자 11-17 '목록 + 누르면 펼치기', 이슈 #276). 카드 6장(휴대폰 3,705px)을 흰 카드 한 장 안 한 줄 목록으로
  * 바꾸고, 줄을 누르면 자세히를 아래 창(PC는 오른쪽 칸)으로 보인다(이슈 #325).
  * 줄은 누구인지·판정 한 줄·작은 달별 꺾은선과 그 아래 '새 기사 n건'만 둔다(사용자 12-13 B안 '줄이기', 이슈 #566). 시즌 숫자는 비시즌 내내
- * 같아서 창 머리(panelHead)로 옮겼고, 꺾은선은 한눈에 폼을 견주는 장치라 줄에 남긴다(이슈 #577). 큰 꺾은선·MLB 안 위치·거론 구단·별·기사 모두 보기·
+ * 같아서 창 머리(panelHead)로 옮겼고, 꺾은선은 한눈에 폼을 견주는 장치라 줄에 남긴다(이슈 #577). 큰 꺾은선·MLB 안 위치·거론 구단·별·기사 전체 보기·
  * 선수 페이지는 창 몸에 그대로 있다. entries는 보일 순서(내 선수 먼저 → 시즌 판정 순)이고, 성적표가 없는 선수도 이름·상태로 한 줄을 둔다.
  */
 export default function SeasonReportList({
@@ -228,11 +228,11 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
         <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           {((report?.news?.length ?? 0) > 0 || newCount > 0) && (
-            // 이름은 창 머리가 이미 말해서 화면에는 '기사 모두 보기'만 쓰고 낭독기에만 붙인다('선수 페이지'와 같다). 이름까지 보이면
+            // 이름은 창 머리가 이미 말해서 화면에는 '기사 전체 보기'만 쓰고 낭독기에만 붙인다('선수 페이지'와 같다). 이름까지 보이면
             // 375px에서 '내 선수에 넣기' 알약과 한 줄에 들어가지 않아 넣고 뺄 때마다 줄이 둘로 갈렸다 접혔다 했다(이슈 #591)
             <TextLink href={newsHref(player.nameKo)}>
               <span className="sr-only">{`${player.nameKo} `}</span>
-              기사 모두 보기
+              기사 전체 보기
             </TextLink>
           )}
           <TextLink href={`/players/${player.id}`}>
@@ -251,7 +251,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
     panelHead,
     // 줄 오른쪽 작은 달별 꺾은선(11-16 '선수를 종목처럼'): 선수마다 한 해 폼 모양을 나란히 견준다(이슈 #577)
     // 그 아래 '새 기사 n건'(파란 글자, 0건이면 없음): 주식 앱의 '그래프 + 오늘 바뀐 것' 꼴이다. 줄 버튼 안이라 따로 누르는 링크가 아니고,
-    // 창 맨 아래 '기사 모두 보기'로 간다
+    // 창 맨 아래 '기사 전체 보기'로 간다
     // 칸 높이(3rem)는 '새 기사'가 없는 줄도 같게 둔다: 같은 목록의 줄 높이를 맞춘다(카드 통일). 글자 아래로 내려간 큰 글씨 모양에서는 비운다
     spark: (
       <span className="flex min-h-12 flex-col items-end justify-center gap-0.5 @max-[19.5rem]:min-h-0 @max-[19.5rem]:items-start">
