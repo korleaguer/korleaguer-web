@@ -1,7 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 
 // PC 영상 메뉴 오른쪽 목록의 스크롤 막대. 화면 없는 브라우저는 막대를 숨기므로 이 파일만 보이게 켜고, 휴대폰이 아닌 PC로 연다
 test.use({
+  userAgent: devices["Desktop Chrome"].userAgent,
+  deviceScaleFactor: 1,
   isMobile: false,
   hasTouch: false,
   viewport: { width: 1280, height: 800 },
@@ -24,5 +26,5 @@ test("PC 영상 목록은 브라우저 기본 막대 대신 우리 막대로 스
   await page.mouse.down();
   await page.mouse.move(x, box.y + 220, { steps: 5 });
   await page.mouse.up();
-  expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
 });
