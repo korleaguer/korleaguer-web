@@ -40,7 +40,7 @@ async function HomeContent() {
   // 데이터 기준 시각은 화면 맨 위 묶음 제목 옆에 한 번만 둔다(시즌 중 층, 비시즌 MLB 도전 카드, 이슈 #277).
   // 포스팅 선수가 없으면 MLB 도전 카드가 그려지지 않아(포스팅 없음·0명) 성적표가 맨 위다
   const asOf = formatAsOf(home.generatedAt);
-  // 이번 겨울 이적 소식(사용자 12-06 시안 R1)은 포스팅 카드 자리에 둔다. 협상 중·시작 전인 포스팅 선수가 있으면 포스팅 카드가
+  // 이번 겨울 이적 소식은 포스팅 카드 자리에 둔다. 협상 중·시작 전인 포스팅 선수가 있으면 포스팅 카드가
   // 맨 위이고 이적 소식은 그 아래, 포스팅이 끝났으면(결렬·계약 결과만 남음) 이적 소식이 그 자리를 대신한다
   const moves = home.moves?.players.length ? home.moves : null;
   const postingOpen = home.posting?.players.some(isOpen) ?? false;

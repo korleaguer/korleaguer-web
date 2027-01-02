@@ -36,9 +36,10 @@ export default function WinterMovesCard({ moves }: { moves: WinterMoves }) {
         </Link>
       }
     >
-      <ul className="card divide-y divide-line px-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:divide-y-0 lg:px-5">
+      {/* PC 칸 사이 선은 칸 안이 아니라 간격 가운데에 그린다. 칸 안에 두면 첫 칸만 25px 넓어 로고 수가 칸마다 달라진다 */}
+      <ul className="card divide-y divide-line px-4 lg:grid lg:grid-cols-3 lg:gap-x-12 lg:divide-y-0 lg:px-5">
         {moves.players.slice(0, SHOWN).map((p, i) => (
-          <li key={p.playerId} className={i > 0 ? "lg:border-l lg:border-line lg:pl-6" : undefined}>
+          <li key={p.playerId} className={i > 0 ? "lg:relative lg:before:absolute lg:before:inset-y-0 lg:before:-left-6 lg:before:border-l lg:before:border-line" : undefined}>
             <MoveLine player={p} first={i === 0} />
           </li>
         ))}
@@ -83,8 +84,9 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
               </span>
               <span aria-hidden className="ml-auto inline-flex shrink-0 items-center gap-0.5 self-center">
                 {p.team && (
-                  // 줄이 19rem보다 좁으면(PC 1024px 세 칸, 큰 글씨) 거론 팀 로고만 둬서 로고가 혼자 다음 줄로 내려가지 않게 한다
-                  <span className="inline-flex items-center gap-0.5 @max-[19rem]:hidden">
+                  // 가장 긴 이름 줄('● 트레이드설 · 12월 27일' + 로고 둘)이 들어가는 폭이 18.5rem이다. 더 좁으면(320px 휴대폰, PC 1024px 세 칸,
+                  // 큰 글씨) 거론 팀 로고만 둔다
+                  <span className="inline-flex items-center gap-0.5 @max-[18.5rem]:hidden">
                     <TeamDisc team={p.team} faded small />
                     <Chevron small />
                   </span>
