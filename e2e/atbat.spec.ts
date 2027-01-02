@@ -124,15 +124,32 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
       await expect(layer).toHaveCSS("opacity", "1");
       await expect.poll(() => grassShown(page)).toBe(true);
       if (webgl !== "보는 중에 잃음") return;
-      const lost = await layer.locator("canvas").first().evaluate(async (canvas: HTMLCanvasElement) => {
-        // 그리기가 멈춘 뒤에 잃어야 다시 그리는지 볼 수 있다
-        await new Promise((done) => setTimeout(done, 300));
-        const gone = new Promise((done) => canvas.addEventListener("webglcontextlost", () => done(true), { once: true }));
-        canvas.getContext("webgl")!.getExtension("WEBGL_lose_context")!.loseContext();
-        return gone;
-      });
-      expect(lost).toBe(true);
-      await page.waitForTimeout(200);
+      const park = layer.locator("canvas").first();
+      /** WebGL을 잃게 하거나 되살리고, 그 알림이 온 뒤 구장이 무엇으로 그려지는지(WebGL 캔버스에 그림이 올라가 있는지) */
+      const change = (to: "lost" | "restored") =>
+        park.evaluate(async (canvas: HTMLCanvasElement, to) => {
+          const gl = canvas.getContext("webgl")!;
+          const keep = window as unknown as { loser?: WEBGL_lose_context };
+          keep.loser ??= gl.getExtension("WEBGL_lose_context")!;
+          // 그리기가 멈춘 뒤에 바꿔야 멈춘 화면을 다시 그리는지 볼 수 있다
+          await new Promise((done) => setTimeout(done, 300));
+          let draws = 0;
+          const draw = gl.drawArrays.bind(gl);
+          gl.drawArrays = (...args) => {
+            draws++;
+            draw(...args);
+          };
+          const told = new Promise((done) => canvas.addEventListener(`webglcontext${to}`, done, { once: true }));
+          if (to === "lost") keep.loser.loseContext();
+          else keep.loser.restoreContext();
+          await told;
+          await new Promise((done) => setTimeout(done, 100));
+          return draws;
+        }, to);
+      expect(await change("lost")).toBe(0);
+      expect(await grassShown(page)).toBe(true);
+      // 되살아나면 느린 세로 띠에서 WebGL로 돌아간다
+      expect(await change("restored")).toBeGreaterThan(0);
       expect(await grassShown(page)).toBe(true);
     });
   }
@@ -268,7 +285,7 @@ test("공이 차례로 들어오고, 아직 안 던진 공은 가려 둔다", as
   await open(page);
   // 첫 공이 닿기 전: 목록은 번호만 보인다
   await expect(pitches(page).nth(3)).toHaveAccessibleName("4구");
-  // 친 공의 결과 글자는 맞는 순간이 아니라 공이 떨어질 때 뜬다
+  // 친 공의 결과 글자는 맞는 순간이 아니라 타구가 끝까지 갔을 때 뜬다
   const call = page.locator("div[aria-hidden]").filter({ has: page.locator(".atbat-call") });
   await expect(pitches(page).nth(3)).not.toHaveAccessibleName("4구", { timeout: 30_000 });
   await expect(call).toHaveCSS("opacity", "0");

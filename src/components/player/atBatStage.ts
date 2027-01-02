@@ -22,7 +22,7 @@ import {
   type Vec3,
 } from "@/lib/atbat";
 import { LIVE_LIFT, drawnAt, liveProject, liveTrack, type LiveCamera } from "@/lib/atbatCamera";
-import { createPark, drawStrips, type PanoramaView } from "./atBatPark";
+import { createPark, drawStrips, watchPark, type PanoramaView } from "./atBatPark";
 
 /** 무대 높이(px). 그림 크기에 맞춘 값이라 글자 크기 설정을 따라 커지지 않는다 */
 export const STAGE_HEIGHT = 340;
@@ -348,11 +348,7 @@ export function createStage(o: Options): Stage {
   const hitColor = o.celebrate ? "#ffd23f" : lastKind === "reach" ? "#6db3ff" : "#ff8377";
   const distance = hit ? carryOf(atBat.play) : null;
   const runners = atBat.track ? [atBat.track.onFirst, atBat.track.onSecond, atBat.track.onThird] : [false, false, false];
-  const park =
-    hit &&
-    createPark(o.park, () => {
-      if (!dead && !raf) paint(lastScene, lastFieldOpacity);
-    });
+  let park = hit && createPark(o.park);
   const clock = () => performance.now() / 1000;
 
   let ratio = 1;
@@ -805,7 +801,7 @@ export function createStage(o: Options): Stage {
     paint(scene, fieldOpacity);
 
     if (said === i && last) {
-      // 타석 결과 글자: 닿자마자 잠깐. 친 공은 떨어질 때(먼저 뜨면 공을 끝까지 볼 까닭이 없다)
+      // 타석 결과 글자: 닿자마자 잠깐. 친 공은 타구가 끝까지 갔을 때(잡히거나 담장을 넘을 때. 먼저 뜨면 공을 끝까지 볼 까닭이 없다)
       const show = batted ? after > land - 0.15 && after < finish : after > 0.05 && after < 1.7;
       emit({ call: show || (!chain && after < 1.7) });
     }
@@ -830,6 +826,16 @@ export function createStage(o: Options): Stage {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
   };
+
+  /** 멈춘 화면은 다시 그릴 계기가 없어서 직접 한 번 그린다(움직이는 중이면 다음 장면이 그린다) */
+  const repaint = () => {
+    if (!raf) paint(lastScene, lastFieldOpacity);
+  };
+  const unwatchPark = watchPark(o.park, repaint, () => {
+    park = hit && createPark(o.park);
+    loadPark();
+    repaint();
+  });
 
   layout();
   paint(lastScene, 0);
@@ -878,12 +884,12 @@ export function createStage(o: Options): Stage {
     resize() {
       if (dead || o.zone.clientWidth === zone.width) return;
       layout();
-      if (!raf) paint(lastScene, lastFieldOpacity);
+      repaint();
     },
     redraw() {
       if (dead) return;
       loadPark();
-      if (!raf) paint(lastScene, lastFieldOpacity);
+      repaint();
     },
     pause() {
       if (pausedAt !== null) return;
@@ -899,6 +905,7 @@ export function createStage(o: Options): Stage {
     destroy() {
       dead = true;
       halt();
+      unwatchPark();
       park?.destroy();
       pausedAt = clock();
     },
