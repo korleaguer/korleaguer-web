@@ -243,7 +243,7 @@ export function PlayerSkeleton() {
           <Bone className="mt-4 h-3.5 w-36" />
         </div>
       </div>
-      {/* 바로 가기 탭(PC에는 없다): 폼·기사·영상·성적·경기·이동 */}
+      {/* 바로 가기 탭(PC에는 없다): 폼·기사·영상·성적·경기·팀·이동 */}
       <div className="flex gap-1.5 py-2 lg:hidden">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <Bone key={i} onPage className="h-8 w-[3.125rem]" />
