@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { playersSeenIn, renewDays } from "../src/lib/newsTopics";
+import { playersSeenIn, renewList } from "../src/lib/newsTopics";
 
 // 뉴스 목록에서 같은 이야기 기사를 하루 안에서 카드 하나로 묶기(이슈 #698). 기사와 이야기 이름은 e2e/api-recording.json에 있다
 
@@ -34,7 +34,10 @@ test("자정 직후에 나온 대표 기사도 서버가 준 날짜에 놓는다
   await load(page, "/news");
 
   // 1088번은 13일 0시 10분 기사지만, 같은 글을 먼저 낸 언론사가 있어 서버가 12일에 놓았다
-  await expect(day(page, "12월 12일(토)").locator("a[href='/news/1088']")).toBeVisible();
+  const row = day(page, "12월 12일(토)").locator("a[href='/news/1088']");
+  await expect(row).toBeVisible();
+  // 머리줄과 날짜가 다르므로 시각에 날짜를 붙인다
+  await expect(row).toContainText("13일 00:10");
   await expect(day(page, "12월 13일(일)").locator("a[href='/news/1088']")).toHaveCount(0);
 });
 
@@ -153,13 +156,21 @@ test("더 보기로 받은 날짜의 주제 카드를 눌렀다가 뒤로 가면
 
 test("새로 받은 첫 쪽이 덮는 날짜는 새 것만 쓰고, 앞 날짜는 받아 둔 것을 잇는다", () => {
   const row = (id: number, date: string) => ({ id, url: `https://example.com/${id}`, day: date });
+  const ids = (list: { rows: { id: number }[] }) => list.rows.map((n) => n.id);
   // 같은 기사 묶음의 대표가 1번에서 2번으로 바뀌었다
-  const shown = [row(1, "2026-12-13"), row(3, "2026-12-12"), row(4, "2026-12-11")];
-  expect(renewDays([row(2, "2026-12-13"), row(3, "2026-12-12")], shown).map((n) => n.id)).toEqual([2, 3, 4]);
+  const shown = { rows: [row(1, "2026-12-13"), row(3, "2026-12-12"), row(4, "2026-12-11")], next: "뒤" };
+  const renewed = renewList({ rows: [row(2, "2026-12-13"), row(3, "2026-12-12")], next: "앞" }, shown, true);
+  expect(ids(renewed)).toEqual([2, 3, 4]);
+  expect(renewed.next).toBe("뒤");
 
   // 첫 쪽이 꽉 차 마지막 날이 잘렸으면 그날 받아 둔 줄을 버리지 않는다
   const full = Array.from({ length: 100 }, (_, i) => row(1000 + i, "2026-12-13"));
-  expect(renewDays(full, [...full, row(1, "2026-12-13")])).toHaveLength(101);
+  expect(renewList({ rows: full, next: "앞" }, { rows: [...full, row(1, "2026-12-13")], next: null }, true).rows).toHaveLength(101);
+
+  // 겹치는 기사가 없으면 사이 날짜가 비므로 첫 쪽부터 다시 보인다
+  const later = { rows: [row(9, "2026-12-16")], next: "앞" };
+  expect(renewList(later, shown, true)).toEqual(later);
+  expect(renewList(later, shown, false)).toEqual(later);
 });
 
 test("가장 최근 기사가 주제 카드에 가려진 선수는 본 것으로 세지 않는다", () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatTime } from "@/lib/format";
+import { formatTimeOn } from "@/lib/format";
 import { newsHref, titleLang } from "@/lib/news";
 import { groupByStory, type NewsTopic } from "@/lib/newsTopics";
 import LinkArrow from "@/components/LinkArrow";
@@ -99,7 +99,7 @@ function TopicCard({
                   <span lang={titleLang(n.titleKo ?? n.title)} className="block truncate text-meta group-hover:underline">
                     {n.titleKo ?? n.title}
                   </span>
-                  <span className="block truncate text-caption text-muted tabular-nums">{`${n.publisher} · ${formatTime(n.publishedAt)}`}</span>
+                  <span className="block truncate text-caption text-muted tabular-nums">{`${n.publisher} · ${formatTimeOn(n.publishedAt, n.day)}`}</span>
                 </Link>
               </li>
             ))}

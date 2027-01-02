@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { NewsHeadline } from "@/lib/api";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatTimeOn } from "@/lib/format";
 import { titleLang } from "@/lib/news";
 import { isKnownMoveKind, MOVE_DOT, MOVE_LABEL } from "@/lib/winterMoves";
 import ExternalLinkIcon from "@/components/ExternalLinkIcon";
@@ -20,6 +20,8 @@ export interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
    * 여기로 온다. 없거나(옛 api, 이적 소식이 아닌 기사) 웹이 모르는 종류면 아무것도 보이지 않는다
    */
   moveKind?: string | null;
+  /** 날짜별 머리줄 아래 놓일 때 그 날짜 "2026-12-12"(timeOnly) */
+  day?: string;
 }
 
 /**
@@ -167,7 +169,7 @@ function NewsTitleRow({
         )}{" "}
         <span className="shrink-0 pl-[0.25em] @max-[11rem]:pl-0">
           {/* '·'와 첫 낱말은 한 덩어리로(아이폰은 줄바꿈 없는 공백에서도 줄을 바꿔 '·'만 윗줄에 남았다) */}
-          <Words text={`·\u00a0${timeOnly ? formatTime(n.publishedAt) : formatDate(n.publishedAt)}`} />
+          <Words text={`·\u00a0${timeOnly ? formatTimeOn(n.publishedAt, n.day) : formatDate(n.publishedAt)}`} />
         </span>
       </span>
     </span>

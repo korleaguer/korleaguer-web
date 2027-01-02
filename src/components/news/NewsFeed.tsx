@@ -6,7 +6,7 @@ import { loadMoreNews } from "@/lib/actions/news";
 import { callAction, type ActionFailure } from "@/lib/callAction";
 import { formatDate, kstDayKey, kstPrevDayKey } from "@/lib/format";
 import { newsHref } from "@/lib/news";
-import { renewDays } from "@/lib/newsTopics";
+import { mergeNews, newsKey, renewList } from "@/lib/newsTopics";
 import { isNewArticle, type SeenMap } from "@/lib/newsSeen";
 import LoadingDots from "@/components/LoadingDots";
 import { useReload } from "@/components/ReloadButton";
@@ -43,23 +43,25 @@ export default function NewsFeed({
   story?: string | null;
   seen?: SeenMap | null;
 }) {
-  // 보이는 줄 전부(첫 쪽 + 이어 받은 쪽). 앱에 돌아와 화면을 다시 받으면(router.refresh) 첫 쪽이 새로 오는데,
-  // 새 기사가 맨 위에 붙어도 받아 둔 쪽을 버리지 않고 합친다(키를 바꿔 처음부터 그리면 읽던 아래 목록이 사라진다)
   // 검색어나 이야기로 거른 목록은 묶지 않고, 쪽이 하루 가운데서 끝날 수 있다
   const grouped = query === null && story === null;
-  const renew = grouped ? renewDays : merge;
+  // 보이는 줄 전부(첫 쪽 + 이어 받은 쪽). 앱에 돌아와 화면을 다시 받으면(router.refresh) 첫 쪽이 새로 오는데,
+  // 새 기사가 맨 위에 붙어도 받아 둔 쪽을 버리지 않고 합친다(키를 바꿔 처음부터 그리면 읽던 아래 목록이 사라진다)
   const listKey = newsHref(player, query, story);
-  const [kept] = useState(() => keptFor(listKey, first));
-  const [rows, setRows] = useState(() => (kept ? renew(first, kept.rows) : first));
+  const firstPage = { rows: first, next: firstNext };
+  const [opened] = useState(() => (keptList?.key === listKey ? renewList(firstPage, keptList, grouped) : firstPage));
+  const [rows, setRows] = useState(opened.rows);
+  const [next, setNext] = useState(opened.next);
   const [firstSeen, setFirstSeen] = useState(first);
   if (first !== firstSeen) {
     setFirstSeen(first);
-    setRows((shown) => renew(first, shown));
+    const renewed = renewList(firstPage, { rows, next }, grouped);
+    setRows(renewed.rows);
+    setNext(renewed.next);
   }
   // 본 때는 이 목록을 처음 그릴 때 값으로 고정한다. 보고 있는 동안 NewsSeenMarker가 쿠키를 바꾸고, 앱에 돌아와 화면을
   // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 새 기사 점이 한꺼번에 꺼진다
   const [seenAtOpen] = useState(seen);
-  const [next, setNext] = useState(kept ? kept.next : firstNext);
   // 마지막으로 받지 못한 까닭. stale(이 화면이 옛 배포)이면 다시 해도 같아서 같은 버튼이 '다시 불러오기'(페이지를 새로 받기)가 된다
   const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [reloading, reload] = useReload();
@@ -113,7 +115,7 @@ export default function NewsFeed({
       const focusNew = document.activeElement === moreRef.current;
       setRows((shown) => {
         // 새로 붙는 첫 기사는 받은 쪽을 붙일 때 정한다. 받는 사이 앱 복귀 새로 고침이 목록을 바꿨을 수 있다(리뷰 지적)
-        const all = merge(shown, result.items);
+        const all = mergeNews(shown, result.items);
         if (focusNew) focusAfterLoad.current = all.length > shown.length ? newsKey(all[shown.length]) : null;
         return all;
       });
@@ -182,13 +184,6 @@ export default function NewsFeed({
  */
 let keptList: { key: string; rows: NewsListItem[]; next: string | null } | null = null;
 
-/** 적어 둔 것이 이 목록이고 새로 받은 첫 쪽과 이어지면 그것. 그 사이 기사가 많이 나와 겹치는 줄이 없으면 가운데가 비므로 쓰지 않는다 */
-function keptFor(key: string, first: NewsListItem[]) {
-  if (keptList?.key !== key) return null;
-  const shown = new Set(keptList.rows.map(newsKey));
-  return first.some((n) => shown.has(newsKey(n))) ? keptList : null;
-}
-
 /** 하루치 기사 묶음 */
 interface Day<T> {
   /** 한국 날짜 "2026-11-15" */
@@ -217,18 +212,4 @@ function byDay<T extends { day: string }>(items: T[]): Day<T>[] {
     days.set(date, { date, label, items: [item] });
   }
   return [...days.values()];
-}
-
-/** 기사 한 건을 가리키는 값(기사 번호, 없으면 주소) */
-function newsKey(n: { id: number | null; url: string }): string {
-  return String(n.id ?? n.url);
-}
-
-/**
- * a 다음에 a에 없는 b의 줄을 잇는다(순서는 서버가 준 그대로, 같은 기사는 a 쪽 값). 이어 받은 쪽은 커서가 있어 겹치지 않고,
- * 새로 받은 첫 쪽(a)은 받아 둔 목록(b)보다 늦은 기사만 새로 더한다
- */
-function merge(a: NewsListItem[], b: NewsListItem[]): NewsListItem[] {
-  const seen = new Set(a.map((n) => n.id ?? n.url));
-  return [...a, ...b.filter((n) => !seen.has(n.id ?? n.url))];
 }
