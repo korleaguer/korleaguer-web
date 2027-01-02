@@ -780,7 +780,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED" | "STANDINGS" | "TEAM_HITTERS" | "OPENING_GAMES" | "PAST_SEASON_FAILED" | "PAST_POSTSEASON_RETRY" | "GAME_TRACK_FAILED";
+            subject: "SEASON_DATES" | "LOOK_AHEAD" | "KOREAN_RECORDS" | "KOREAN_RECORDS_FAILED" | "LEAGUE_AVERAGE_EMPTY" | "LEAGUE_AVERAGE_FAILED" | "STANDINGS" | "TEAM_HITTERS" | "OPENING_GAMES" | "PAST_SEASON_FAILED" | "PAST_POSTSEASON_RETRY" | "GAME_TRACK_FAILED" | "GAME_RECAP_FAILED";
             askKey: string | null;
             /** Format: date-time */
             askedAt: string | null;
@@ -2013,6 +2013,12 @@ export interface components {
             /** Format: int32 */
             season: number;
             videos: components["schemas"]["VideosResponseVideo"][];
+            recaps: components["schemas"]["VideosResponseRecap"][];
+        };
+        VideosResponseRecap: {
+            /** Format: int64 */
+            gameId: number;
+            highlight: components["schemas"]["GameDetailGameHighlight"];
         };
         VideosResponseVideo: {
             game: components["schemas"]["GameLine"];
