@@ -126,6 +126,7 @@ src/
     ├── format.ts             숫자·날짜 표시(.276, 4.76, 9월 27일(일) 05:05). 값이 없거나 이상하면 "-"
     ├── stats.ts              순위·1위 계산
     ├── atbat.ts              타석 다시 보기 계산(공 궤적·타구 길, 어느 타자 그림을 쓸지)
+    ├── atbatCamera.ts        타석 다시 보기의 타구 화면 카메라(공을 따라가는 고개와 줌)
     ├── teams.ts              팀 색·팀 로고 주소(팀 약어 teamAbbr 기준)
     └── useImageFailed.ts     사진·로고가 안 뜬 것을 알아내는 훅 (client 컴포넌트 전용)
 ```
@@ -133,7 +134,8 @@ src/
 `public/atbat/v3/`는 타석 다시 보기가 쓰는 그림이다(구장 배경과 타자 스윙 장면, 약 31MB). 사진이 아니라 `scripts/atbat/render.mjs`가 셰이더로 그린 것이고, CI에서는 만들지 않아 저장소에 둔다.
 
 - 다시 만들기: `node scripts/atbat/render.mjs`(전부, 약 20분. 유니폼 한 벌에 약 4분) · `node scripts/atbat/render.mjs bg`(배경만) · `node scripts/atbat/render.mjs sf51 plain`(그 유니폼만). GPU가 있는 맥의 Chrome이 필요하다.
-- 그림이 바뀌면 폴더 이름(`v3`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다.
+- 그림이 바뀌면 폴더 이름(`v3`)을 올린다. 브라우저가 이 주소를 1년 동안 다시 묻지 않게 해 두었다(`next.config.ts`). 스크립트의 `OUT`과 `src/lib/atbat.ts`의 `ASSETS`를 함께 고친다. 새 이름의 그림을 더하기만 할 때는 올리지 않아도 된다.
+- 타구 화면의 구장(`wide-*.webp` · `far-*.webp`)은 카메라 자리 하나에서 둘러본 파노라마다. 카메라 자리나 그림이 덮는 범위를 바꾸면 `render.mjs`와 `src/lib/atbatCamera.ts`에 같은 값을 넣고 배경을 다시 뽑는다.
 - 어느 순간의 장면을 뽑을지(`SWING_TIMES` · `TAKE_STEPS`)는 `node scripts/atbat/times.mjs`가 고른다. 화면에서 이웃한 두 장 사이가 화면 한두 장(1/60초)이 되게 잡는다. 자세나 화면의 빠르기(`atBatStage.ts`의 `SLOW` · `RELEASE`)를 바꾸면 다시 돌려, 나온 값을 `render.mjs`와 `src/lib/atbat.ts`에 똑같이 넣고 유니폼 다섯 벌을 모두 다시 뽑는다.
 - 타자 자세(`scripts/atbat/lib/pose.cjs`)는 [Driveline OpenBiomechanics Project](https://github.com/drivelineresearch/openbiomechanics)의 타격 모션캡처([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))를 고쳐 만든 값이다. 그래서 자세 값과 타자 그림은 비상업 · 출처 표시 · 같은 조건으로 공유를 따르고, 자료 원본은 저장소에 두지 않는다. 프로 스포츠 조직과 금융 분석 회사 관련자는 이 자료를 쓰지 못한다는 조건도 붙어 있다.
 - 선수가 팀을 옮기거나 새 선수가 오면 스크립트의 `UNIFORMS`에 유니폼(색·이름·번호)을 더해 그 벌을 만들고, `src/lib/atbat.ts`의 `UNIFORMS`에 선수 이름과 팀을 적는다. 적지 않은 선수는 이름 없는 회색 유니폼으로 나온다.
