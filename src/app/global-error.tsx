@@ -4,10 +4,14 @@
 // 이 파일이 없으면 Next 기본 영어 화면('This page couldn't load')이 떴다(전수조사). 머리글·바닥글 없이 안내만 둔다.
 // 클라이언트 컴포넌트라 metadata를 쓸 수 없어서 탭 제목은 React <title>로 둔다(head로 옮겨 그려진다).
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import { useLayoutEffect } from "react";
 import ErrorRetryNotice from "@/components/ErrorRetryNotice";
+import { applySavedTheme } from "@/lib/theme";
 import "./globals.css";
 
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+  // 이 화면은 <html>을 새로 그려 고른 밝은·어두운 화면 표시(data-theme)가 지워진다. 다시 붙인다
+  useLayoutEffect(applySavedTheme, []);
   return (
     // suppressHydrationWarning: layout과 같은 이유. 앱(웹뷰)이 React보다 먼저 <html>에 data-app 속성을 붙인다
     <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
