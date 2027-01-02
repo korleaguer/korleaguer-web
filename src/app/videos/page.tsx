@@ -117,7 +117,8 @@ function gameReel(data: VideosResponse, player: number | null, game: number): Sl
   const scenes = reelScenes(data.videos.filter((v) => v.game.playerId === player && v.game.gameId === game));
   const parts = scenes.map((v) => toSlideVideo(v, data.season));
   const recap = recapOf(data.recaps, game);
-  if (recap && parts.length > 0) {
+  // 장면이 모두 빠져 남긴 첫 영상이 그 하이라이트일 수 있다. 같은 영상을 두 번 잇지 않는다
+  if (recap && parts.length > 0 && !parts.some((p) => (p.highlight.hlsUrl ?? p.highlight.mp4Url) === (recap.hlsUrl ?? recap.mp4Url))) {
     parts.push({
       game: parts[0].game,
       highlight: { ...recap, title: "", titleKo: "경기 하이라이트", mp4Url: recap.hlsUrl ? null : recap.mp4Url },

@@ -7,11 +7,18 @@ const SCENE_MAX_SEC = 60;
 /** 같은 장면을 다른 각도·다른 중계로 다시 보여 주거나 숫자만 보여 주는 영상(MLB 영어 제목) */
 const REPEATED = /\bfield view\b|\bkorean (call|broadcast|reel)\b|\bin korean\b|^measuring the stats\b/i;
 
-/** 한 선수 한 경기의 영상 가운데 이어 볼 장면. 받은 순서를 지킨다. 모두 빠지면 첫 영상 하나는 남긴다 */
+/**
+ * 한 선수 한 경기의 영상 가운데 이어 볼 장면. 받은 순서를 지킨다. 모두 빠지면 첫 영상 하나는 남긴다.
+ * 같은 주소가 또 오면 하나만 남긴다. 플레이어는 주소가 바뀔 때 다시 틀어서, 같은 영상이 잇달아 오면 거기서 멈춘다
+ */
 export function reelScenes<T extends Pick<VideoItem, "highlight">>(videos: readonly T[]): T[] {
-  const scenes = videos.filter(
-    ({ highlight: h }) => (h.durationSec ?? 0) <= SCENE_MAX_SEC && !REPEATED.test(h.title ?? ""),
-  );
+  const urls = new Set<string | null>();
+  const scenes = videos.filter(({ highlight: h }) => {
+    const url = h.hlsUrl ?? h.mp4Url;
+    if (urls.has(url) || (h.durationSec ?? 0) > SCENE_MAX_SEC || REPEATED.test(h.title ?? "")) return false;
+    urls.add(url);
+    return true;
+  });
   return scenes.length > 0 ? scenes : videos.slice(0, 1);
 }
 

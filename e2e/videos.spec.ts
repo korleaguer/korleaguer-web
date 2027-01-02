@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reelScenes } from "@/lib/gameReel";
 import { seenCode, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
 import type { VideoItem } from "@/lib/api";
 
@@ -252,6 +253,11 @@ test.describe("경기 이어 보기", () => {
     await expect(reel).toHaveCount(1);
     await page.getByRole("group", { name: "선수 고르기" }).getByRole("button", { name: "이정후" }).click();
     await expect(reel).toHaveCount(0);
+  });
+
+  test("같은 영상이 두 번 오면 하나만 이어 본다(같은 주소가 잇달으면 플레이어가 멈춘다)", () => {
+    const scene = (hlsUrl: string) => ({ highlight: { title: "Homer", titleKo: null, durationSec: 30, imageUrl: null, hlsUrl, mp4Url: null } });
+    expect(reelScenes([scene("a"), scene("a"), scene("b")]).map((v) => v.highlight.hlsUrl)).toEqual(["a", "b"]);
   });
 
   test("경기 하이라이트가 없고 장면이 하나뿐인 경기는 그 장면만 되풀이한다", async ({ page }) => {
