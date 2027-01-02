@@ -144,7 +144,8 @@
   color-scheme: dark;
 }
 
-/* 밝은·어두운 화면을 바꿀 때 두 화면이 겹치며 넘어가는 길이와 곡선(lib/theme.ts fadeTheme) */
+/* 밝은·어두운 화면을 바꿀 때 두 화면이 겹치며 넘어가는 길이와 곡선(lib/theme.ts fadeTheme).
+ * 곡선이 out-expo가 아닌 까닭은 DESIGN.md의 화면 바꾸기 단추. 앱 상태 막대 띠(korleaguer-app StatusBarFill)와 같은 값이다 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 300ms;
