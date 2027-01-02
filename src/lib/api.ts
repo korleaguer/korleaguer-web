@@ -52,7 +52,12 @@ export type PostingStatus = S["PostingSummaryPlayer"]["status"];
 export type NewsHeadline = S["PostingSummaryHeadline"];
 
 /** GET /api/news/{id}: 우리 기사 페이지 한 건. 원문은 url(언론사)에 있고, 우리는 제목·대표 사진·요약과 출처만 보여 준다 */
-export type NewsPage = S["NewsPageResponse"];
+export type NewsPage = Omit<S["NewsPageResponse"], "more"> & {
+  /** 이 기사가 따라가는 이야기 이름. 이 칸이 생기기 전 api(korleaguer-server#633)면 없다 */
+  story?: string | null;
+  /** 같은 선수의 다른 기사(늦은 순). 이 기사와 같은 이야기는 두 건까지만 온다 */
+  more: (NewsHeadline & { story?: string | null })[];
+};
 
 /** GET /api/news의 선수 고르기 한 칸(korleaguer-server#153) */
 export type NewsListPlayer = S["NewsListResponseSubject"];

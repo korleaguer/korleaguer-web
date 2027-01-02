@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import { reelScenes } from "@/lib/gameReel";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { reelScenes, withoutRepeats } from "@/lib/gameReel";
+import { videoShareId } from "@/lib/videoHosts";
 import { seenCode, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
 import type { VideoItem } from "@/lib/api";
 
@@ -70,6 +71,11 @@ test.beforeEach(async ({ page }) => {
     };
   });
 });
+
+/** 녹화한 api의 영상(서버가 준 순서) */
+async function recordedVideos(request: APIRequestContext): Promise<VideoItem[]> {
+  return ((await (await request.get("http://localhost:18555/api/videos")).json()) as { videos: VideoItem[] }).videos;
+}
 
 /** 지금 목록의 제목(위에서부터) */
 async function titles(page: Page) {
@@ -161,7 +167,7 @@ test("틀지 않은 영상은 본 것으로 남기지 않는다", async ({ page 
 });
 
 test("영상을 멈추고 선수 버튼을 눌러 같은 경기의 다음 영상이 앞에 오면 저절로 튼다", async ({ page, request }) => {
-  const { videos } = (await (await request.get("http://localhost:18555/api/videos")).json()) as { videos: VideoItem[] };
+  const videos = withoutRepeats(await recordedVideos(request));
   const sameGame = (v: VideoItem) =>
     videos.filter((o) => o.game.gameId === v.game.gameId && o.game.playerId === v.game.playerId);
   const [a, b] = sameGame(videos.find((v) => sameGame(v).length > 1) as VideoItem);
@@ -183,6 +189,36 @@ test("영상을 멈추고 선수 버튼을 눌러 같은 경기의 다음 영상
   await expect(first.locator("h2")).toHaveText(b.highlight.titleKo ?? "");
   await expect(first).toBeInViewport({ ratio: 0.9 });
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
+});
+
+test("같은 장면을 다시 보여 주는 영상은 메뉴에서 빠지고, 그 자리에 원래 장면이 온다", async ({ page, request }) => {
+  const videos = await recordedVideos(request);
+  const isRepeat = (v: VideoItem) => /field view|korean call/i.test(v.highlight.title ?? "");
+  // 이정후 823210 경기는 서버 대표가 '필드 뷰: 솔로 홈런'이고 원래 장면 '솔로 홈런 (시즌 5호)'는 목록 뒤쪽에 있다
+  const at = videos.findIndex((v) => v.game.gameId === 823210);
+  expect(isRepeat(videos[at])).toBe(true);
+  const menu = withoutRepeats(videos);
+  expect(menu[at].highlight.titleKo).toBe("솔로 홈런 (시즌 5호)");
+  expect(menu.filter(isRepeat)).toEqual([]);
+  expect(menu).toHaveLength(videos.filter((v) => !isRepeat(v)).length);
+
+  await page.goto("/videos");
+  const shown = await titles(page);
+  expect(shown.filter((t) => t.includes("필드 뷰") || t.includes("한국어 중계"))).toEqual([]);
+});
+
+test("원래 장면이 없는 경기에서는 다시 보여 주는 영상을 빼지 않는다", () => {
+  const video = (gameId: number, title: string, durationSec = 30) =>
+    ({ game: { playerId: 1, gameId }, highlight: { title, durationSec } }) as unknown as VideoItem;
+  const list = [video(1, "Field View: Lee's homer"), video(2, "Korean call of Lee's homer"), video(2, "Lee discusses his homer", 132)];
+  expect(withoutRepeats(list)).toEqual(list);
+});
+
+test("메뉴에서 뺀 영상도 전에 공유한 주소로 열면 그 영상부터 보인다", async ({ page, request }) => {
+  const videos = await recordedVideos(request);
+  const repeat = videos.find((v) => v.game.gameId === 823210) as VideoItem;
+  await page.goto(`/videos?v=${videoShareId(repeat.highlight)}`);
+  await expect(page.locator('[data-index="0"] h2')).toHaveText("필드 뷰: 솔로 홈런");
 });
 
 test("영상을 잠깐 보다가 다른 화면으로 가면 멈추고, 전에 본 기록은 그대로다", async ({ page }) => {

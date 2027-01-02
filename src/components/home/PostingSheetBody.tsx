@@ -12,7 +12,7 @@ import { cacheLife } from "next/cache";
 import MoneyUnitScope from "@/components/home/MoneyUnitScope";
 import Words from "@/components/Words";
 
-/** 창 안 관련 기사 수. 휴대폰은 11-12 사용자 결정. 나머지는 '전체 기사 보기'로 뉴스 탭에서 본다 */
+/** 창 안 관련 기사 수. 휴대폰은 11-12 사용자 결정. 나머지는 '기사 전체 보기'로 뉴스 탭에서 본다 */
 const NEWS_SHOWN = 2;
 
 /**
@@ -115,7 +115,7 @@ function deadlineUs(iso: string): string {
  * - 행선지로 거론된 구단(서버가 기사마다 AI로 고른 것, 최근 7일).
  * - '역대 포스팅 계약'은 올해 계약한 선수가 있을 때만 보인다(사용자 11-15, 이슈 #234). 계약한 날에는 "역대 몇 위야?"가 가장
  *   궁금해서 계약 줄 밑에 '역대 n위'를 두고, 전체 순위는 접기 줄로 둔다.
- * - 관련 기사는 2건. 더 있으면 '전체 기사 보기'로 뉴스 탭에서 본다(이슈 #206).
+ * - 관련 기사는 2건. 더 있으면 '기사 전체 보기'로 뉴스 탭에서 본다(이슈 #206).
  * 여러 명이면 첫 화면 줄이 이미 한 사람 한 줄이라 창 안에서는 되풀이하지 않는다.
  */
 export default async function PostingSheetBody({ posting }: { posting: PostingSummary }) {
@@ -126,7 +126,7 @@ export default async function PostingSheetBody({ posting }: { posting: PostingSu
   if (posting.players.length === 0) return null;
   const { single, signings, signedNow, rankOf, news } = derivePosting(posting);
   const singleRank = single ? rankOf(single.nameKo) : null;
-  // '전체 기사 보기': 한 명이면 그 선수로 거른 뉴스 탭, 여러 명이면 전체
+  // '기사 전체 보기': 한 명이면 그 선수로 거른 뉴스 탭, 여러 명이면 전체
   const newsPlayer = single?.nameKo ?? null;
   return (
     <div className="pb-4">

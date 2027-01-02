@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getVideos, type VideoItem, type VideosResponse } from "@/lib/api";
 import { formatDate, formatSummary } from "@/lib/format";
-import { recapOf, reelScenes } from "@/lib/gameReel";
+import { recapOf, reelScenes, withoutRepeats } from "@/lib/gameReel";
 import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import { videoShareId } from "@/lib/videoHosts";
 import { parseVideosSeen, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
@@ -95,10 +95,14 @@ async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searc
   const player = shared == null ? positiveInt(query.player) : null;
   const initialPlayer = player != null && result.data.videos.some((v) => v.game.playerId === player) ? player : null;
   const initialGame = initialPlayer != null ? positiveInt(query.game) : null;
+  // 메뉴에서 뺀 영상(필드 뷰·한국어 중계)도 전에 공유한 주소로 오면 그 영상부터 보인다
+  const menu = withoutRepeats(result.data.videos);
+  const sharedVideo = shared == null ? undefined : result.data.videos.find((v) => videoShareId(v.highlight) === shared);
+  const videos = sharedVideo && !menu.includes(sharedVideo) ? [sharedVideo, ...menu] : menu;
   return (
     <div className="contents">
       <VideoFeed
-        videos={result.data.videos.map((v) => toSlideVideo(v, result.data.season))}
+        videos={videos.map((v) => toSlideVideo(v, result.data.season))}
         seen={parseVideosSeen(cookieStore.get(VIDEOS_SEEN_COOKIE)?.value)}
         initialPlayer={initialPlayer}
         initialGame={initialGame}

@@ -8,17 +8,12 @@ import ApiErrorNotice from "@/components/ApiErrorNotice";
 import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import { ArticleSkeleton } from "@/components/PageSkeleton";
 import NotFoundNotice from "@/components/NotFoundNotice";
-import Section from "@/components/Section";
 import ArticleShare from "@/components/news/ArticleShare";
 import NewsPhoto from "@/components/news/NewsPhoto";
-import AllNewsLink from "@/components/AllNewsLink";
-import NewsTitleList from "@/components/NewsTitleList";
+import RelatedNews from "@/components/news/RelatedNews";
 import PageSuspense from "@/components/PageSuspense";
 
 type Props = PageProps<"/news/[id]">;
-
-/** api가 주는 관련 기사 최대 수(korleaguer-server NewsPageFinder.MORE). 이만큼이면 더 지난 기사가 있을 수 있다 */
-const MORE_FULL = 5;
 
 /** 주소의 id가 기사 번호 모양(lib/ids, proxy와 같은 규칙)이 아니면 null */
 function parseId(id: string): number | null {
@@ -96,15 +91,7 @@ async function NewsContent({ params }: Pick<Props, "params">) {
     // 휴대폰·태블릿은 한 줄(기사 → 관련 기사), 넓은 화면은 왼쪽 기사 | 오른쪽 관련 기사(선수 페이지와 같은 오른쪽 칸 폭)
     <div className="mx-auto max-w-2xl space-y-7 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:items-start lg:gap-x-4 lg:space-y-0">
       <Article news={news} />
-      {/* 같은 선수의 다른 기사다. 기사 제목마다 선수 이름이 있어 머리말에는 이름을 붙이지 않고, 홈 카드와 같은 말로 부른다(사용자 11-13) */}
-      <Section title="관련 기사" id="more-news">
-        <div className="card px-4">
-          {/* 관련 기사도 같은 선수라 썸네일이 안 뜨면 이 선수 사진으로 바꾼다 */}
-          <NewsTitleList items={news.more.map((n) => ({ ...n, playerPhotoUrl: news.playerPhotoUrl }))} />
-          {/* 더 지난 기사는 뉴스 탭에서 이 선수로 걸러 본다(이슈 #206). 관련 기사가 꽉 찼을(5건) 때만: 덜 찼으면 이미 다 보인다 */}
-          {news.more.length >= MORE_FULL && <AllNewsLink player={news.player} className="border-t border-line py-2.5" />}
-        </div>
-      </Section>
+      <RelatedNews news={news} />
     </div>
   );
 }
