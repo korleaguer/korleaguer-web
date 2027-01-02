@@ -51,8 +51,9 @@ export default function HeaderTitle() {
     <span
       // 화면 낭독기는 본문의 h1을 읽으므로 같은 글을 두 번 읽지 않게 숨긴다
       aria-hidden
-      // 양쪽 버튼(왼쪽 뒤로, 오른쪽 사람 원. 44px)만큼 비운다: 쪽마다 여백 1rem + 48px
-      className="pointer-events-none absolute left-1/2 top-1/2 hidden max-w-[calc(100%-2rem-96px)] -translate-x-1/2 -translate-y-1/2 truncate text-heading opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-data-titled:opacity-100 in-app:block"
+      // 양쪽 버튼(왼쪽 뒤로, 오른쪽 사람 원. 44px)만큼 비운다: 쪽마다 머리글 여백(1rem, 640px부터 1.5rem) + 48px.
+      // 768px부터(태블릿, 펼친 폴더블)는 로그인 전 사람 원이 더 넓은 '로그인' 글자 버튼이라(AccountMenu) 쪽마다 6.25rem을 비운다
+      className="pointer-events-none absolute left-1/2 top-1/2 hidden max-w-[calc(100%-2rem-96px)] sm:max-w-[calc(100%-3rem-96px)] md:max-w-[calc(100%-12.5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-heading opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-data-titled:opacity-100 in-app:block"
     >
       {title}
     </span>
