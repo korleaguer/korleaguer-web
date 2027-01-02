@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { playersSeenIn, renewList } from "../src/lib/newsTopics";
+import { appendPage, playersSeenIn, renewList } from "../src/lib/newsTopics";
 
 // 뉴스 목록에서 같은 이야기 기사를 하루 안에서 카드 하나로 묶기(이슈 #698). 기사와 이야기 이름은 e2e/api-recording.json에 있다
 
@@ -171,6 +171,15 @@ test("새로 받은 첫 쪽이 덮는 날짜는 새 것만 쓰고, 앞 날짜는
   const later = { rows: [row(9, "2026-12-16")], next: "앞" };
   expect(renewList(later, shown, true)).toEqual(later);
   expect(renewList(later, shown, false)).toEqual(later);
+});
+
+test("더 받는 사이 목록이 첫 쪽부터 다시 보이면 옛 자리에서 받은 쪽을 잇지 않는다", () => {
+  const row = (id: number) => ({ id, url: `https://example.com/${id}` });
+  const page = { rows: [row(1)], next: null };
+
+  expect(appendPage({ rows: [row(2)], next: "옛 자리" }, "옛 자리", page)).toEqual({ rows: [row(2), row(1)], next: null });
+  const renewed = { rows: [row(9)], next: "새 자리" };
+  expect(appendPage(renewed, "옛 자리", page)).toBe(renewed);
 });
 
 test("가장 최근 기사가 주제 카드에 가려진 선수는 본 것으로 세지 않는다", () => {

@@ -6,7 +6,7 @@ import { loadMoreNews } from "@/lib/actions/news";
 import { callAction, type ActionFailure } from "@/lib/callAction";
 import { formatDate, kstDayKey, kstPrevDayKey } from "@/lib/format";
 import { newsHref } from "@/lib/news";
-import { mergeNews, newsKey, renewList } from "@/lib/newsTopics";
+import { appendPage, newsKey, renewList } from "@/lib/newsTopics";
 import { isNewArticle, type SeenMap } from "@/lib/newsSeen";
 import LoadingDots from "@/components/LoadingDots";
 import { useReload } from "@/components/ReloadButton";
@@ -49,15 +49,12 @@ export default function NewsFeed({
   // 새 기사가 맨 위에 붙어도 받아 둔 쪽을 버리지 않고 합친다(키를 바꿔 처음부터 그리면 읽던 아래 목록이 사라진다)
   const listKey = newsHref(player, query, story);
   const firstPage = { rows: first, next: firstNext };
-  const [opened] = useState(() => (keptList?.key === listKey ? renewList(firstPage, keptList, grouped) : firstPage));
-  const [rows, setRows] = useState(opened.rows);
-  const [next, setNext] = useState(opened.next);
+  const [list, setList] = useState(() => (keptList?.key === listKey ? renewList(firstPage, keptList, grouped) : firstPage));
+  const { rows, next } = list;
   const [firstSeen, setFirstSeen] = useState(first);
   if (first !== firstSeen) {
     setFirstSeen(first);
-    const renewed = renewList(firstPage, { rows, next }, grouped);
-    setRows(renewed.rows);
-    setNext(renewed.next);
+    setList(renewList(firstPage, list, grouped));
   }
   // 본 때는 이 목록을 처음 그릴 때 값으로 고정한다. 보고 있는 동안 NewsSeenMarker가 쿠키를 바꾸고, 앱에 돌아와 화면을
   // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 새 기사 점이 한꺼번에 꺼진다
@@ -113,13 +110,13 @@ export default function NewsFeed({
       setFailure(null);
       // 마우스로 누른 사파리처럼 버튼에 포커스가 없었으면 옮기지 않는다(그동안 다른 곳으로 옮겼어도 그대로 둔다)
       const focusNew = document.activeElement === moreRef.current;
-      setRows((shown) => {
+      setList((shown) => {
         // 새로 붙는 첫 기사는 받은 쪽을 붙일 때 정한다. 받는 사이 앱 복귀 새로 고침이 목록을 바꿨을 수 있다(리뷰 지적)
-        const all = mergeNews(shown, result.items);
-        if (focusNew) focusAfterLoad.current = all.length > shown.length ? newsKey(all[shown.length]) : null;
+        const all = appendPage(shown, next, { rows: result.items, next: result.next });
+        if (all === shown) return shown;
+        if (focusNew) focusAfterLoad.current = all.rows.length > shown.rows.length ? newsKey(all.rows[shown.rows.length]) : null;
         return all;
       });
-      setNext(result.next);
     });
   }
 

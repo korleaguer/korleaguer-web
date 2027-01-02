@@ -25,7 +25,7 @@ export function newsKey(n: { id: number | null; url: string }): string {
 }
 
 /** a 다음에 a에 없는 b의 줄을 잇는다(순서는 서버가 준 그대로, 같은 기사는 a 쪽 값) */
-export function mergeNews<T extends { id: number | null; url: string }>(a: T[], b: T[]): T[] {
+function mergeNews<T extends { id: number | null; url: string }>(a: T[], b: T[]): T[] {
   const keys = new Set(a.map(newsKey));
   return [...a, ...b.filter((n) => !keys.has(newsKey(n)))];
 }
@@ -57,6 +57,18 @@ export function renewList<T extends { id: number | null; url: string; day: strin
   const cut = first.rows.length >= MAX_PAGE;
   const older = grouped ? shown.rows.filter((n) => n.day < last.day || (cut && n.day === last.day)) : shown.rows;
   return { rows: mergeNews(first.rows, older), next: shown.next };
+}
+
+/**
+ * 보이는 목록 뒤에 더 받은 쪽을 잇는다. 받는 사이 목록이 첫 쪽부터 다시 보이게 되어 다음 커서가 요청한 것(asked)과 달라졌으면,
+ * 그대로 이으면 가운데 날짜가 비므로 받은 쪽을 버리고 shown을 그대로 준다
+ */
+export function appendPage<T extends { id: number | null; url: string }>(
+  shown: NewsRows<T>,
+  asked: string,
+  page: NewsRows<T>,
+): NewsRows<T> {
+  return shown.next === asked ? { rows: mergeNews(shown.rows, page.rows), next: page.next } : shown;
 }
 
 /**
