@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   // 영상은 받지 않고 기다리게만 둔다. 끊으면 '받지 못함'이라 다음 장면으로 건너뛴다(받지 못하는 시험만 따로 끊는다)
   await page.route(/\.(m3u8|mp4)(\?|$)/, () => {});
   await page.addInitScript(() => {
-    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number }>();
+    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number; loading?: boolean }>();
     const of = (el: HTMLMediaElement) => {
       let s = state.get(el);
       if (!s) state.set(el, (s = { time: 0 }));
@@ -26,9 +26,30 @@ test.beforeEach(async ({ page }) => {
         of(this).time = value;
       },
     });
+    // 주소가 바뀌면 진짜 영상처럼 pause를 알리지 않고 멈추고, 첫 장면을 받으면 loadeddata를 알린다.
+    // holdVideo가 true면 놓아줄 때까지 계속 받는 중으로 둔다(느린 회선)
+    document.addEventListener(
+      "emptied",
+      (e) => {
+        const el = e.target as HTMLMediaElement;
+        const s = of(el);
+        window.clearInterval(s.timer);
+        Object.assign(s, { time: 0, timer: undefined, loading: true });
+        const arrive = () => {
+          if ((window as { holdVideo?: boolean }).holdVideo) return void setTimeout(arrive, 50);
+          s.loading = false;
+          el.dispatchEvent(new Event("loadeddata"));
+        };
+        setTimeout(arrive);
+      },
+      true,
+    );
     proto.play = function () {
       const s = of(this);
-      if (s.timer === undefined) {
+      if (s.loading) {
+        this.dispatchEvent(new Event("play"));
+        this.dispatchEvent(new Event("waiting"));
+      } else if (s.timer === undefined) {
         this.dispatchEvent(new Event("play"));
         this.dispatchEvent(new Event("playing"));
         s.timer = window.setInterval(() => {
@@ -271,6 +292,30 @@ test.describe("경기 이어 보기", () => {
     await first(page).getByRole("button", { name: "이정후 장면" }).click();
     await expect.poll(time).toBeLessThan(5);
     await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+  });
+
+  test("다음 영상을 받는 중에 멈춰도 다시 틀 수 있고, 오래 걸리면 받는 중 표시가 뜬다", async ({ page }) => {
+    await page.goto(GAME);
+    const pause = first(page).getByRole("button", { name: "일시 정지" });
+    const play = first(page).getByRole("button", { name: "재생", exact: true });
+    const spinner = first(page).locator(".animate-spin");
+    const time = () => first(page).locator("video").evaluate((v: HTMLVideoElement) => v.currentTime);
+    await expect.poll(time).toBeGreaterThan(0);
+
+    const hold = (on: boolean) => page.evaluate((v) => void ((window as { holdVideo?: boolean }).holdVideo = v), on);
+    await hold(true);
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(spinner).toBeVisible();
+    await pause.click();
+    await expect(play).toBeVisible();
+    await expect(spinner).toBeHidden();
+
+    await hold(false);
+    await page.waitForTimeout(300);
+    await expect(play).toBeVisible();
+    await play.click();
+    await expect(pause).toBeVisible();
+    await expect.poll(time).toBeGreaterThan(0);
   });
 
   // 영상 부품은 받지 못한 것을 <video>의 error로 알리지 않는다. 신호를 흉내 내지 않고 요청을 실제로 끊는다

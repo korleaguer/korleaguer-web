@@ -384,6 +384,8 @@ function Player({
   // 지금 장이 된 뒤 실제로 튼 시간(초)과 마지막 재생 위치. 다시 그리지 않게 ref에 둔다
   const watched = useRef({ sec: 0, at: 0 });
   const wantPlay = active && !held;
+  // 트는 중이거나 틀려고 받는 중이면 true. 이때 누르면 멈춘다
+  const running = playing || (wantPlay && waiting);
 
   // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
   const [was, setWas] = useState({ active, key, turn });
@@ -630,7 +632,8 @@ function Player({
     if (!wantPlay || !waiting) return;
     const timer = setTimeout(() => setSlow(true), 400);
     return () => clearTimeout(timer);
-  }, [wantPlay, waiting]);
+    // 받는 중에 다음 영상으로 바뀌면(key) 다시 잰다
+  }, [wantPlay, waiting, key]);
 
   // MLB 영상은 영어 자막이 '기본으로 켜기'로 붙어 와서 브라우저가 저절로 띄운다. 기본은 끄고 CC 단추로 켠다(이슈 #547, 사용자 12-10).
   // 자막 트랙은 영상을 받으면서 늦게 붙고, 붙은 뒤 브라우저가 기본 트랙을 다시 켠다. 그래서 트랙이 붙거나 바뀔 때마다 맞춘다.
@@ -700,7 +703,15 @@ function Player({
     // 끝까지 "auto", 첫 조각만 "metadata"(hls.js는 1초 분량을 채우려 첫 조각을 받는다), 받지 않음 "none". 나머지 장은 받지 않는다
     preload: active ? "auto" : ahead ? PRELOAD_ATTR[amount] : "none",
     onPlay: () => setPlaying(true),
-    onPause: () => setPlaying(false),
+    onPause: () => {
+      setPlaying(false);
+      setWaiting(false);
+    },
+    // 이어 보는 장이 다음 영상으로 바뀌면 브라우저는 영상을 멈추고도 pause를 알리지 않는다. 그때 오는 emptied로 '받는 중'으로 맞춘다
+    onEmptied: () => {
+      setPlaying(false);
+      setWaiting(true);
+    },
     onWaiting: () => setWaiting(true),
     onPlaying: () => {
       setWaiting(false);
@@ -728,7 +739,7 @@ function Player({
       )}
       <button
         type="button"
-        aria-label={failed ? "다시 불러오기" : playing ? "일시 정지" : "재생"}
+        aria-label={failed ? "다시 불러오기" : running ? "일시 정지" : "재생"}
         onClick={() => {
           // 부품이나 영상을 받지 못했으면 다시 받는다(받으면 저절로 튼다). 받지 못해도 브라우저는 재생 중으로 알려 먼저 본다
           if (failed) {
@@ -736,7 +747,7 @@ function Player({
             retryLoad();
             return;
           }
-          if (playing) {
+          if (running) {
             setHeld(true);
             return;
           }
