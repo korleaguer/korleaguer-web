@@ -70,7 +70,7 @@ function Feed({
       initialVideo != null
         ? videoShareId(v.highlight) === initialVideo
         : v.game.playerId === initialPlayer && v.game.gameId === initialGame;
-    const first = reel ? [{ ...reel[0], reel }] : [];
+    const first = reel ? [reel.length > 1 ? { ...reel[0], reel } : reel[0]] : [];
     // 이어 보는 장에 든 장면은 뒤에서 따로 또 나오지 않는다
     const rest = withoutKeys(videos, partKeys(first));
     return [...first, ...rest.filter(picked), ...unseenFirst(rest.filter((v) => !picked(v)), seen)];

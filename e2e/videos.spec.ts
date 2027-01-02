@@ -260,6 +260,57 @@ test.describe("경기 이어 보기", () => {
     expect(reelScenes([scene("a"), scene("a"), scene("b")]).map((v) => v.highlight.hlsUrl)).toEqual(["a", "b"]);
   });
 
+  test("지금 묶음의 이름을 다시 누르면 그 영상을 처음부터 튼다", async ({ page }) => {
+    await page.goto(GAME);
+    const video = first(page).locator("video");
+    const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+    await expect.poll(time).toBeGreaterThan(0);
+    await video.evaluate((v: HTMLVideoElement) => void (v.currentTime = 9));
+    await expect.poll(time).toBeGreaterThan(8);
+    await first(page).getByRole("button", { name: "이정후 장면" }).click();
+    await expect.poll(time).toBeLessThan(5);
+    await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+  });
+
+  test("받지 못한 장면은 건너뛰고, 마지막 영상까지 받지 못하면 안내를 보인다", async ({ page }) => {
+    await page.goto(GAME);
+    const title = first(page).locator("h2");
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+    const fail = () => first(page).locator("video").dispatchEvent("error");
+    await fail();
+    await expect(title).toHaveText("우익수 쪽 언더핸드 캐치");
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(title).toHaveText("경기 하이라이트");
+    await fail();
+    await expect(first(page).getByText("영상을 불러오지 못했어요")).toBeVisible();
+    await expect(title).toHaveText("경기 하이라이트");
+  });
+
+  test("진행 막대를 잡고 있는 사이 영상이 끝나도 놓을 때까지 넘기지 않고, 옮긴 자리부터 다시 튼다", async ({ page }) => {
+    await page.goto(GAME);
+    const title = first(page).locator("h2");
+    const video = first(page).locator("video");
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+    // 가짜 영상은 길이를 받지 않아 막대를 잡을 수 없다. 받은 것처럼 만든다
+    await video.evaluate((v: HTMLVideoElement) => Object.defineProperties(v, { readyState: { value: 4 }, duration: { value: 30 } }));
+    const box = (await first(page).getByRole("slider").boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height - 4);
+    await page.mouse.down();
+    // 끝까지 받기를 기다리지 않고, 영상이 끝나 멈춘 것처럼 만든다
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.pause();
+      Object.defineProperty(v, "ended", { value: true });
+      v.dispatchEvent(new Event("ended"));
+    });
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height - 4);
+    await page.waitForTimeout(300);
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+    await page.mouse.up();
+    await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+    expect(await video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeLessThan(8);
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+  });
+
   test("경기 하이라이트가 없고 장면이 하나뿐인 경기는 그 장면만 되풀이한다", async ({ page }) => {
     await page.goto("/videos?player=1&game=823950");
     await expect(first(page).locator("video")).toHaveJSProperty("loop", true);

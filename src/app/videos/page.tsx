@@ -111,7 +111,7 @@ async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searc
 
 /**
  * 경기 주소(?player=&game=)로 열면 맨 앞 한 장에서 이어 트는 영상들: 그 선수 장면들 → 경기 하이라이트(lib/gameReel, 이슈 #693).
- * 이을 것이 없으면(장면 하나뿐이고 경기 하이라이트도 없음) null이고, 전처럼 그 장면을 되풀이한다
+ * 장면 하나뿐이고 경기 하이라이트도 없으면 그 하나만 준다(VideoFeed가 되풀이한다). 그 경기 영상이 없으면 null
  */
 function gameReel(data: VideosResponse, player: number | null, game: number): SlideVideo[] | null {
   const scenes = reelScenes(data.videos.filter((v) => v.game.playerId === player && v.game.gameId === game));
@@ -125,7 +125,7 @@ function gameReel(data: VideosResponse, player: number | null, game: number): Sl
       recap: true,
     });
   }
-  return parts.length > 1 ? parts : null;
+  return parts.length > 0 ? parts : null;
 }
 
 /**

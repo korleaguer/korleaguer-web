@@ -127,6 +127,8 @@ export default memo(function VideoSlide({
 }: Props) {
   // 이어 보는 장이면 지금 트는 영상(이슈 #693). 다시 지금 장이 되면 첫 영상부터다
   const [part, setPart] = useState(0);
+  // 영상을 고른 횟수. 지금 트는 영상을 다시 골라도(구간 줄) 처음부터 틀게 한다
+  const [turn, setTurn] = useState(0);
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
     setWasActive(active);
@@ -134,6 +136,10 @@ export default memo(function VideoSlide({
   }
   const reel = item.reel;
   const current = reel?.[part] ?? item;
+  const goTo = (next: number) => {
+    setPart(next);
+    setTurn((n) => n + 1);
+  };
   const progressRef = useRef<HTMLSpanElement>(null);
   // 재생 중 초당 4번쯤 불리므로 다시 그리지 않고 막대만 고친다(Player의 paint와 같다)
   const paintReel = (ratio: number) => {
@@ -157,7 +163,10 @@ export default memo(function VideoSlide({
           item={current}
           feedKey={mediaKey(item)}
           onProgress={reel ? paintReel : undefined}
-          onEnded={reel ? () => setPart((part + 1) % reel.length) : undefined}
+          turn={turn}
+          onEnded={reel ? () => goTo((part + 1) % reel.length) : undefined}
+          // 받지 못한 영상은 건너뛴다. 마지막 영상이면 안내를 남긴다(처음으로 돌리면 모두 받지 못할 때 끝없이 돈다)
+          onFailed={reel && part < reel.length - 1 ? () => goTo(part + 1) : undefined}
           active={active}
           ahead={ahead}
           onReady={onReady}
@@ -170,7 +179,7 @@ export default memo(function VideoSlide({
       ) : (
         <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
       )}
-      {reel && <ReelBar parts={reel} part={part} progressRef={progressRef} onPick={setPart} />}
+      {reel && <ReelBar parts={reel} part={part} progressRef={progressRef} onPick={goTo} />}
       {/* 정보는 영상 아래쪽 위에 겹친다. 글자 뒤(위로 흐려지는 4rem을 뺀 곳)는 늘 80% 넘게 어둡게 깔아
           흰 장면 위에서도 흐린 글자(neutral-300)까지 대비 4.5:1을 지킨다.
           누르면 뒤 영상이 멈추고 틀리도록 겹친 칸은 누름을 흘려보내고, 링크와 버튼만 받는다.
@@ -293,7 +302,9 @@ function Player({
   item,
   feedKey,
   onProgress,
+  turn,
   onEnded,
+  onFailed,
   active,
   ahead,
   onReady,
@@ -309,8 +320,12 @@ function Player({
   feedKey: string;
   /** 재생 위치(0~1)가 바뀔 때마다 부른다. 이어 보는 장의 위쪽 구간 줄이 쓴다 */
   onProgress?: (ratio: number) => void;
-  /** 있으면 되풀이하지 않고 끝날 때 부른다 */
+  /** 이어 보는 장에서 영상을 고른 횟수. 바뀌면 같은 영상이어도 처음부터 튼다 */
+  turn: number;
+  /** 있으면 되풀이하지 않고 끝날 때 부른다. 진행 막대를 끄는 중에 끝나면 놓을 때까지 기다린다 */
   onEnded?: () => void;
+  /** 영상을 받지 못했을 때 부른다. 없으면 안내만 보인다 */
+  onFailed?: () => void;
   active: boolean;
   ahead: boolean;
   onReady: (key: string) => void;
@@ -370,9 +385,9 @@ function Player({
   const wantPlay = active && !held;
 
   // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
-  const [was, setWas] = useState({ active, key });
-  if (was.active !== active || was.key !== key) {
-    setWas({ active, key });
+  const [was, setWas] = useState({ active, key, turn });
+  if (was.active !== active || was.key !== key || was.turn !== turn) {
+    setWas({ active, key, turn });
     if (!active) setHeld(reducedMotion || prefersReducedMotion());
     // 이어 보는 장의 다음 영상이면 튼다(멈춰 두고 구간 줄을 눌렀을 때도). 앞 영상을 받지 못한 표시도 물려받지 않는다
     else if (was.active) setHeld(false);
@@ -465,12 +480,19 @@ function Player({
   function endSeek(commit: boolean) {
     press.current = null;
     const ratio = seekRatio.current;
-    if (ratio == null) return;
-    seekRatio.current = null;
-    setSeeking(false);
-    onSeekingChange(false);
-    if (commit && ref.current) seekTo(ratio * ref.current.duration);
-    else if (ref.current) paintFromVideo(ref.current);
+    const video = ref.current;
+    // 막대를 잡고 있는 사이 끝난 영상(이어 보는 장). 옮겼으면 거기서 다시 틀고, 옮기지 않았으면 다음 영상으로 간다
+    const ended = onEnded != null && video != null && video.ended;
+    if (ratio != null) {
+      seekRatio.current = null;
+      setSeeking(false);
+      onSeekingChange(false);
+      if (commit && video) seekTo(ratio * video.duration);
+      else if (video) paintFromVideo(video);
+    }
+    if (!ended) return;
+    if (ratio == null || !commit) onEnded();
+    else if (wantPlay) tryPlay(video);
   }
 
   function retryLoad() {
@@ -523,7 +545,7 @@ function Player({
     if (!video) return;
     if (wantPlay) tryPlay(video);
     else video.pause();
-  }, [wantPlay, media, key]);
+  }, [wantPlay, media, key, turn]);
 
   // 다른 화면으로 가면 멈춘다. 사파리는 숨긴 영상을 계속 튼다. 돌아오면 위 effect가 다시 돌아 튼다
   useLayoutEffect(() => {
@@ -537,7 +559,7 @@ function Player({
     const video = ref.current;
     watched.current = { sec: 0, at: 0 };
     if (active && video && video.currentTime > 0) video.currentTime = 0;
-  }, [active, media, key]);
+  }, [active, media, key, turn]);
 
   // 지금 장이 첫 장면을 받으면 목록에 알린다. 그때부터 다음 장을 받기 시작해, 첫 영상과 다음 영상이 회선을 나눠 쓰지 않는다.
   // 미리 받아 둔 장이 지금 장이 되면 첫 장면이 이미 있어 바로 알린다. 받지 못한 장(failed)도 알려 다음 장이 기다리지만 않게 한다
@@ -645,7 +667,9 @@ function Player({
     muted,
     playsInline: true,
     loop: !onEnded,
-    onEnded,
+    onEnded: () => {
+      if (press.current == null && seekRatio.current == null) onEnded?.();
+    },
     // 지금 영상은 끝까지 받는다. 다음 영상은 지금 영상이 첫 장면을 받은 뒤(ahead) 회선에 따라 받는다(이슈 #531·#551):
     // 끝까지 "auto", 첫 조각만 "metadata"(hls.js는 1초 분량을 채우려 첫 조각을 받는다), 받지 않음 "none". 나머지 장은 받지 않는다
     preload: active ? "auto" : ahead ? PRELOAD_ATTR[amount] : "none",
@@ -656,7 +680,10 @@ function Player({
       setWaiting(false);
       setSlow(false);
     },
-    onError: () => setFailed(true),
+    onError: () => {
+      if (onFailed) onFailed();
+      else setFailed(true);
+    },
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       if (active) onReady(feedKey);
       // 받는 도중 다른 화면으로 갔으면 틀지 않는다(기기 내장 HLS는 숨어도 계속 받는다)
@@ -762,11 +789,7 @@ function Player({
           const p = press.current;
           if (!p || p.id !== e.pointerId) return;
           // 끌지 않고 톡 누르고 뗐으면 그 자리로 바로 옮긴다
-          if (seekRatio.current == null) {
-            press.current = null;
-            if (ref.current) seekTo(ratioAt(e.clientX) * ref.current.duration);
-            return;
-          }
+          seekRatio.current ??= ratioAt(e.clientX);
           endSeek(true);
         }}
         onPointerCancel={(e) => {
