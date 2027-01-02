@@ -16,7 +16,7 @@ export const MOVE_LABEL: Record<KnownMoveKind, string> = {
 };
 
 /**
- * 점 색: 보라 = 이적설(포스팅 '협상 중'과 같은 이적 신호), 초록 = 계약, 팀 영입은 흐린 회색(UX-DIRECTION §4 12-06),
+ * 점 색: 보라 = 이적설(포스팅 '협상 중'과 같은 이적 신호), 초록 = 계약, 팀 영입은 흐린 회색(UX-DECISIONS '홈'의 이적 소식 카드),
  * 빨강 = 방출설(UX-DIRECTION §3 색 '빨강 = 위기')
  */
 export const MOVE_DOT: Record<KnownMoveKind, string> = {

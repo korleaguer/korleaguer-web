@@ -8,11 +8,12 @@ type NewerAskSubject =
   | "OPENING_GAMES"
   | "PAST_SEASON_FAILED"
   | "PAST_POSTSEASON_RETRY"
-  | "GAME_TRACK_FAILED";
+  | "GAME_TRACK_FAILED"
+  | "GAME_RECAP_FAILED";
 
 /**
  * MLB 물음 표시 종류(api domain.MlbAsk.Subject) → 화면 이름. 서버가 종류를 더할 때 옛 명세에서도 컴파일되게
- * 새 종류(팀 칸 korleaguer-server#573, 지난 시즌 #594, 공 기록 #601)는 열쇠에 직접 적는다.
+ * 새 종류(팀 칸 korleaguer-server#573, 지난 시즌 #594, 공 기록 #601, 경기 하이라이트 #629)는 열쇠에 직접 적는다.
  * 밖에서는 mlbAskName으로만 꺼낸다. 표에서 바로 꺼내면 타입은 string인데 웹이 모르는 종류에서 undefined가 나온다
  */
 const MLB_ASK_SUBJECT: Record<MlbAskRow["subject"] | NewerAskSubject, string> = {
@@ -28,6 +29,7 @@ const MLB_ASK_SUBJECT: Record<MlbAskRow["subject"] | NewerAskSubject, string> = 
   PAST_SEASON_FAILED: "지난 시즌 기록 실패",
   PAST_POSTSEASON_RETRY: "지난 포스트시즌 다시 묻기",
   GAME_TRACK_FAILED: "지난 경기 공 기록 실패",
+  GAME_RECAP_FAILED: "경기 하이라이트 실패",
 };
 
 /**
