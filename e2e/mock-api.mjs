@@ -3,6 +3,7 @@
 //   (날짜·시각이 들어간 쿼리는 실행할 때마다 달라서). 그래도 없으면 404.
 // - 녹화: `RECORD_FROM=http://localhost:18234 node e2e/mock-api.mjs` → 받은 요청을 그 api로 넘기고 응답을 녹화 파일에 더한다.
 //   운영 api는 밖으로 열려 있지 않아 ssh 터널로 연다(README '화면 시험'). 로그인 쿠키는 넘기지 않는다(공개 화면 데이터만 담는다).
+// - 뉴스 목록(/api/news와 그 둘째 쪽)은 이야기 이름(story)과 날짜(day)가 생기기 전 기사라, 둘을 손으로 붙이고 쪽을 하루 단위로 나눴다(이슈 #698).
 // - 사진(/api/photos/*)은 녹화하지 않고 1×1 빈 PNG를 준다.
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";

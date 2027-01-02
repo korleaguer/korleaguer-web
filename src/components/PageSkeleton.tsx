@@ -258,7 +258,7 @@ export function PlayerSkeleton() {
   );
 }
 
-/** 뉴스 탭(제목 '뉴스' 아래): 선수 알약 줄(PC는 왼쪽 칸), 이번 주 이야기 줄, 날짜 이름표 + 사진 있는 기사 줄 카드 */
+/** 뉴스 탭(제목 '뉴스' 아래): 선수 알약 줄(PC는 왼쪽 칸), 이번 주 이야기 줄, 날짜 이름표 + 주제 카드 하나 + '그 밖의 소식' 카드 */
 export function NewsSkeleton() {
   return (
     <Frame className="space-y-3 lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-3 lg:space-y-0">
@@ -274,20 +274,39 @@ export function NewsSkeleton() {
       </div>
       <div className="lg:col-start-2 lg:row-start-2">
         <Bone onPage className="mb-1.5 ml-1 h-4 w-10" />
-        <div className="card divide-y divide-line px-4 py-1">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex gap-3 py-3">
-              <div className="flex-1 space-y-2">
-                <Bone className="h-3 w-36" />
-                <Bone className="h-4 w-full" />
-                <Bone className="h-4 w-2/3" />
-              </div>
-              <div className="h-[66px] w-[88px] shrink-0 rounded-xl bg-surface-2" />
+        <div className="space-y-2.5">
+          <div className="card px-4 py-1">
+            <div className="flex min-h-[max(2.75rem,44px)] items-center justify-between">
+              <Bone className="h-5 w-32" />
+              <Bone className="h-4 w-14" />
             </div>
-          ))}
+            <NewsRowBone className="pb-3 pt-1" />
+          </div>
+          <div className="card px-4 py-1">
+            <Bone className="mt-3 h-5 w-24" />
+            <div className="divide-y divide-line">
+              {[0, 1, 2, 3].map((i) => (
+                <NewsRowBone key={i} className="py-3" />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </Frame>
+  );
+}
+
+/** 뉴스 탭 기사 한 줄 자리: 출처 줄, 제목 두 줄, 썸네일 */
+function NewsRowBone({ className }: { className: string }) {
+  return (
+    <div className={`flex gap-3 ${className}`}>
+      <div className="flex-1 space-y-2">
+        <Bone className="h-3 w-36" />
+        <Bone className="h-4 w-full" />
+        <Bone className="h-4 w-2/3" />
+      </div>
+      <div className="h-[66px] w-[88px] shrink-0 rounded-xl bg-surface-2" />
+    </div>
   );
 }
 

@@ -8,7 +8,7 @@ import ExternalLinkIcon from "@/components/ExternalLinkIcon";
 import NewsThumb from "@/components/NewsThumb";
 import Words from "@/components/Words";
 
-interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
+export interface NewsTitleItem extends Omit<NewsHeadline, "lead" | "summary"> {
   /** 여러 선수의 기사를 모았을 때 누구 기사인지. 한 명이면 null */
   who?: string | null;
   /** 그 기사 선수의 사진(우리가 호스팅). 기사 사진이 없거나 안 뜨면 썸네일 자리에 대신 보인다 */
@@ -49,6 +49,7 @@ export default function NewsTitleList({
         // 줄 사이에만 선을 긋는다. 두 칸이면 첫 줄 두 칸 모두 위 선이 없다
         <li
           key={n.id ?? n.url}
+          data-news={n.id ?? n.url}
           className={i === 0 ? undefined : `border-t border-line ${twoColumns && i === 1 ? "lg:border-t-0" : ""}`}
         >
           <NewsTitleRow item={n} timeOnly={timeOnly} highlight={highlight} />
@@ -59,7 +60,7 @@ export default function NewsTitleList({
 }
 
 /** 앞 줄에서 이미 쓴 기사 사진이면 그 줄의 기사 사진을 비운다(썸네일은 선수 사진으로 대신한다) */
-function withoutRepeatedPhotos(items: NewsTitleItem[]): NewsTitleItem[] {
+export function withoutRepeatedPhotos<T extends NewsTitleItem>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.map((n) => {
     if (!n.imageUrl) return n;
