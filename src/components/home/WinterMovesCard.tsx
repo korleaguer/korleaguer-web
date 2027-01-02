@@ -50,10 +50,12 @@ export default function WinterMovesCard({ moves }: { moves: WinterMoves }) {
 
 /** 카드 한 줄: 사진 · [이름 ● 종류 · 날짜 (지금 팀 › 거론 팀)] / 한 문장 · › */
 function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boolean }) {
+  // relative: 줄을 위 '모두 ›'의 넓힌 누름 영역(44px, 카드 위 2px까지 내려온다)보다 위에 그려, 첫 줄 위쪽 끝을 누르면 줄이 눌리게 한다
+  // (이슈 #630 화면 시험). 줄 안 숨은 글자(sr-only)도 줄을 기준으로 자리를 잡는다
   return (
     <Link
       href={`/moves/${p.playerId}`}
-      className={`@container press-soft flex w-full gap-x-3 py-3 text-left ${p.sentence ? "items-start" : "items-center"}`}
+      className={`@container press-soft relative flex w-full gap-x-3 py-3 text-left ${p.sentence ? "items-start" : "items-center"}`}
     >
       {/* 이니셜 원은 지금 팀 색이다. 계약 줄의 team은 계약 전 소속이라 계약한 팀을 쓴다 */}
       <PlayerAvatar
