@@ -333,10 +333,10 @@ export function buildGameCalendar(games: GameLine[], minorGames: MinorGameLine[]
   return { months, days, defaultMonth: (lastActive ?? last).slice(0, 7) };
 }
 
-/** 타석에 섰나(투수는 던졌나). 대주자·대수비로만 나온 경기는 아니다. 뛰었는데 기록을 못 받은 경기는 선 것으로 본다 */
+/** 타석에 섰나(투수는 던졌나). 대주자·대수비로만 나온 경기는 아니다. 뛰었는데 기록을 못 받은 경기는 선 것으로 보고, 타석 수를 모르면 타수로 본다 */
 function tookPart(line: GameLine, role: Role): boolean {
   if (!line.played) return false;
-  return role === "PITCHER" || !line.batting || line.batting.plateAppearances > 0;
+  return role === "PITCHER" || !line.batting || (line.batting.plateAppearances ?? line.batting.atBats) > 0;
 }
 
 /** 그달 달력 칸: 일요일부터 한 주 7칸. 앞뒤 빈칸은 null */
