@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getHome } from "@/lib/api";
 import { formatAsOf } from "@/lib/format";
-import { SITE_DESCRIPTION, SITE_NAME, shareMeta } from "@/lib/share";
+import { canonicalMeta, SITE_DESCRIPTION, SITE_NAME, shareMeta } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import AppShape from "@/components/AppShape";
 import DataBanners from "@/components/DataBanners";
@@ -15,7 +15,7 @@ import { isOpen } from "@/lib/posting";
 import PageSuspense from "@/components/PageSuspense";
 
 // 제목·설명은 layout 기본값. 공유 카드는 layout과 같고 주소(og:url)만 더한다(layout에 두지 않는 이유는 layout.tsx)
-export const metadata: Metadata = shareMeta(SITE_NAME, SITE_DESCRIPTION, "/");
+export const metadata: Metadata = { ...canonicalMeta("/"), ...shareMeta(SITE_NAME, SITE_DESCRIPTION, "/") };
 
 // 홈 화면. 데이터는 요청마다 api에서 새로 받는다.
 export default function HomePage() {
@@ -40,7 +40,7 @@ async function HomeContent() {
   // 데이터 기준 시각은 화면 맨 위 묶음 제목 옆에 한 번만 둔다(시즌 중 층, 비시즌 MLB 도전 카드, 이슈 #277).
   // 포스팅 선수가 없으면 MLB 도전 카드가 그려지지 않아(포스팅 없음·0명) 성적표가 맨 위다
   const asOf = formatAsOf(home.generatedAt);
-  // 이번 겨울 이적 소식(사용자 12-06 시안 R1)은 포스팅 카드 자리에 둔다. 협상 중·시작 전인 포스팅 선수가 있으면 포스팅 카드가
+  // 이번 겨울 이적 소식은 포스팅 카드 자리에 둔다. 협상 중·시작 전인 포스팅 선수가 있으면 포스팅 카드가
   // 맨 위이고 이적 소식은 그 아래, 포스팅이 끝났으면(결렬·계약 결과만 남음) 이적 소식이 그 자리를 대신한다
   const moves = home.moves?.players.length ? home.moves : null;
   const postingOpen = home.posting?.players.some(isOpen) ?? false;
@@ -69,7 +69,7 @@ async function HomeContent() {
           <SeasonFloors recent={home.recent} asOf={asOf} />
         </>
       )}
-      {/* 비시즌에만 성적표 아래에 접힌 기록 표를 둔다 */}
+      {/* 비시즌에만 성적표 아래에 기록 표를 둔다. 접지 않고 늘 보인다(사용자 12-27, 이슈 #671) */}
       {home.offseason && (
         <SeasonStats
           season={home.season}
@@ -79,7 +79,6 @@ async function HomeContent() {
           pitchers={home.pitchers}
           minorHitters={home.minorHitters}
           minorPitchers={home.minorPitchers}
-          folded
         />
       )}
     </div>

@@ -24,7 +24,9 @@
 #   variable DEPLOY_KNOWN_HOSTS   서버 호스트 키 한 줄(server-setup.sh가 출력). 처음 보는 서버에는 접속하지 않는다
 #   variable DEPLOY_PORT          SSH 포트(없으면 22)
 #   variable DEPLOY_PLATFORM      서버 CPU(linux/amd64 또는 linux/arm64, 없으면 linux/amd64). arm64면 ARM 러너에서 바로 만든다
-#   variable SITE_URL             공개 주소(없으면 https://DEPLOY_HOST). 배포 뒤 /healthz를 본다
+#   variable SITE_URL             공개 주소(예: https://example.com, 없으면 https://DEPLOY_HOST). 배포 뒤 /healthz를 본다.
+#                                 이미지에도 박혀 공유 미리보기·대표 주소·사이트맵이 쓴다(없으면 src/lib/share.ts의 기본 주소).
+#                                 도메인을 옮기면 이 값을 바꾸고 새로 병합(빌드)한다. 되돌리기 배포는 옛 이미지라 옛 주소가 나온다
 #   variable NEXT_PUBLIC_TEAM_LOGOS  off면 팀 로고 대신 팀 색 점(빌드할 때 코드에 박힌다). 없으면 로고를 쓴다
 name: deploy
 
@@ -141,6 +143,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_TEAM_LOGOS=${{ vars.NEXT_PUBLIC_TEAM_LOGOS }}
             APP_COMMIT=${{ steps.tag.outputs.commit }}
+            SITE_URL=${{ vars.SITE_URL }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha

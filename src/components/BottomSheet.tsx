@@ -9,7 +9,7 @@ import SheetCloseButton from "@/components/SheetCloseButton";
 /**
  * 아래에서 올라오는 창(640px 이상은 가운데 창)의 틀(이슈 #326). 거론 구단 창(LinkedTeamSheet)·성적표 창과 같은 모양이다:
  * <dialog>를 body로 띄우고(createPortal), 모달·스크롤 잠금·앱 알림은 useModalDialog, 아래로 끌어 닫기는 useSheetDrag.
- * 머리 줄(손잡이 + 제목 + 닫기)에만 끌기를 건다. 몸 안에서 끌어 옮기는 것(내 선수 순서 목록)이 끌어 닫기와 부딪히지 않게.
+ * 머리 줄(손잡이 + 제목 + 닫기)에만 끌기를 건다. 몸 안에서 끌어 옮기는 것(최근 폼 큰 선)이 끌어 닫기와 부딪히지 않게.
  * 닫기·바깥 누르기·Esc는 모두 onClose로 간다(주소 기록은 여는 쪽 useHistorySheet가 맡는다). 닫힐 때 이 부품은 통째로 지워진다.
  */
 export default function BottomSheet({

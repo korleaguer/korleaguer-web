@@ -132,7 +132,7 @@ function Article({ news }: { news: NewsPage }) {
           <span className="font-semibold">원제</span> <span lang={titleLang(news.title)}>{news.title}</span>
         </p>
       )}
-      {/* 출처 줄 오른쪽에 공유 단추(앱 밖 브라우저에서만. 앱은 머리글 단추) */}
+      {/* 출처 줄 오른쪽에 공유 단추 */}
       <div className="mt-2 flex items-center gap-2">
         <p className="min-w-0 flex-1 text-meta text-muted tabular-nums">
           {news.publisher} · {formatDate(news.publishedAt)} {formatTime(news.publishedAt)}

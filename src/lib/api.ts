@@ -29,7 +29,9 @@ export type GameBuzz = S["GameBuzz"];
 export type BuzzStat = NonNullable<S["GameBuzz"]["stat"]>;
 
 /** 선수 × 경기 한 줄 */
-export type GameLine = S["GameLine"];
+// startTimeTbd(시각 미정)는 서버 korleaguer/korleaguer-server#587부터 온다. 옛 서버 명세로 타입을 만들어도(웹 CI의 '서버 최신
+// 응답 명세로 타입 검사') 통과하게 없어도 되는 필드로 겹쳐 둔다. 새 명세에서는 필수 boolean 그대로다
+export type GameLine = S["GameLine"] & { startTimeTbd?: boolean };
 
 export type HitterSeason = S["HitterSeason"];
 
@@ -61,7 +63,7 @@ export type NewsListItem = S["NewsListResponseItem"];
 /** GET /api/news: 뉴스 탭 한 쪽 */
 type NewsList = S["NewsListResponse"];
 
-export type NewsTopic = S["NewsTopic"];
+export type NewsStory = S["NewsStory"];
 
 export type PostingPlayer = S["PostingSummaryPlayer"];
 
@@ -141,22 +143,28 @@ export type GameDetail = S["GameDetail"];
 
 export type GamePlay = S["GameDetailGamePlay"];
 
+/** 타석 하나에 들어온 공 기록(korleaguer-server#598). 타석을 시작할 때의 주자·아웃·점수와 공마다 판정·구종·구속·궤적 */
+export type PlayTrack = S["PlayTrack"];
+
+export type TrackPitch = S["PlayTrackPitch"];
+
+/** 공 하나의 궤적: MLB가 잰 처음 위치·속도·가속도(피트·초)와 홈플레이트까지 걸린 시간, 스트라이크존 위아래 높이 */
+export type PitchFlight = S["PlayTrackFlight"];
+
 export type GameHighlight = S["GameDetailGameHighlight"];
 
 /**
- * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 시즌 한국인 선수가 나온 메이저 경기의 하이라이트, 최신 경기부터.
+ * 영상 메뉴 목록(GET /api/videos, korleaguer-server#516). 지금 선수들이 나온 메이저 경기의 하이라이트를 지난 시즌(2019년부터,
+ * korleaguer-server#594)까지 준다. 장면 순이고 시즌 중에는 이번 시즌이 날짜순으로 먼저다. season은 지금 시즌이다.
  * 영상마다 그 선수의 경기 한 줄 기록이 붙는다. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
  */
 type VideosResponse = S["VideosResponse"];
 export type VideoItem = S["VideosResponseVideo"];
 
-/** 내 선수 카드의 기간 합계(타자). avg는 타수가 없으면 null */
-export type HitterPeriod = S["PeriodHitting"];
-
-/** 내 선수 카드의 기간 합계(투수). era는 이닝이 없으면 null */
-export type PitcherPeriod = S["PeriodPitching"];
-
-/** 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터) */
+/**
+ * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
+ * form·pitchingForm은 시즌 중 홈 선수 줄의 최근 폼(타자·투수, 서버 #570·#592, lib/recentForm)
+ */
 export type MyPlayer = S["MyPlayersResponseMyPlayer"];
 
 /**
@@ -167,29 +175,6 @@ export type MyPlayer = S["MyPlayersResponseMyPlayer"];
 export type CardStatusKind = S["CardStatus"]["kind"];
 
 export type CardStatus = S["CardStatus"];
-
-/** 팀 경기 하나에서의 출전: 선발 · 교체 · 출전(선발·교체 모름) · 결장 */
-export type PlayCode = NonNullable<S["CardPlay"]["recent"]>[number];
-
-/**
- * 출전 줄. 타자는 recent(지금 단계 기간이 시작된 뒤 팀 최근 10경기, 오래된 것부터)와
- * after(10경기가 안 되고 복귀·콜업 뒤면 그 시작), 투수는 최근 14일 등판 수와 마지막 등판이 며칠 전인지.
- */
-export type PlayLine = S["CardPlay"];
-
-/** 한 줄 소식. HOT은 좋은 일(주황), COLD는 안 좋은 일(본문 글자, 파랑은 쓰지 않는다) */
-export type FormFact = S["CardFact"];
-
-/**
- * RECENT 오늘까지 · LAST_PLAYED 마지막으로 뛴 날까지 · BEFORE_INJURY 다치기 전 ·
- * SEASON 시즌 합계(seasonTotals) · NONE 보여 줄 기록 없음
- */
-export type CardBasis = S["MyPlayersResponseMyPlayer"]["basis"];
-
-/** 한 단계의 시즌 합계. 타자는 atBats·hits·homeRuns·avg, 투수는 outs·inningsText·era·strikeouts·saves·holds */
-export type LevelTotals = S["LevelTotals"];
-
-export type SeasonTotals = S["MyPlayersResponseSeasonTotals"];
 
 /** GET /api/my?ids=1,2&days=7 */
 type MyPlayersResponse = S["MyPlayersResponse"];
@@ -355,7 +340,7 @@ function normalizeVideos(raw: VideosResponse): VideosResponse {
   };
 }
 
-/** 뉴스 탭 한 쪽. 링크를 걸 수 없는 기사(원문 주소가 http(s)가 아님)와 이름이 빈 선수·빈 낱말은 뺀다 */
+/** 뉴스 탭 한 쪽. 링크를 걸 수 없는 기사(원문 주소가 http(s)가 아님)와 이름이 빈 선수·이야기는 뺀다 */
 function normalizeNewsList(raw: NewsList): NewsList {
   return {
     ...raw,
@@ -370,7 +355,9 @@ function normalizeNewsList(raw: NewsList): NewsList {
     // 빈 글자는 없는 것으로 본다(빈 커서로 '더 보기'를 만들지 않는다)
     next: raw.next || null,
     query: raw.query || null,
-    topics: raw.topics.filter((t) => t.word !== ""),
+    story: raw.story || null,
+    // 옛 서버(korleaguer-server#619 전으로 되돌린 때)는 이 칸을 주지 않는다. 알약만 없이 기사 목록은 그대로 보인다
+    stories: (raw.stories ?? []).filter((s) => s.name !== ""),
   };
 }
 
@@ -428,25 +415,6 @@ function normalizeRecords(raw: RecordsResponse): RecordsResponse {
   };
 }
 
-function normalizeSameGames(raw: SameGamesResponse): SameGamesResponse {
-  return {
-    ...raw,
-    pairs: raw.pairs.map((p) => ({
-      ...p,
-      other: { ...p.other, photoUrl: photoUrl(p.other.photoUrl) },
-      meetings: p.meetings.map((m) => ({ mine: normalizeLine(m.mine), other: normalizeLine(m.other) })),
-    })),
-  };
-}
-
-function normalizeCompareLine(l: CompareLine): CompareLine {
-  return { ...l, player: normalizeSummary(l.player) };
-}
-
-function normalizeCompare(raw: CompareResponse): CompareResponse {
-  return { ...raw, me: raw.me && normalizeCompareLine(raw.me), others: raw.others.map(normalizeCompareLine) };
-}
-
 function normalizeMy(raw: MyPlayersResponse): MyPlayersResponse {
   return {
     ...raw,
@@ -468,20 +436,6 @@ export type RecordLeader = S["RecordLeader"];
 export type RecordNext = S["RecordNext"];
 
 export type RecordPassed = S["RecordPassed"];
-
-export type RecordBest = S["RecordBest"];
-
-/** 같은 경기에 나온 상대 선수 한 명과의 묶음(GET /api/players/{id}/same-games의 pairs) */
-export type SamePair = S["SameGamesResponsePair"];
-
-/** GET /api/players/{id}/same-games: 그 시즌 메이저 경기 중 다른 우리 선수와 같이 나온 경기. 많이 만난 순 */
-type SameGamesResponse = S["SameGamesResponse"];
-
-/** 두 선수 비교의 타자 한 줄(GET /api/players/{id}/compare). 숫자는 그 시즌 메이저 정규시즌 것이다 */
-export type CompareLine = S["CompareResponseLine"];
-
-/** GET /api/players/{id}/compare: 이 선수(me)와 견줄 수 있는 다른 우리 타자(others, 타석 많은 순). 투수·메이저 타석 없음이면 me가 null */
-type CompareResponse = S["CompareResponse"];
 
 /** 호출 실패 이유. 화면은 이 값을 보고 안내 문구를 고른다. */
 export type ApiFailure = "unreachable" | "notFound" | "badResponse";
@@ -555,12 +509,13 @@ async function newsFromApi(id: number) {
   return result;
 }
 
-async function newsListFromApi(player: string, before: string, q: string) {
+async function newsListFromApi(player: string, before: string, q: string, story: string) {
   "use cache";
   const query = new URLSearchParams();
   if (player) query.set("player", player);
   if (before) query.set("before", before);
   if (q) query.set("q", q);
+  if (story) query.set("story", story);
   const qs = query.toString();
   const result = await requestApi(`/api/news${qs ? `?${qs}` : ""}`, normalizeNewsList);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
@@ -577,20 +532,6 @@ async function myPlayersFromApi(ids: string, days: number) {
 async function recordsFromApi() {
   "use cache";
   const result = await requestApi("/api/records", normalizeRecords);
-  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
-  return result;
-}
-
-async function sameGamesFromApi(playerId: number) {
-  "use cache";
-  const result = await requestApi(`/api/players/${playerId}/same-games`, normalizeSameGames);
-  cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
-  return result;
-}
-
-async function compareFromApi(playerId: number) {
-  "use cache";
-  const result = await requestApi(`/api/players/${playerId}/compare`, normalizeCompare);
   cacheLife(result.ok ? { stale: 30, revalidate: 30, expire: 300 } : { stale: 0, revalidate: 1, expire: 2 });
   return result;
 }
@@ -673,12 +614,14 @@ export const getNews = cache(async (id: number) => {
 
 /**
  * GET /api/news: 뉴스 탭 한 쪽. player(한글 이름)가 null이면 전체, before는 앞 쪽의 next(null이면 첫 쪽),
- * q는 검색어(제목, null이면 거르지 않음)
+ * q는 검색어(제목, null이면 거르지 않음), story는 이야기 이름(null이면 거르지 않음)
  */
-export const getNewsList = cache(async (player: string | null, before: string | null, q: string | null = null) => {
-  await connection();
-  return newsListFromApi(player ?? "", before ?? "", q ?? "");
-});
+export const getNewsList = cache(
+  async (player: string | null, before: string | null, q: string | null = null, story: string | null = null) => {
+    await connection();
+    return newsListFromApi(player ?? "", before ?? "", q ?? "", story ?? "");
+  },
+);
 
 /** GET /api/my: 고른 선수들의 최근 days일 경기. ids는 "1,5,2"처럼 1명 이상(빈 목록은 api가 400) */
 const getMyPlayersCached = cache(async (ids: string, days: number) => {
@@ -694,7 +637,7 @@ const MY_IDS_PER_REQUEST = 20;
  * 예전에는 홈 층이 명단을 20명에서 잘라 21번째부터 말없이 빠지고, 비시즌 성적표는 400으로 통째 오류였다.
  * 하나라도 실패하면 실패로 돌려준다(몇 명만 빠진 화면은 빠진 줄 알 수 없고, 층의 'n명'도 말없이 틀린다. 층은 받지 못하면
  * 예전 '최근 경기'를 보인다). 20명 이하면 예전과 같은 요청 한 번이라
- * 캐시 열쇠도 같다('내 선수'는 쿠키가 20명까지라 늘 한 번). cache는 인자를 값이 아니라 참조로 비교하므로, 배열을 문자열로 바꿔 넘긴다.
+ * 캐시 열쇠도 같다. cache는 인자를 값이 아니라 참조로 비교하므로, 배열을 문자열로 바꿔 넘긴다.
  */
 export async function getMyPlayers(ids: readonly number[], days: number): Promise<ApiResult<MyPlayersResponse>> {
   // 묶음끼리는 api가 겹친 번호를 걸러 주지 못하니 먼저 거른다(명단·쿠키는 겹치지 않아 보통은 그대로다)
@@ -723,7 +666,7 @@ export async function getMyPlayers(ids: readonly number[], days: number): Promis
 const NEW_COUNTS_PER_REQUEST = 20;
 
 /**
- * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표·내 선수 카드의 '새 기사 n건', 이슈 #566).
+ * GET /api/news/new-counts: 선수 번호 → 이 기기의 지난 방문 뒤 새 기사 수(홈 성적표의 '새 기사 n건', 이슈 #566).
  * 기준 시각은 마지막 방문 쿠키에서 읽는다(lib/visit.ts). 처음 온 기기이거나, api가 이 기능보다 오래됐거나(400·404) 실패하면
  * 빈 표라 화면은 '새 기사' 없이 그대로 그린다. 0건인 선수는 표에 넣지 않는다
  */
@@ -746,18 +689,6 @@ export async function getNewCounts(ids: readonly number[]): Promise<Record<numbe
 export const getRecords = cache(async () => {
   await connection();
   return recordsFromApi();
-});
-
-/** GET /api/players/{id}/same-games: 같은 경기에 나온 우리 선수(선수 페이지 칸·홈 맞대결 카드) */
-export const getSameGames = cache(async (playerId: number) => {
-  await connection();
-  return sameGamesFromApi(playerId);
-});
-
-/** GET /api/players/{id}/compare: 두 선수 비교에 쓸 타자 시즌 성적 묶음(선수 페이지 비교 창) */
-export const getCompare = cache(async (playerId: number) => {
-  await connection();
-  return compareFromApi(playerId);
 });
 
 /** GET /api/players/{id}/games/{gamePk}: 경기 상세(타석별 기록·하이라이트) */

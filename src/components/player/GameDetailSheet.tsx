@@ -1,10 +1,11 @@
 "use client"; // 창을 열고 닫고, 고른 경기 상세를 브라우저에서 받아 와야 해서 클라이언트 컴포넌트다.
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import type { GameDetail, GameHighlight, GameLine, GamePlay, Role } from "@/lib/api";
+import { carryOf, replayAtBats } from "@/lib/atbat";
 import { lineOf, type CalendarDay, type LogGame } from "@/lib/gameLog";
-import { formatDate, formatLineup, formatSummary, formatTime } from "@/lib/format";
+import { formatDate, formatLineup, formatStartTime, formatSummary } from "@/lib/format";
 import { haptic } from "@/lib/app";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { useSheetDrag } from "@/lib/useSheetDrag";
@@ -14,6 +15,8 @@ import ResultPill from "@/components/ResultPill";
 import ScoreText from "@/components/ScoreText";
 import StepButton from "@/components/StepButton";
 import TeamName from "@/components/TeamName";
+import ExternalLinkIcon from "@/components/ExternalLinkIcon";
+import AtBatReplay from "./AtBatReplay";
 import type { Clip } from "./ClipPlayer";
 import PostseasonLine from "@/components/PostseasonLine";
 import Words from "@/components/Words";
@@ -172,8 +175,7 @@ export default function GameDetailSheet({
 }
 
 /**
- * 앞뒤 경기 버튼: 내 선수 카드와 같은 화살표 버튼(StepButton, 첫·끝 경기면 꺼진다) + 누르면 앱 안이면 고르기 틱.
- * 흰 창 위라 마우스를 올리면 surface-2 원
+ * 앞뒤 경기 버튼: 화살표 버튼(StepButton, 첫·끝 경기면 꺼진다) + 누르면 앱 안이면 고르기 틱
  */
 function NavButton({ label, onClick, dir }: { label: string; onClick: (() => void) | null; dir: "prev" | "next" }) {
   return (
@@ -187,7 +189,6 @@ function NavButton({ label, onClick, dir }: { label: string; onClick: (() => voi
           onClick();
         })
       }
-      hoverClass="hover:bg-surface-2"
     />
   );
 }
@@ -319,7 +320,11 @@ function EntryDetail({
           : "이 경기에는 나오지 않았어요."
         : line.gameStatus === "postponed" || line.gameStatus === "suspended"
           ? "경기가 연기됐어요."
-          : `아직 경기 전이에요 · ${formatTime(line.startTimeKst)} 시작`;
+          : line.gameStatus === "canceled"
+            ? "경기가 취소됐어요."
+            : line.startTimeTbd
+              ? "아직 경기 전이에요 · 시작 시각 미정"
+              : `아직 경기 전이에요 · ${formatStartTime(line)} 시작`;
     return <p className="px-4 pt-5 pb-2 text-body text-muted">{message}</p>;
   }
   if (load.state === "loading") return <DetailSkeleton />;
@@ -344,7 +349,7 @@ function EntryDetail({
       </div>
     );
   }
-  return <DetailContent playerId={playerId} gamePk={gamePk} detail={load.detail} scrollRef={scrollRef} />;
+  return <DetailContent playerId={playerId} gamePk={gamePk} line={line} detail={load.detail} scrollRef={scrollRef} />;
 }
 
 function DetailSkeleton() {
@@ -364,21 +369,29 @@ function playTitle(play: GamePlay): string {
   return `${play.inning}회 ${play.resultKo}`;
 }
 
+/**
+ * 경기 상세 본문. 공 궤적 기록이 있는 경기는 '타석 다시 보기'(AtBatReplay)로 보이고, 영상(타석 ▶ 영상·하이라이트)은 그 무대
+ * 자리에서 튼다. 궤적이 없는 경기(기록을 채우기 전 경기, 추적 장비 없는 마이너 구장)는 영상과 글자 타석 목록으로 보인다
+ */
 function DetailContent({
   playerId,
   gamePk,
+  line,
   detail,
   scrollRef,
 }: {
   playerId: number;
   gamePk: number;
+  line: GameLine;
   detail: GameDetail;
   scrollRef: RefObject<HTMLDivElement | null>;
 }) {
   const pitcher = detail.role === "PITCHER";
-  const first = detail.highlights[0] ?? null;
+  const atBats = useMemo(() => replayAtBats(detail.plays), [detail.plays]);
+  const first = detail.highlights.at(0) ?? null;
+  // 다시 보기가 있으면 무대가 먼저다. 첫 하이라이트를 미리 올려 두지 않고, 고르면 무대 자리에서 튼다
   const [clip, setClip] = useState<(Clip & { label: string; original: string | null; sub: string | null }) | null>(() =>
-    first
+    first && !atBats
       ? {
           key: `h-0`,
           hlsUrl: first.hlsUrl,
@@ -435,6 +448,18 @@ function DetailContent({
     setLoadingPlay(null);
   };
 
+  /** 영상이 창 맨 위(다시 보기에서는 무대 자리)에 있어 그리로 올린다 */
+  const scrollToClip = useCallback(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [scrollRef]);
+
+  /** 다시 보기에서 타석·공을 다시 골랐을 때: 무대를 덮은 영상을 걷고, 받던 영상도 그만둔다 */
+  const leaveClip = () => {
+    cancelClip();
+    setClipStatus("");
+    setClip(null);
+  };
+
   const showHighlight = (i: number) => {
     const h = detail.highlights[i];
     cancelClip();
@@ -442,6 +467,11 @@ function DetailContent({
     // 앞서 못 받은 타석 안내·낭독 줄은 지난 일이라 지운다(▶를 새로 누를 때와 같다)
     setClipNotice(null);
     setClipStatus("");
+    // 다시 보기에서는 하이라이트 목록이 무대보다 한참 아래라, 영상이 뜨는 무대로 올리고 포커스도 옮긴다
+    if (atBats) {
+      focusClipRef.current = true;
+      scrollToClip();
+    }
     setClip({ key: `h-${i}`, hlsUrl: h.hlsUrl, mp4Url: h.mp4Url, posterUrl: h.imageUrl, autoPlay: true, label: highlightTitle(h).main, original: highlightTitle(h).original, sub: highlightSub(h.durationSec) });
   };
 
@@ -473,11 +503,99 @@ function DetailContent({
       setClipStatus("");
       focusClipRef.current = true;
       setClip({ key: `p-${play.playId}`, hlsUrl: null, mp4Url, posterUrl: null, autoPlay: true, label: playTitle(play), original: null, sub: "그 타석 마지막 공" });
-      // 영상이 창 맨 위에 있어 그리로 올린다
-      scrollRef.current?.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      scrollToClip();
     },
-    [gamePk, playerId, scrollRef],
+    [gamePk, playerId, scrollToClip],
   );
+
+  /* 하이라이트 고르기. 휴대폰은 가로로 밀어 보고, 640px 이상 가운데 창은 3개씩 줄을 바꾼다
+     (가로로 밀면 4번째부터 창 밖으로 잘렸고, PC 마우스로는 옆으로 밀 수단이 없었다, 11-17 전수조사) */
+  const highlightList = (
+    <ul className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      {detail.highlights.map((h, i) => {
+        const on = clip?.key === `h-${i}`;
+        return (
+          <li key={`${h.title}-${i}`} className="w-36 shrink-0">
+            <button
+              type="button"
+              // 하나만 고르는 영상이라 aria-pressed(켬·끔) 대신 '지금 보는 영상'으로 알린다(11-17 전수조사)
+              aria-current={on ? "true" : undefined}
+              onClick={() => showHighlight(i)}
+              className={`press-soft block w-full rounded-lg text-left ${on ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`}
+            >
+              {h.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- MLB 서버 사진을 브라우저가 바로 받는다(우리 서버를 거치지 않음)
+                <img src={h.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-video w-full rounded-lg bg-surface-2 object-cover" />
+              ) : (
+                <span className="block aspect-video w-full rounded-lg bg-surface-2" />
+              )}
+              <span className="mt-1 line-clamp-2 block text-caption">{highlightTitle(h).main}</span>
+              {/* 한국어 제목이 있으면 영어 원제는 흐린 둘째 줄, 목록 칸에서는 한 줄만 */}
+              {h.titleKo && <span className="block truncate text-caption text-muted">{h.title}</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const footer = (
+    <>
+      <p className="mt-4 text-micro text-muted">
+        기록·영상 출처: MLB, Baseball Savant
+        {/* 타석 다시 보기의 타자 동작은 CC BY-NC-SA 자료를 바탕으로 만든 것이라, 그 그림이 보이는 화면에 자료와 라이선스를 적는다 */}
+        {atBats && " · 타자 동작은 아래 자료를 바탕으로 만든 그림"}
+      </p>
+      {/* 링크 둘은 글과 따로 한 줄에 나란히 둔다. 글 사이에 두면 줄이 갈릴 때 위아래 링크의 누름 영역(44px)이 겹친다 */}
+      {atBats && (
+        <p className="flex flex-wrap gap-x-4 text-micro text-muted">
+          <SourceLink href="https://github.com/drivelineresearch/openbiomechanics">Driveline OpenBiomechanics Project</SourceLink>
+          <SourceLink href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</SourceLink>
+        </p>
+      )}
+      <p aria-live="polite" className="sr-only">
+        {clipStatus}
+      </p>
+    </>
+  );
+
+  if (atBats) {
+    return (
+      <div className="pt-2">
+        <AtBatReplay
+          line={line}
+          atBats={atBats}
+          pitcher={pitcher}
+          video={
+            clip && (
+              // 포커스만 받고 Tab 순서에는 넣지 않는다(-1). 무대(어두운 바탕) 위라 글자는 무대용 크기(.atbat-caption)다
+              <figure ref={figureRef} tabIndex={-1} aria-label={`${clip.label} 영상`} className="rounded-xl">
+                <ClipPlayer clip={clip} />
+                <figcaption className="atbat-caption mt-2 truncate px-3 text-center text-white/70">
+                  {clip.key.startsWith("p-") ? clip.sub : clip.label}
+                </figcaption>
+              </figure>
+            )
+          }
+          onLeaveVideo={leaveClip}
+          clip={{
+            available: detail.clips,
+            loadingPlayId: loadingPlay,
+            notice: clipNotice ? { playId: clipNotice.playId, text: CLIP_FAILURE[clipNotice.failure] } : null,
+            onPlay: showPlay,
+          }}
+        />
+        <div className="px-4">
+          {detail.highlights.length > 0 && (
+            <>
+              <h3 className="mt-5 text-label text-muted">하이라이트 영상</h3>
+              {highlightList}
+            </>
+          )}
+          {footer}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 pt-4">
@@ -498,36 +616,8 @@ function DetailContent({
         <p className="text-meta text-muted">마이너 경기 · 영상 없음</p>
       ) : null}
 
-      {/* 하이라이트가 여럿이면 고르기. 휴대폰은 가로로 밀어 보고, 640px 이상 가운데 창은 3개씩 줄을 바꾼다
-          (가로로 밀면 4번째부터 창 밖으로 잘렸고, PC 마우스로는 옆으로 밀 수단이 없었다, 11-17 전수조사) */}
-      {detail.highlights.length > 1 && (
-        <ul className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
-          {detail.highlights.map((h, i) => {
-            const on = clip?.key === `h-${i}`;
-            return (
-              <li key={`${h.title}-${i}`} className="w-36 shrink-0">
-                <button
-                  type="button"
-                  // 하나만 고르는 영상이라 aria-pressed(켬·끔) 대신 '지금 보는 영상'으로 알린다(11-17 전수조사)
-                  aria-current={on ? "true" : undefined}
-                  onClick={() => showHighlight(i)}
-                  className={`press-soft block w-full rounded-lg text-left ${on ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`}
-                >
-                  {h.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- MLB 서버 사진을 브라우저가 바로 받는다(우리 서버를 거치지 않음)
-                    <img src={h.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-video w-full rounded-lg bg-surface-2 object-cover" />
-                  ) : (
-                    <span className="block aspect-video w-full rounded-lg bg-surface-2" />
-                  )}
-                  <span className="mt-1 line-clamp-2 block text-caption">{highlightTitle(h).main}</span>
-                  {/* 한국어 제목이 있으면 영어 원제는 흐린 둘째 줄, 목록 칸에서는 한 줄만 */}
-                  {h.titleKo && <span className="block truncate text-caption text-muted">{h.title}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {/* 하이라이트가 여럿이면 고르기(하나면 위 영상이 그것이다) */}
+      {detail.highlights.length > 1 && highlightList}
 
       <h3 className="mt-5 text-label text-muted">
         {pitcher ? `상대 타자 ${detail.plays.length}명` : `타석별 (${detail.plays.length}타석)`}
@@ -552,11 +642,19 @@ function DetailContent({
           ))}
         </ol>
       )}
-      <p className="mt-4 text-micro text-muted">기록·영상 출처: MLB, Baseball Savant</p>
-      <p aria-live="polite" className="sr-only">
-        {clipStatus}
-      </p>
+      {footer}
     </div>
+  );
+}
+
+/** 출처 줄 아래의 바깥 링크(새 탭). 높이가 누름 영역이라 앱 작은 글씨(0.85배)에서도 44px 아래로 줄지 않게 한다 */
+function SourceLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-[max(2.75rem,44px)] items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+      {children}
+      <ExternalLinkIcon />
+      <span className="sr-only"> (새 탭에서 열림)</span>
+    </a>
   );
 }
 
@@ -625,9 +723,10 @@ function PlayRow({
     .filter(Boolean)
     .join(" ");
   const meta = [play.opponentName ? `vs ${play.opponentName}` : null, pitch || null].filter(Boolean).join(" · ");
+  const carry = carryOf(play);
   const batted =
     play.exitKmh != null
-      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, play.distanceM ? `${play.distanceM}m` : null]
+      ? [`타구 ${play.exitKmh}km/h`, play.launchAngle != null ? `발사각 ${play.launchAngle}°` : null, carry ? `${carry}m` : null]
           .filter(Boolean)
           .join(" · ")
       : null;

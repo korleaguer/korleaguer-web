@@ -4,7 +4,22 @@
 @source not "../../DESIGN.md";
 
 /*
- * 화면 전체에서 쓰는 색. 다크 모드는 운영체제 설정(prefers-color-scheme)을 따른다.
+ * 어두운 화면일 때. Tailwind의 dark:와 이 파일의 @variant dark가 함께 쓴다.
+ * 고른 값(<html data-theme>, lib/theme.ts)이 있으면 그것이, 없으면 기기 설정이 정한다.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/*
+ * 화면 전체에서 쓰는 색. 다크 모드는 기기 설정을 따르고, 머리글 버튼으로 고르면 고른 쪽을 따른다(아래 dark 변형).
  * 회색 바탕 위 흰 카드, 강조는 파랑 하나. 글자색은 바탕 대비 4.5:1 이상으로 맞춘다.
  */
 :root {
@@ -23,21 +38,12 @@
   --avatar-bg: #e8ebef; /* 선수 사진 원 바탕(흰 유니폼이 묻히지 않을 만큼) */
   --muted: #5b6270;
 
-  /* 파랑: 브랜드·메이저·선택·좋음. 채운 파랑은 로고 상자·'승' 알약·경기별 막대, 진한 파랑 글자는 1위 숫자·현재 메뉴·링크·고른 날짜.
+  /* 파랑: 브랜드·메이저·선택·좋음. 채운 파랑은 로고 상자·'승' 알약·경기 달력 칸, 진한 파랑 글자는 1위 숫자·현재 메뉴·링크·고른 날짜.
      '나빠짐'에는 쓰지 않는다(본문 글자, 11-17 사용자 결정) */
   --accent: #2563eb;
   --accent-fg: #ffffff; /* 채운 파랑 위 글자 */
   --accent-ink: #1d4ed8;
   --accent-soft: #e8efff; /* 현재 메뉴 알약 */
-
-  /*
-   * 내 선수 경기별 막대(이슈 #273). 안 고른 막대는 한 단계 옅은 단색(흰 카드 대비 3.31:1), 고른 막대는 파랑 + 본문색 테두리.
-   * 예전에는 파랑을 35%(다크 55%)로 흐려 흰 카드 대비 1.67:1이었고, 다크에서는 고른 막대와 거의 같았다(WCAG 1.4.11)
-   */
-  --game-bar: #5c8af0;
-  --game-bar-on: var(--accent);
-  /* 내 선수 출전 줄의 '선발·교체를 모르는 출전' 칸. 밝은 모드는 안 고른 막대 색이고, 다크 모드는 아래에서 따로 정한다 */
-  --strip-played: var(--game-bar);
 
   /* 패·무 알약 */
   --neutral-pill: #e5e7eb;
@@ -69,7 +75,7 @@
   --fa-fg: #6d28d9;
 
   /*
-   * 불꽃 주황: 좋은 활약에만(홈런·멀티히트·승리·세이브·무실점 배지, 연속 기록, 시즌보다 좋아짐).
+   * 불꽃 주황: 좋은 활약에만(홈런·멀티히트·승리·세이브·무실점 배지, 연속 기록).
    * hot = 점, hot-strong = 채운 배지(흰 글자), hot-ink = 글자, hot-soft = 옅은 배지 바탕
    */
   --hot: #ea580c;
@@ -82,8 +88,8 @@
   --shadow-card-hover: 0 4px 14px rgb(16 24 40 / 0.1), 0 1px 2px rgb(16 24 40 / 0.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --background: #0e1116;
     --foreground: #e8eaee;
     --surface: #191d24;
@@ -97,12 +103,6 @@
     --accent-fg: #ffffff;
     --accent-ink: #8db1ff;
     --accent-soft: #1d2a47;
-
-    /* 어두운 카드에서는 파랑 그대로가 안 고른 막대(3.27:1), 고른 막대는 밝은 파랑 */
-    --game-bar: var(--accent);
-    --game-bar-on: var(--accent-ink);
-    /* 출전 줄 '출전' 칸: 안 고른 막대 색(accent)이면 선발 칸(accent)과 같아져서 밝은 파랑 */
-    --strip-played: var(--game-bar-on);
 
     --neutral-pill: #2e3440;
     --neutral-pill-fg: #d3d8e0;
@@ -135,6 +135,15 @@
   }
 }
 
+/* 고른 화면이 기기 설정과 다르면 브라우저가 그리는 것(스크롤바·체크박스)도 고른 쪽으로 */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /*
  * 팀 색(--team)을 색으로 등록한다. 그래야 값이 바뀔 때 전환(transition)이 된다:
  * 선수 페이지에서 소속팀 사진을 넘기면 머리 카드 띠가 그 팀 색으로 부드럽게 옮겨 간다(.team-band).
@@ -159,9 +168,6 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
-  --color-game-bar: var(--game-bar);
-  --color-game-bar-on: var(--game-bar-on);
-  --color-strip-played: var(--strip-played);
   --color-neutral-pill: var(--neutral-pill);
   --color-neutral-pill-fg: var(--neutral-pill-fg);
   --color-notice-bg: var(--notice-bg);
@@ -216,7 +222,7 @@
 @theme {
   --text-*: initial;
 
-  /* 카드마다 하나뿐인 큰 숫자(내 선수 최근 타율, MLB 도전 큰 D-day) */
+  /* 카드마다 하나뿐인 큰 숫자(MLB 도전 큰 D-day) */
   --text-stat-form: 2.75rem;
   --text-stat-form--line-height: 1;
   --text-stat-form--letter-spacing: -0.03em;
@@ -234,7 +240,7 @@
   --text-display--letter-spacing: -0.02em;
   --text-display--font-weight: 800;
 
-  /* 섹션 제목, 큰 카드 이름(내 선수 카드, 성적표) */
+  /* 섹션 제목, 큰 카드 이름(성적표) */
   --text-title: 1.25rem;
   --text-title--line-height: 1.3;
   --text-title--letter-spacing: -0.02em;
@@ -258,7 +264,7 @@
   --text-score--letter-spacing: 0.02em;
   --text-score--font-weight: 800;
 
-  /* 카드·목록 선수 이름, 판정 한 줄 제목, 상태 안내 제목, 앱 머리글 제목, 워드마크, 경기 기록 날짜, 내 선수 카드 작은 숫자 셋 */
+  /* 카드·목록 선수 이름, 판정 한 줄 제목, 상태 안내 제목, 앱 머리글 제목, 워드마크, 경기 기록 날짜 */
   --text-heading: 1.0625rem;
   --text-heading--line-height: 1.3;
   --text-heading--letter-spacing: -0.02em;
@@ -338,12 +344,6 @@
 @custom-variant in-ios-app (&:where([data-app="ios"] *));
 
 /*
- * 안드로이드 앱 안에서만. 기기마다 익숙한 그림이 다른 곳(공유 버튼: 아이폰은 위 화살표가 나오는 상자, 안드로이드는 점 셋을 잇는 선)에 쓴다.
- * 서버가 그린 HTML과 상관없이 CSS로 갈려서 화면을 이어받을 때 그림이 바뀌며 깜빡이지 않는다.
- */
-@custom-variant in-android-app (&:where([data-app="android"] *));
-
-/*
  * 아래 규칙은 @layer base / components 안에 둔다.
  * 레이어 밖에 두면 Tailwind 클래스(focus-visible:outline-none 등)보다 항상 이겨 버린다.
  */
@@ -401,7 +401,7 @@
   /*
    * 앱 안 글자 선택은 누르는 것(링크·버튼·탭·알약·메뉴)에만 막는다. 길게 눌러 고르다 글자가 잡히면 앱답지 않다.
    * 예전에는 문서 전체를 막아 기사 요약을 복사하거나 '선택 항목 말하기'(손쉬운 사용)로 들을 수 없었다(전수조사).
-   * 끌어서 쓰는 곳(내 선수 순서 손잡이는 버튼, 경기·구단 창 머리와 알림 띠는 select-none, 막대 훑기는 select-none)도 막힌 그대로다.
+   * 끌어서 쓰는 곳(경기·구단 창 머리와 알림 띠는 select-none, 막대 훑기는 select-none)도 막힌 그대로다.
    * 누르면 선수 화면으로 가는 표 줄(홈 기록 표의 [data-href])도 누르는 것이라 막는다(빠뜨렸더니 숫자 칸을 길게 누르면 글자가 잡혔다)
    */
   html[data-app] :is(a, button, [role="button"], [role="tab"], [role="slider"], summary, label, nav, [data-href]) {
@@ -434,7 +434,7 @@
   }
 
   /*
-   * 위에 붙은 띠 안의 버튼·링크(앱 머리글의 뒤로·공유·로고, 아래 붙은 바로 가기 탭 알약)는 위에서 띄운 띠 안에 있어서,
+   * 위에 붙은 띠 안의 버튼·링크(앱 머리글의 뒤로·사람 원, 아래 붙은 바로 가기 탭 알약)는 위에서 띄운 띠 안에 있어서,
    * 포커스가 들어가면 브라우저가 가려졌다고 보고 페이지를 끌어올렸다. 띠는 붙어 있어 그대로이고 읽던 자리만 튄다
    * (375px 선수 페이지에서 크로뮴은 알약마다 410px·앱 머리글 버튼 436px, WebKit은 48px·110px, 리뷰 지적).
    * 스크롤 상자를 띄운 만큼 아래로 옮겨 보이는 칸 안에 들게 한다. 위만 음수로 줄이면 상자 높이가 음수가 되어
@@ -501,7 +501,7 @@
 
   /*
    * Windows 고대비 모드(forced colors). 브라우저가 바탕색·그림자를 지우고 글자·테두리를 사용자 색으로 바꾼다.
-   * 그래서 바탕색으로 그린 막대 그래프가 사라지고(경기별 막대는 점선 '결장'만 남았다), 그림자로 그린 카드 경계·
+   * 그래서 바탕색으로 그린 막대 그래프가 사라지고(예전 경기별 막대는 점선 '결장'만 남았다), 그림자로 그린 카드 경계·
    * 버튼 모양·검색칸 테두리와 포커스도 사라졌다(전수조사). 고대비 모드에서만 적용되어 평소 화면·크기는 그대로다.
    * 휴대폰에는 이 모드가 없다.
    */
@@ -528,7 +528,7 @@
 
     /*
      * 막대 그래프(data-bar, 역대 계약·거론 구단 기사 수 .ink-bar)는 사용자 색으로 다시 칠한다: 보통 막대는 글자색,
-     * 흐린 막대(MLB 중 위치의 아래 절반·기록 없는 날 바닥 줄)는 흐린 글자색, 고른 막대는 강조색. 막대의 색은 style 속성으로도
+     * 흐린 막대(MLB 중 위치의 아래 절반·기록 없는 날 바닥 줄)는 흐린 글자색. 막대의 색은 style 속성으로도
      * 들어와서 !important로 덮는다. 막대 안에는 글자가 없어 forced-color-adjust: none이 글자를 건드리지 않는다
      */
     :is([data-bar], .ink-bar) {
@@ -558,14 +558,6 @@
       forced-color-adjust: none;
       background: CanvasText !important;
       fill: CanvasText !important;
-    }
-
-    /*
-     * 내 선수 경기별 막대: 고른 막대는 강조색(색이 고른 것을 알린다). 막대 하나하나는 하나만 고르는 라디오(role="radio", aria-checked)다.
-     * 안 고른 막대도 투명도 없는 단색이라(이슈 #273) 투명도를 걷는 규칙은 두지 않는다
-     */
-    [aria-checked="true"] [data-bar] {
-      background: Highlight !important;
     }
 
     /* MLB 중 위치 막대의 바탕 줄(100% 길이)은 선으로 */
@@ -693,8 +685,8 @@
     }
   }
 
-  @media (prefers-color-scheme: dark) {
-    .team-band {
+  .team-band {
+    @variant dark {
       --band-from: color-mix(in oklab, var(--team), white 32%);
     }
   }
@@ -717,39 +709,8 @@
   }
 
   /*
-   * 내 선수 카드 위쪽 팀 색 무대. 배경 없는 선수 사진이 서는 자리다.
-   * 사진 뒤(오른쪽)를 가장 진하게 두고 머리 뒤에 은은한 빛을 넣어, 사진이 바랜 색 위에 떠 보이지 않게 한다.
-   * 아래 끝을 살짝 어둡게 해서 띠 아래로 잘린 어깨가 바닥에 닿아 보이게 한다. --team = 팀 색
-   */
-  .player-stage {
-    --stage: var(--team);
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(72px 60px at calc(100% - 62px) 38%, color-mix(in srgb, white 34%, transparent), transparent 70%),
-      linear-gradient(100deg, color-mix(in srgb, var(--stage) 78%, var(--surface)) 0%, var(--stage) 55%, color-mix(in oklab, var(--stage), black 18%) 100%);
-  }
-
-  .player-stage::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 22px;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.12));
-    pointer-events: none;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .player-stage {
-      /* 어두운 팀 색(남색·갈색)이 어두운 카드에 묻히지 않게 조금만 밝힌다. 너무 밝히면 사진 뒤가 바래 보인다 */
-      --stage: color-mix(in oklab, var(--team), white 20%);
-    }
-  }
-
-  /*
    * 홈 MLB 도전 카드 맨 위 원소속 KBO 구단 색 띠(선수 1명일 때). 사진이 왼쪽에 걸치므로 왼쪽이 가장 진하고 오른쪽으로 옅어진다.
-   * 선수 페이지 무대(.player-stage)의 흰 빛 얼룩은 오른쪽에 선 사진 뒤 조명이라 여기서는 쓰지 않는다
-   * (PC에서 카드 폭으로 늘면 얼룩이 찌꺼기처럼 보였다, 11-12 PC 평가). --team = 구단 색
+   * 사진 뒤 흰 빛 얼룩은 쓰지 않는다(PC에서 카드 폭으로 늘면 얼룩이 찌꺼기처럼 보였다, 11-12 PC 평가). --team = 구단 색
    */
   .posting-band {
     --stage: var(--team);
@@ -758,8 +719,8 @@
     background: linear-gradient(90deg, var(--stage) 0%, color-mix(in oklab, var(--stage) 55%, var(--surface)) 100%);
   }
 
-  @media (prefers-color-scheme: dark) {
-    .posting-band {
+  .posting-band {
+    @variant dark {
       --stage: color-mix(in oklab, var(--team), white 20%);
     }
   }
@@ -779,15 +740,8 @@
     animation: celebrate-pop 300ms var(--ease-out-expo) var(--celebrate-delay, 0ms) backwards;
   }
 
-  /* 내 선수 카드의 경기별 막대가 처음 그려질 때 아래에서 자란다. --i = 막대 순서 */
-  .bar-rise {
-    transform-origin: bottom;
-    animation: bar-rise 260ms var(--ease-out-expo) backwards;
-    animation-delay: calc(min(var(--i, 0), 10) * 30ms);
-  }
-
   /*
-   * 접혀 있던 맨 아래 목록이 펼쳐질 때('더 보기', 홈 선수별 기록) 새로 나온 내용이 살짝 내려오며 나타난다.
+   * 접혀 있던 맨 아래 목록이 펼쳐질 때('더 보기') 새로 나온 내용이 살짝 내려오며 나타난다.
    * 툭 튀어나오면 어디까지가 새로 나온 줄인지 눈이 놓친다. 숨김(hidden)이 풀리거나 새로 그려질 때마다 다시 돈다.
    * 기록 숫자는 움직이지 않는다: 수시로 바뀌는 값이 아니라서 볼 때마다 오르내리면 어지럽다(이슈 #92).
    */
@@ -845,7 +799,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .card-rise,
-    .bar-rise,
     .celebrate[data-play],
     .reveal {
       animation: none;
@@ -1039,34 +992,6 @@
   }
 
   /*
-   * 내 선수 경기별 막대 아래 날짜(GameBars, 이슈 #303). 칸 폭은 카드에 묶여 있는데 앱 큰 글씨에서는 글자와 칸 사이(rem)가 함께 커져,
-   * 2배 360px에서 14일 칸이 10px로 줄고 날짜가 '8910111213'처럼 붙었다. 날짜는 큰 글씨 그대로 두고 걸러 쓴다(하루 걸러 등):
-   * GameBars가 날짜마다 오른쪽 이웃 날짜까지 비워 둘 자리(--day-room, 칸 수)를 주고, 칸 간격((묶음 폭 + 칸 사이) / 칸 수) × 자리가
-   * 날짜 폭과 틈(두 자리 굵게 약 1.3em + 0.2em = 1.5em)보다 좁으면 그 글씨를 0으로 접는다(잰 값 × 1000을 0~글자 크기로 자른다).
-   * 줄 높이는 그대로라 막대가 움직이지 않는다. 자리가 없는 날짜(고른 날짜·가장 최근 날짜 등)는 늘 보인다. 보통 크기에서는 320px 휴대폰
-   * 14일 칸 간격(18.6px)도 날짜 폭(18px)보다 넓어 지금처럼 날마다 보인다. 한 자리 날짜(1~9일)도 같은 문턱으로 재서 한 줄 안에서 거르는
-   * 간격이 고르다(2배 360px에서는 한 자리 날짜끼리도 틈이 3px 안팎이라 붙어 보인다). 30일의 5칸마다 날짜는 앱 배율 상한(2배)·320px에서도
-   * 틈이 4px 넘어 재지 않고, 마지막 날짜와 붙는 바로 앞 날짜만 잰다(PR #305 리뷰에서 잼).
-   */
-  .bar-days {
-    container-type: inline-size;
-  }
-
-  .bar-day {
-    --day-fit: calc(((100cqi + var(--bar-gap)) / var(--bar-n) * var(--day-room, 99) - var(--text-caption) * 1.5) * 1000);
-  }
-
-  .bar-day-num {
-    font-size: clamp(0px, var(--day-fit), var(--text-caption));
-    line-height: var(--text-caption--line-height);
-  }
-
-  .bar-day-week {
-    font-size: clamp(0px, var(--day-fit), var(--text-micro));
-    line-height: var(--text-micro--line-height);
-  }
-
-  /*
    * 선수 페이지 타격 흐름 그래프 오른쪽 값 눈금 숫자('+20%'·'0'·'−20%', WrcTrend, 이슈 #279). 눈금 사이 간격은 그래프 높이
    * (150·180px)에 묶여 글자를 따라 커지지 않아서, 글자만 키우면 숫자끼리 붙는다(2배 22px에서 김하성 '100'·'80' 사이 틈 약 4px,
    * 범위가 더 넓은 선수는 맞닿는다). 숫자 크기를 가장 좁은 눈금 사이 간격(--tick-gap, 그래프 높이에 대한 비율)까지만 키운다:
@@ -1080,6 +1005,63 @@
   .trend-tick {
     font-size: min(var(--text-micro), 100cqh * var(--tick-gap, 1));
     line-height: var(--text-micro--line-height);
+  }
+
+  /*
+   * 타석 다시 보기 무대(AtBatReplay) 위 글자. 무대는 구장 그림에 맞춘 고정 높이(340px)라, 글자가 기기 글자 크기를 따라 커지면
+   * 점수판과 알약이 공과 타자를 덮는다. 그래서 역할 크기까지만 커지고 그 위로는 px에 묶는다(보통 크기에서는 역할 크기 그대로다).
+   * 같은 내용(결과·판정·구속)이 글자 크기를 따르는 무대 아래 결과 줄과 공 목록에 있다. 점수판 내용(이닝·아웃·주자·점수)은
+   * 큰 글씨에서만 결과 줄 아래에 글자로 나온다(.atbat-large-text). 굵기는 쓰는 곳에서 정한다.
+   */
+  /* 점수판 팀 이름, 볼카운트 글자(Micro) */
+  .atbat-micro {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  /* 점수판 바탕 글자, 무대 자리 영상 아래 한 줄(Caption) */
+  .atbat-caption {
+    font-size: min(var(--text-caption), 12px);
+    line-height: 1;
+  }
+
+  /* 이닝, 알약(몇 구·판정·구종), 번호 원, '투구/타구'·'공 보기' 버튼(Label) */
+  .atbat-label {
+    font-size: min(var(--text-label), 13px);
+    line-height: 1;
+  }
+
+  /* 점수, 구속 숫자(Summary) */
+  .atbat-figure {
+    font-size: min(var(--text-summary), 15px);
+    line-height: 1;
+  }
+
+  /* 타석 결과('안타'·'삼진', Stat Hero). 타자의 홈런만 가장 큰 숫자 크기(Stat Form)로 쓴다 */
+  .atbat-call,
+  .atbat-call-big {
+    font-size: min(var(--text-stat-hero), 28px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-shadow:
+      0 2px 14px rgb(0 0 0 / 0.67),
+      0 0 2px rgb(0 0 0 / 0.53);
+  }
+
+  .atbat-call-big {
+    font-size: min(var(--text-stat-form), 44px);
+    letter-spacing: -0.03em;
+  }
+
+  /*
+   * 큰 글씨에서만 보이는 줄(무대 위 점수판의 글자판). 루트 글자가 19px(약 1.2배)를 넘으면 열리고, 그 아래에서는 높이 0이다.
+   * 보통 크기에서는 점수판이 읽히므로 같은 말을 두 번 보이지 않는다. 글자 배율은 앱(--app-font-scale)으로 바뀌든 브라우저 설정으로
+   * 바뀌든 rem에 드러나서 rem과 px의 차로 가른다.
+   */
+  .atbat-large-text {
+    max-height: clamp(0px, (1rem - 19px) * 999, 8rem);
+    overflow: hidden;
   }
 }
 
@@ -1146,15 +1128,6 @@
   }
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
     transform: none;
   }
 }
@@ -1361,5 +1334,23 @@
   overscroll-behavior-x: contain;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* 타석 다시 보기(AtBatReplay): 타석이 끝나 점수가 바뀌면 점수판 숫자가 한 번 커졌다 돌아온다 */
+.atbat-score-pop {
+  animation: atbat-score-pop 300ms var(--ease-out-expo);
+}
+
+@keyframes atbat-score-pop {
+  from {
+    color: #f5b301;
+    scale: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atbat-score-pop {
+    animation: none;
   }
 }

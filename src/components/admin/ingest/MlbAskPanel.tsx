@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import { deleteMlbAskAction } from "@/lib/actions/adminIngest";
 import type { MlbAskRow } from "@/lib/adminIngest";
-import { MLB_ASK_SUBJECT } from "@/lib/adminIngestLabels";
+import { mlbAskName } from "@/lib/adminIngestLabels";
 import { callAction } from "@/lib/callAction";
 import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -94,7 +94,7 @@ export default function MlbAskPanel({ asks }: { asks: MlbAskRow[] }) {
         >
           {target ? (
             <ConfirmBody
-              points={[`${MLB_ASK_SUBJECT[target.subject]}${target.askKey ? ` · ${target.askKey}` : ""}`, "다음 수집 때 MLB에 다시 물어요"]}
+              points={[`${mlbAskName(target.subject)}${target.askKey ? ` · ${target.askKey}` : ""}`, "다음 수집 때 MLB에 다시 물어요"]}
               confirmLabel="지우기"
               busy={busy}
               onCancel={back}
@@ -114,7 +114,7 @@ export default function MlbAskPanel({ asks }: { asks: MlbAskRow[] }) {
 }
 
 function AskRow({ ask, onDelete }: { ask: MlbAskRow; onDelete: (button: HTMLElement) => void }) {
-  const name = MLB_ASK_SUBJECT[ask.subject];
+  const name = mlbAskName(ask.subject);
   return (
     <li className="flex items-center gap-3 py-2.5">
       <div className="min-w-0 flex-1">

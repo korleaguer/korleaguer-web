@@ -1,4 +1,4 @@
-// 사이트 기본 미리보기 그림(홈·선수 목록·내 선수 등 따로 그림이 없는 화면). 선수·기사 화면은 각자 그림이 있다.
+// 사이트 기본 미리보기 그림(홈·선수 목록 등 따로 그림이 없는 화면). 선수·기사 화면은 각자 그림이 있다.
 import { ImageResponse } from "next/og";
 import { OG_COLORS, OG_SIZE, OgBrand, ogFonts } from "@/lib/og";
 import { SITE_IMAGE_ALT, ogImageMetadata } from "@/lib/share";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { VideoItem } from "@/lib/api";
-import { formatMonthDay, kstDayKey } from "@/lib/format";
+import { formatSeasonDay, kstDayKey } from "@/lib/format";
 import Section from "@/components/Section";
 
 /** 보이는 영상 수 */
@@ -8,13 +8,15 @@ const SHOWN = 4;
 
 /**
  * 선수 페이지 '최근 경기 영상'(사용자 12-13 시안 '추천대로', 이슈 #564). 영상 메뉴(GET /api/videos)에서 이 선수 영상을
- * 최근 경기부터 경기마다 하나씩 네 개. 경기마다 하나라서 누르면 영상 메뉴의 그 경기 첫 영상(/videos?player=&game=)부터 열린다.
+ * 이번 시즌부터 경기마다 하나씩 네 개. 이번 시즌 영상이 모자라면(개막 직후) 지난 시즌으로 채우고 날짜에 연도를 붙인다(이슈 #642).
+ * 경기마다 하나라서 누르면 영상 메뉴의 그 경기 첫 영상(/videos?player=&game=)부터 열린다.
  * 휴대폰은 옆으로 밀고(카드 폭 10rem), 640px 이상은 네 칸에 나란히. 영상이 없는 선수(투수 대부분·마이너)는 칸이 없다
  */
-export default function PlayerVideos({ playerId, videos }: { playerId: number; videos: VideoItem[] }) {
+export default function PlayerVideos({ playerId, season, videos }: { playerId: number; season: number; videos: VideoItem[] }) {
   const games = new Set<number>();
   const picked: VideoItem[] = [];
-  for (const v of videos) {
+  // 최근 시즌부터. 같은 시즌 안에서는 서버가 준 순서다
+  for (const v of videos.toSorted((a, b) => year(b) - year(a))) {
     if (v.game.playerId !== playerId || games.has(v.game.gameId)) continue;
     games.add(v.game.gameId);
     picked.push(v);
@@ -43,7 +45,7 @@ export default function PlayerVideos({ playerId, videos }: { playerId: number; v
       <ul className="no-scrollbar relative -mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
         {picked.map((v) => (
           <li key={v.game.gameId} className="w-40 shrink-0 sm:w-auto">
-            <VideoCard video={v} />
+            <VideoCard video={v} season={season} />
           </li>
         ))}
       </ul>
@@ -51,7 +53,12 @@ export default function PlayerVideos({ playerId, videos }: { playerId: number; v
   );
 }
 
-function VideoCard({ video: { game, highlight } }: { video: VideoItem }) {
+/** 경기한 해(한국 시각) */
+function year(video: VideoItem): number {
+  return Number(video.game.startTimeKst.slice(0, 4));
+}
+
+function VideoCard({ video: { game, highlight }, season }: { video: VideoItem; season: number }) {
   const day = kstDayKey(game.startTimeKst);
   const title = highlight.titleKo || highlight.title || "경기 영상";
   const duration = highlight.durationSec != null ? `${Math.floor(highlight.durationSec / 60)}:${String(highlight.durationSec % 60).padStart(2, "0")}` : null;
@@ -77,7 +84,7 @@ function VideoCard({ video: { game, highlight } }: { video: VideoItem }) {
       </span>
       <span className="mt-1.5 line-clamp-2 block text-label">{title}</span>
       <span className="block text-caption text-muted">
-        {day ? formatMonthDay(day) : ""}
+        {day ? formatSeasonDay(day, season) : ""}
         {game.opponentKo && ` · ${game.opponentKo}전`}
       </span>
       {/* 낭독기는 제목·날짜를 먼저 읽고 길이를 맨 뒤에 듣는다(정지 화면 위 길이는 보이기만) */}

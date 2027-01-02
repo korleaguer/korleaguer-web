@@ -1,5 +1,5 @@
 import type { GameLine } from "@/lib/api";
-import { formatDate, formatLineup, formatShortDate, formatSummary, formatTime, formatWeekday } from "@/lib/format";
+import { formatDate, formatLineup, formatShortDate, formatStartTime, formatSummary, formatWeekday } from "@/lib/format";
 import ResultPill from "@/components/ResultPill";
 import Highlights from "@/components/Highlights";
 import ScoreText from "@/components/ScoreText";
@@ -56,7 +56,7 @@ export default function GameRow({
           {hasScore ? (
             <ScoreText line={g} className="text-summary font-bold text-foreground" />
           ) : g.gameStatus === "final" ? null : (
-            <span className="tabular-nums">{`· ${formatTime(g.startTimeKst)}`}</span>
+            <span className="tabular-nums">{`· ${formatStartTime(g)}`}</span>
           )}
           <ResultPill result={g.result} className="ml-auto" />
         </div>

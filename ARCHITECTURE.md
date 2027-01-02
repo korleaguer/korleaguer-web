@@ -18,7 +18,7 @@ app(라우트, 서버 컴포넌트) ──▶ components ──▶ lib
 | 자리 | 담는 것 | 모르는 것 |
 |---|---|---|
 | `src/app/` | 라우트(페이지, 레이아웃, 메타데이터, 라우트 핸들러) | — |
-| `src/components/<영역>/` | 한 화면 영역만 쓰는 조각(`home`, `my`, `player`, `players`, `news`, `records`, `compare`) | 다른 영역 폴더, `app` |
+| `src/components/<영역>/` | 한 화면 영역만 쓰는 조각(`home`, `player`, `players`, `news`, `records`) | 다른 영역 폴더, `app` |
 | `src/components/` 바로 아래 | 두 영역 이상이 쓰는 조각 | 영역 폴더, `app` |
 | `src/lib/` | 화면 없는 코드: 서버 응답 타입과 호출(`api.ts`), 표시 규칙, 계산, 훅, 서버 함수 | `components`, `app` |
 
@@ -58,12 +58,12 @@ app(라우트, 서버 컴포넌트) ──▶ components ──▶ lib
 - 구조를 옮기는 PR은 화면을 바꾸지 않는다. 바꾸기 전과 뒤를 같은 API 데이터로 띄워 페이지 HTML이 같은지 확인하고 PR에 적는다.
 - 맡은 일의 계획에 없던 구조 변경은 그 PR에 섞지 않고 '나중에 정할 것'에 제안한다.
 - 리뷰 댓글 단계(P1~P5)와 PR 크기 기준은 작업 폴더 저장소의 git-flow 스킬을 따른다.
-- 하위 에이전트에게 웹 코드 일을 맡길 때는 브리프에 "`ARCHITECTURE.md`와 `UX-DIRECTION.md`를 먼저 읽고 따를 것"을 넣는다.
+- 하위 에이전트에게 웹 코드 일을 맡길 때는 브리프에 "`ARCHITECTURE.md`와 `UX-DIRECTION.md`, `UX-DECISIONS.md`의 '모든 화면 공통'·○○ 절을 먼저 읽고 따를 것"을 넣는다.
 
 ## 6. 지금 상태 (2026-11-27)
 
 - 2절의 폴더 방향은 린트(`eslint.config.mjs`의 `no-restricted-imports`)가 막는다. 어기는 import를 넣으면 `npm run lint`가 실패한다.
-- 예외는 하나다: 비시즌 홈이 서버가 성적표를 만들지 못할 때 내 선수 카드(`my/FormCard`)를 빌려 그린다. 그 줄에 이유와 린트 예외 표시가 있다.
+- 예외는 없다. 비시즌 홈이 내 선수 카드(`my/FormCard`)를 빌려 그리던 예외 하나는 12-27에 '내 선수' 화면을 덜면서 없어졌다(#668).
 - 새 화면 영역 폴더를 만들면 `eslint.config.mjs`의 `AREAS`에 더한다.
 - 리뷰에서 되풀이된 지적 다섯 가지도 린트(`eslint.config.mjs`의 `RESTRICTED`)가 막는다(#620): 화면 아래 여백(`safe-area-inset-bottom`·탭 막대 84px)은 `globals.css`의 변수로, 앱 안 판별(`data-app`)은 `lib/app.ts`로, 창의 주소 기록(`history.pushState`·`replaceState`)은 `lib/useHistorySheet.ts`로, api 주소(`process.env.API_BASE_URL`)는 `lib/apiUrl.ts`로, 번호 정규식은 `lib/ids.ts`로만 쓴다. 훅보다 먼저 만든 창 세 곳(성적표·거론 구단·경기 달력)은 값이나 주소를 기록에 담아서 같은 파일의 `openSheetEntry`·`remarkSheetEntry`·`clearSheetEntry`로 쓴다(#622). 얼린 곳은 없다.
 - 화면 시험(Playwright, `e2e/`)이 휴대폰 폭·앱 큰 글씨의 가로 넘침과 아래 창 뒤로 가기(#623), 카드 안 글자 넘침·겹침, 넓힌 누름 영역 겹침, 로딩 뼈대 튐(#630)을 본다. 녹화한 운영 api 응답으로 돌고, CI에서 lint·빌드와 따로 돈다. 돌리는 법과 다시 녹화하는 법은 README '화면 시험'.

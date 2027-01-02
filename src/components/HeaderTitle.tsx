@@ -8,13 +8,11 @@
 // 'KOR Leaguer — 해외파 한국 선수…'가 잘려 떴다(전수조사). 보이는 제목이 없는 홈은 로고 그대로다.
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isInApp, useAppFeature } from "@/lib/app";
+import { isInApp } from "@/lib/app";
 
 export default function HeaderTitle() {
   const pathname = usePathname();
   const [title, setTitle] = useState<string | null>(null);
-  // 로그인하는 앱은 오른쪽에 사람 원(44px)과 공유 버튼이 나란히 서서 오른쪽이 한 칸(44px + 사이 6px) 더 넓다
-  const appLogin = useAppFeature("login");
 
   useEffect(() => {
     // 앱 안에서만 머리글이 붙어 있으므로 브라우저에서는 아무것도 하지 않는다
@@ -53,9 +51,9 @@ export default function HeaderTitle() {
     <span
       // 화면 낭독기는 본문의 h1을 읽으므로 같은 글을 두 번 읽지 않게 숨긴다
       aria-hidden
-      // 양쪽 버튼(44px, 여백 안쪽으로 12px 당김)만큼 비운다: 쪽마다 여백 1rem + 48px. 보통 크기에서는 예전(8rem)과 같다.
-      // 가운데에 맞추므로 사람 원이 더해진 오른쪽 폭(+50px)을 양쪽 모두 비운다
-      className={`pointer-events-none absolute left-1/2 top-1/2 hidden ${appLogin ? "max-w-[calc(100%-2rem-196px)]" : "max-w-[calc(100%-2rem-96px)]"} -translate-x-1/2 -translate-y-1/2 truncate text-heading opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-data-titled:opacity-100 in-app:block`}
+      // 양쪽 버튼(왼쪽 뒤로, 오른쪽 사람 원. 44px)만큼 비운다: 쪽마다 머리글 여백(1rem, 640px부터 1.5rem) + 48px.
+      // 768px부터(태블릿, 펼친 폴더블)는 로그인 전 사람 원이 더 넓은 '로그인' 글자 버튼이라(AccountMenu) 쪽마다 6.25rem을 비운다
+      className="pointer-events-none absolute left-1/2 top-1/2 hidden max-w-[calc(100%-2rem-96px)] sm:max-w-[calc(100%-3rem-96px)] md:max-w-[calc(100%-12.5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-heading opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-data-titled:opacity-100 in-app:block"
     >
       {title}
     </span>

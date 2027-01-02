@@ -225,7 +225,7 @@ function buildRow(entry: MyPlayer, report: SeasonReport | null, isMine: boolean,
           같은 맨 아래 줄이다: 창 머리는 창 제목(aria-labelledby·aria-live)이자 끌어 닫는 손잡이라 단추를 넣으면 제목에 섞여 읽히고,
           휴대폰 375px에서 닫기 단추 옆 이름·숫자 칸이 110px 남짓으로 좁아진다 */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-2">
-        <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} variant="pill" />
+        <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           {((report?.news?.length ?? 0) > 0 || newCount > 0) && (
             // 이름은 창 머리가 이미 말해서 화면에는 '기사 모두 보기'만 쓰고 낭독기에만 붙인다('선수 페이지'와 같다). 이름까지 보이면

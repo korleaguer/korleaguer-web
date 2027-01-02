@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
   // 다음(Daum/·Daumoa)·텔레그램 수집기를 더한다. 카카오톡·다음 앱 안 브라우저(KAKAOTALK, DaumApps)는 걸리지 않는다
   // Next는 이 정규식의 source만 남기고 쓸 때 대소문자 무시를 다시 붙인다(플래그는 넘어가지 않는다)
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|kakaotalk-scrap|Daumoa|Daum/|TelegramBot`),
+  // 덜어낸 화면의 옛 주소. '내 선수' 화면(/my)은 12-27에 덜었다(#668): 저장해 둔 주소·옛 앱이 열어도 홈이 열린다.
+  // 화면을 되살릴 수 있어 브라우저가 기억하지 않는 임시 이동(307)으로 둔다
+  redirects() {
+    return [{ source: "/my", destination: "/", permanent: false }];
+  },
   // 모든 응답(화면·정적 파일·사진·서버 함수)에 붙이는 보안 머리글(#527). 관리자 화면이 공개 사이트와 같은 주소라 한 겹 더 둔다.
   // 스크립트 출처를 제한하는 CSP(script-src)는 넣지 않았다. Next가 넣는 인라인 스크립트 때문에 요청마다 값(nonce)을 새로 만들어야 하고,
   // 그러면 화면을 미리 만들어 두지 못한다.
@@ -60,6 +65,12 @@ const nextConfig: NextConfig = {
           { type: "host", value: "127\\.0\\.0\\.1" },
         ],
         headers: [{ key: "Strict-Transport-Security", value: "max-age=2592000" }],
+      },
+      {
+        // 타석 다시 보기 그림(public/atbat/v3, 구장 배경과 타자 스윙 그림). 그림을 다시 뽑으면 폴더 이름(v3)을 올리므로
+        // 같은 주소의 내용은 바뀌지 않는다. 한 번 받은 그림은 다시 묻지 않게 한다(타석마다 110~180장을 쓴다).
+        source: "/atbat/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

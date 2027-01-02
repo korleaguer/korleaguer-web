@@ -58,7 +58,7 @@ export function gameHighlights(
 }
 
 /**
- * 좋은 활약 배지 줄(홈 경기 카드, 경기 기록 줄, '내 선수' 고른 경기 한 줄).
+ * 좋은 활약 배지 줄(홈 경기 카드, 경기 기록 줄, 경기 상세 창).
  * 불꽃 주황은 좋은 활약에만 쓴다. 화면 낭독기는 "활약: 홈런, 멀티히트"로 읽는다.
  */
 export default function Highlights({

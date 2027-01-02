@@ -60,7 +60,7 @@ const PILL_TONE: Record<StatusTone, string> = {
   neutral: "bg-neutral-pill text-neutral-pill-fg",
 };
 
-/** 휴대폰 구단 색 띠 위 흰 알약: 점과 글자만 신호색('내 선수' 무대 배지와 같다) */
+/** 휴대폰 구단 색 띠 위 흰 알약: 점과 글자만 신호색 */
 const BADGE_TONE: Record<StatusTone, string> = {
   fa: "text-fa-fg",
   success: "text-success-fg",
@@ -68,7 +68,7 @@ const BADGE_TONE: Record<StatusTone, string> = {
 };
 
 /**
- * 상태 알약 앞 7px 점. 성적표 줄의 상태·'내 선수' 무대 배지는 점이 있는데 이 카드만 없어서 같은 '상태'가 달라 보였다
+ * 상태 알약 앞 7px 점. 성적표 줄의 상태는 점이 있는데 이 카드만 없어서 같은 '상태'가 달라 보였다
  * (이슈 #277). 점은 글자색을 따르고, 회색 상태는 흐린 점이다(다른 상태 표시와 같다)
  */
 function StatusDot({ tone }: { tone: StatusTone }) {

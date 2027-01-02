@@ -5,19 +5,18 @@ import { isMlbPhoto, smallPhoto } from "@/lib/photo";
 import { teamColor, teamFill, textColorOn } from "@/lib/teams";
 import { useImageFailed } from "@/lib/useImageFailed";
 
-/** 원 지름(px). 24 표·순위 / 28 시즌 1위 / 44 경기 카드 / 56 선수 목록 / 96 선수 페이지 */
-export type AvatarSize = 24 | 28 | 44 | 56 | 96;
+/** 원 지름(px). 24 표·순위 / 28 시즌 1위 / 44 경기 카드·목록 줄 / 96 선수 페이지 */
+export type AvatarSize = 24 | 28 | 44 | 96;
 
 /*
  * 사진이 없을 때 원 안 이니셜 크기. 글자 역할이 아니라 원 지름에 맞춘 그림 글자라 역할 토큰 밖이다(원 지름의 약 0.36~0.46배).
- * 기본 크기 이름(text-xs 등)은 @theme에서 껐으므로 크기 값을 그대로 적는다(11·12·16·20·36px).
+ * 기본 크기 이름(text-xs 등)은 @theme에서 껐으므로 크기 값을 그대로 적는다(11·12·16·36px).
  */
 /* eslint-disable no-restricted-syntax -- 사진 원 크기에 맞춘 이니셜(그림 글자) */
 const INITIAL_TEXT: Record<AvatarSize, string> = {
   24: "text-[0.6875rem]",
   28: "text-[0.75rem]",
   44: "text-[1rem]",
-  56: "text-[1.25rem]",
   96: "text-[2.25rem]",
 };
 /* eslint-enable no-restricted-syntax */
@@ -34,8 +33,6 @@ interface Props {
   size: AvatarSize;
   /** 이름이 바로 옆에 있어서 사진을 읽어 줄 필요가 없으면 true. 기본은 96보다 작으면 true */
   decorative?: boolean;
-  /** 선수 페이지 머리 카드처럼 색 띠 위에 걸칠 때 흰 테두리를 두른다 */
-  ring?: boolean;
   /**
    * 첫 화면 안 사진이면 true: 바로 받는다(eager). lazy면 화면 배치를 마친 뒤에야 받기 시작해 첫 화면 사진이 늦게 뜬다
    * (web.dev 'lazy loading', 전수조사 L270, KboAvatar와 같다). 기본은 lazy(화면 밖 사진은 다가올 때 받는다)
@@ -57,7 +54,6 @@ export default function PlayerAvatar({
   photoTeamAbbr,
   size,
   decorative = size < 96,
-  ring = false,
   eager = false,
 }: Props) {
   const { failed, ref, onError } = useImageFailed(photoUrl);
@@ -65,7 +61,6 @@ export default function PlayerAvatar({
   const small = smallPhoto(photoUrl, size);
   // 크기를 고정해 두면 사진이 늦게 떠도 레이아웃이 흔들리지 않는다.
   const box = { width: size, height: size };
-  const ringClass = ring ? "border-4 border-surface shadow-[0_1px_4px_rgb(0_0_0/0.14)]" : "";
 
   const fill = teamFill(teamAbbr);
   // 밝은·어두운 색을 변수로 넘기고 클래스가 모드를 고른다(이니셜 원도 같은 색)
@@ -78,7 +73,7 @@ export default function PlayerAvatar({
       return (
         <span
           aria-hidden
-          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-(--fill-l) font-extrabold text-(--ink-l) dark:bg-(--fill-d) dark:text-(--ink-d) ${INITIAL_TEXT[size]} ${ringClass}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-full bg-(--fill-l) font-extrabold text-(--ink-l) dark:bg-(--fill-d) dark:text-(--ink-d) ${INITIAL_TEXT[size]}`}
           style={{ ...box, ...fillStyle }}
         >
           {nameKo.charAt(0)}
@@ -89,7 +84,7 @@ export default function PlayerAvatar({
     return (
       <span
         aria-hidden
-        className={`inline-flex shrink-0 items-center justify-center rounded-full font-extrabold ${INITIAL_TEXT[size]} ${ringClass}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full font-extrabold ${INITIAL_TEXT[size]}`}
         style={{ ...box, backgroundColor: color, color: textColorOn(color) }}
       >
         {nameKo.charAt(0)}
@@ -105,7 +100,7 @@ export default function PlayerAvatar({
   const teamBg = photoFill !== null && isMlbPhoto(photoUrl);
   return (
     <span
-      className={`inline-block shrink-0 overflow-hidden rounded-full ${teamBg ? "bg-(--fill-l) dark:bg-(--fill-d)" : "bg-avatar-bg"} ${ringClass}`}
+      className={`inline-block shrink-0 overflow-hidden rounded-full ${teamBg ? "bg-(--fill-l) dark:bg-(--fill-d)" : "bg-avatar-bg"}`}
       style={teamBg ? { ...box, ...photoFillStyle } : box}
     >
       {/* 사진은 우리가 호스팅한다(/photos/…, api가 원본을 한 번 받아 저장). 크기를 고정한 작은 사진이라 next/image는 쓰지 않는다. */}

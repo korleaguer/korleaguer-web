@@ -88,8 +88,8 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
           openSheet();
         }}
         // 누르는 자리 44px, 보이는 원 32px. 원이 머리글 오른쪽 여백 선에 오게 오른쪽으로 당긴다.
-        // 원은 옆 공유·뒤로 단추처럼 px로 둬서 앱 큰 글씨를 따르지 않는다. rem(size-8)일 때는 2배에서 원이 64px로 커져 누르는 자리(44px)
-        // 밖으로 넘치고 공유 단추보다 훨씬 커 보였다(이슈 #545)
+        // 원은 뒤로 단추처럼 px로 둬서 앱 큰 글씨를 따르지 않는다. rem(size-8)일 때는 2배에서 원이 64px로 커져 누르는 자리(44px)
+        // 밖으로 넘쳤다(이슈 #545)
         // PC(768px 이상)의 로그인 전 모양은 '로그인' 글자 버튼(보이는 높이 36px, 누르는 자리는 44px)
         className={`press group -mr-[6px] grid h-[44px] shrink-0 place-items-center rounded-full focus-visible:outline-none ${provider === null ? "w-[44px] md:-mr-0 md:w-auto" : "w-[44px]"}`}
       >
@@ -112,7 +112,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
       {open && (
         <BottomSheet title={title} onClose={closeSheet} widthClassName="sm:max-w-sm">
           {sheetProvider === null ? (
-            <LoginBody count={count} onLeave={leave} />
+            <LoginBody onLeave={leave} />
           ) : confirming ? (
             <WithdrawBody count={count} busy={busy} onCancel={() => setConfirming(false)} onWithdraw={onWithdraw} />
           ) : (
@@ -131,8 +131,8 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
   );
 }
 
-/** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
-function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defaultPrevented: boolean }) => void }) {
+/** 로그인 창 몸: 카카오·구글 버튼 + 받지 않는 정보와 처리방침. 로그인하면 좋은 점은 글로 쓰지 않는다(이슈 #684) */
+function LoginBody({ onLeave }: { onLeave: (event: { defaultPrevented: boolean }) => void }) {
   // 창은 화면이 다 그려진 뒤 열리므로 처음 그릴 때 바로 읽어도 서버 HTML과 어긋나지 않는다
   const [last] = useState(() => {
     try {
@@ -143,10 +143,7 @@ function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defau
   });
   return (
     <div className="pb-4 pt-2">
-      <p className="text-reading">
-        {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
-      </p>
-      <div className="mt-5 space-y-3">
+      <div className="space-y-3">
         {last === "KAKAO" && <LastUsed />}
         <LoginStart provider="kakao" className="press relative flex h-[50px] w-full items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85">
           <KakaoSymbol className="absolute left-4 size-[22px]" />

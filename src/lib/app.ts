@@ -4,9 +4,6 @@
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
 import { SHEET_LET_GO } from "@/lib/useSheetDrag";
 
-/** 앱 머리글의 공유 단추(ShareButton)가 선수 페이지에 공유 창(PlayerShare)을 열라고 보내는 신호 */
-export const OPEN_PLAYER_SHARE = "korleaguer:open-player-share";
-
 type AppWindow = Window & {
   /** 옛 앱(0.1.x)에는 features가 없다 */
   KORLeaguerApp?: { features?: unknown };
@@ -16,8 +13,8 @@ type AppWindow = Window & {
 /**
  * 앱이 할 수 있는 일. "stack" = 화면을 네이티브로 쌓는다(0.2.0~), "haptic" = 손끝 진동, "share" = 기기 공유 창,
  * "news-tab" = 아래 탭에 '뉴스'(/news)가 있고 앱이 보낸 "navigate" 이벤트로 그 탭의 주소를 바꾼다(korleaguer-app#40),
- * "records-tab" = 아래 탭 4번째가 '내 선수'(/my) 대신 '기록'(/records)이라 /my는 쌓아 여는 하위 화면이다(korleaguer-app#46부터 알린다. #45만 있는 빌드는 알리지 않아 /my가 탭 첫 화면처럼 뒤로 버튼이 없다),
- * "three-tabs" = 아래 탭이 홈·선수·뉴스 3칸뿐이라 /records·/my는 둘 다 쌓아 여는 하위 화면이다(korleaguer-app#60부터 알린다. 이 앱은 "records-tab"을 알리지 않는다),
+ * "records-tab" = 아래 탭 4번째가 '내 선수'(/my) 대신 '기록'(/records)이다(korleaguer-app#46부터 알린다. '내 선수' 화면은 웹 #668에서 뺐다),
+ * "three-tabs" = 아래 탭이 홈·선수·뉴스 3칸뿐이라 /records는 쌓아 여는 하위 화면이다(korleaguer-app#60부터 알린다. 이 앱은 "records-tab"을 알리지 않는다),
  * "videos-tab" = 아래 탭에 '영상'(/videos)이 있다(4칸, 사용자 12-08 결정). 이 값이 없는 앱에서 /videos는 쌓아 여는 하위 화면이다,
  * "share-image" = 앱이 {type:"share-image", imageUrl, url, title}을 받아 그림을 내려받고 기기 공유 창에 그림 + 링크를 붙인다(korleaguer-app#64부터, 아이폰만 알린다),
  * "login" = 웹의 로그인 시작 주소를 앱이 가로채 시스템 로그인 창으로 연다(korleaguer-app#77·#79). 이 값이 있어야 머리글 사람 원을 보인다(korleaguer-web#503)
@@ -49,7 +46,7 @@ function subscribeNothing(): () => void {
 /**
  * 앱에 이 기능이 있나("news-tab": 뉴스 탭, "three-tabs": 아래 탭 3칸). 서버에는 앱 정보가 없어 지금 앱(둘 다 있음)으로
  * 보고 그리고, 브라우저에서 화면을 이어받은 뒤 실제 값으로 다시 그린다(렌더 중에 window를 바로 읽으면 서버 HTML과 첫 화면이 달라
- * React가 화면을 통째로 다시 그린다). 서버를 '없음'으로 두면 지금 앱에서 /my를 열 때마다 버튼이 뒤늦게 끼어들어 로고가 옆으로
+ * React가 화면을 통째로 다시 그린다). 서버를 '없음'으로 두면 지금 앱에서 하위 화면을 열 때마다 버튼이 뒤늦게 끼어들어 로고가 옆으로
  * 튀었다(리뷰 지적, 이슈 #262). 이제는 옛 빌드에서만 고쳐 그린다
  */
 export function useAppFeature(feature: AppFeature): boolean {
@@ -160,8 +157,8 @@ export function useAppModal(dialogRef: RefObject<HTMLDialogElement | null>): voi
 
 /**
  * 손끝 진동 종류(토스 앱인토스 triggerHaptic의 tap·tick·success·error와 같은 쓰임).
- * - tap: 가벼운 톡(빼기, 잡기)
- * - select: 고르기 틱(칸 옮기기, 사진·막대 고르기)
+ * - tap: 가벼운 톡(빼기)
+ * - select: 고르기 틱(칸 옮기기, 날짜·그래프 점 고르기)
  * - success / error: 성공·실패(내 선수 넣기 / 꽉 차서 못 넣음)
  */
 type HapticStyle = "tap" | "select" | "success" | "error";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getHome, getRecords, getTeamAbbrById, type RecordNext, type RecordsResponse } from "@/lib/api";
-import { shareMeta, SITE_NAME } from "@/lib/share";
+import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import ApiErrorNotice from "@/components/ApiErrorNotice";
 import AppShape, { type RecordsOrder } from "@/components/AppShape";
 import DataBanners from "@/components/DataBanners";
@@ -10,7 +10,7 @@ import PillNav from "@/components/PillNav";
 import Section from "@/components/Section";
 import StateNotice from "@/components/StateNotice";
 import MoreSheet from "@/components/records/MoreSheet";
-import { BestRow, groupPassed, LeaderRow, NextRow, PassedRow } from "@/components/records/RecordRows";
+import { groupPassed, LeaderRow, NextRow, PassedRow } from "@/components/records/RecordRows";
 
 /**
  * 화면 제목. 무슨 기록인지 제목에서 밝힌다. 사이트 곳곳의 '기록'은 선수 성적(선수별 기록·경기 기록)을 뜻해서
@@ -21,16 +21,20 @@ const TITLE = "한국인 메이저리거 역대 기록";
 // 공유 카드 제목은 목록 화면 규칙대로 사이트 이름을 붙인다('… · KOR Leaguer', lib/share.ts shareMeta). 카카오톡 카드는
 // og:site_name을 보이지 않는다
 // 설명은 공유 카드에 제목(TITLE)과 함께 나오므로 제목의 말을 되풀이하지 않는다
-const DESCRIPTION = "박찬호부터 이정후까지 통산 순위와 한 시즌 최다, 지금 선수가 넘은 기록과 다음에 넘을 기록.";
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  // 공유 주소(og:url)는 두지 않는다. 고른 순위표(?stat=홈런 등)를 보낸 링크가 '/records'의 첫 순위표로 열린다
-  ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
-};
+const DESCRIPTION = "박찬호부터 이정후까지 통산 순위, 지금 선수가 넘은 기록과 다음에 넘을 기록.";
 
 type Props = PageProps<"/records">;
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { stat } = await searchParams;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    ...canonicalMeta("/records", stat),
+    // 공유 주소(og:url)는 두지 않는다. 고른 순위표(?stat=홈런 등)를 보낸 링크가 '/records'의 첫 순위표로 열린다
+    ...shareMeta(`${TITLE} · ${SITE_NAME}`, DESCRIPTION),
+  };
+}
 
 /** 순위표에서 처음 보이는 줄 수. 전체는 '전체 보기' 창(휴대폰 아래 창·PC 옆 칸)에 */
 const TOP = 10;
@@ -68,40 +72,6 @@ function nextPerPlayer(next: RecordNext[]): RecordNext[] {
   return next.filter((n) => (seen.has(n.nameKo) ? false : (seen.add(n.nameKo), true))).slice(0, NEXT_PLAYERS);
 }
 
-function pick(value: string | string[] | undefined, keys: string[], fallback: string): string {
-  return typeof value === "string" && keys.includes(value) ? value : fallback;
-}
-
-/** 순위표 위 기록 고르기 알약(주소 ?stat=·?best=에 둔다. 같은 화면이라 맨 위로 튀지 않게) */
-function StatPills({
-  label,
-  param,
-  items,
-  current,
-  other,
-}: {
-  label: string;
-  param: "stat" | "best";
-  items: { key: string; label: string }[];
-  current: string;
-  other: Record<string, string>;
-}) {
-  const href = (key: string) => {
-    const query = new URLSearchParams({ ...other, [param]: key });
-    return `/records?${query.toString()}`;
-  };
-  return (
-    <PillNav
-      label={label}
-      scroll={false}
-      className="no-scrollbar -mx-1 mb-1 gap-1 overflow-x-auto overflow-y-hidden px-1 py-[max(0.375rem,calc(22px-1rem))]"
-      itemClass="whitespace-nowrap px-3 py-1.5 text-button"
-      idleClass="text-muted hover:bg-surface-2 hover:text-foreground"
-      items={items.map((i) => ({ href: href(i.key), label: i.label, current: i.key === current ? "page" : undefined }))}
-    />
-  );
-}
-
 async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
   const [params, result, home, teams] = await Promise.all([searchParams, getRecords(), getHome(), getTeamAbbrById()]);
   const teamOf = (id: number | null) => (id === null ? null : (teams[id] ?? null));
@@ -116,17 +86,11 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
   const offseason = home.ok && home.data.offseason != null;
 
   const categories = records.categories.filter((c) => c.leaders.length > 0);
-  const best = records.singleSeason.filter((b) => b.rows.length > 0);
   if (categories.length === 0) {
     return <StateNotice emoji="🏆" title="아직 기록을 받지 못했어요" detail="MLB 기록을 받는 중이에요. 잠시 뒤 다시 와 주세요." />;
   }
-  const stat = pick(params.stat, categories.map((c) => c.key), categories[0].key);
-  const bestKey = pick(params.best, best.map((b) => b.key), best[0]?.key ?? "");
-  const category = categories.find((c) => c.key === stat)!;
-  const bestList = best.find((b) => b.key === bestKey);
+  const category = categories.find((c) => c.key === params.stat) ?? categories[0];
   const people = new Set(categories.flatMap((c) => c.leaders.map((l) => l.nameKo))).size;
-  const other = (param: "stat" | "best"): Record<string, string> =>
-    param === "stat" ? (bestKey ? { best: bestKey } : {}) : { stat };
 
   // 두 묶음 제목은 기록을 주어로 쓴다. 지난 선수를 '선배'로 부르지 않는다(PRODUCT.md 말투, 11-17 사용자 결정 '추천대로')
   const nexts = nextPerPlayer(records.next);
@@ -163,13 +127,15 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
     ) : null;
 
   const rankingSection = (
-    <Section key="ranking" title="통산 순위" aside={`${people}명 · MLB 정규시즌`}>
-      <StatPills
+    <Section title="통산 순위" aside={`${people}명 · MLB 정규시즌`}>
+      {/* 고른 기록은 주소 ?stat=에 둔다. 같은 화면이라 맨 위로 튀지 않게 한다 */}
+      <PillNav
         label="통산 기록 고르기"
-        param="stat"
-        items={categories}
-        current={stat}
-        other={other("stat")}
+        scroll={false}
+        className="no-scrollbar -mx-1 mb-1 gap-1 overflow-x-auto overflow-y-hidden px-1 py-[max(0.375rem,calc(22px-1rem))]"
+        itemClass="whitespace-nowrap px-3 py-1.5 text-button"
+        idleClass="text-muted hover:bg-surface-2 hover:text-foreground"
+        items={categories.map((c) => ({ href: `/records?stat=${c.key}`, label: c.label, current: c === category ? "page" : undefined }))}
       />
       <ul className="card divide-y divide-line overflow-hidden">
         {category.leaders.slice(0, TOP).map((l) => (
@@ -186,18 +152,7 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
     </Section>
   );
 
-  const bestSection = bestList ? (
-    <Section key="best" title="한 시즌 최다">
-      <StatPills label="한 시즌 기록 고르기" param="best" items={best} current={bestKey} other={other("best")} />
-      <ul className="card divide-y divide-line overflow-hidden">
-        {bestList.rows.map((r) => (
-          <BestRow key={`${r.nameKo}-${r.season}`} row={r} unit={bestList.unit} />
-        ))}
-      </ul>
-    </Section>
-  ) : null;
-
-  // 시즌 중: 다음에 넘을 기록(매일 줄어듦) → 통산 순위 → 넘은 기록 → 한 시즌. 비시즌: 이번 시즌 결산(넘은 기록)부터
+  // 시즌 중: 다음에 넘을 기록(매일 줄어듦) → 넘은 기록 → 통산 순위. 비시즌: 이번 시즌 결산(넘은 기록)부터
   const left = offseason ? [passedSection, nextSection] : [nextSection, passedSection];
   // 앱 로딩 뼈대가 다음 실행 때 같은 순서·같은 묶음으로 그려지게 앱에 알린다(그려진 묶음만, korleaguer-app#54)
   const order = left.flatMap((section) => (section ? [section.key as RecordsOrder[number]] : []));
@@ -210,10 +165,7 @@ async function RecordsContent({ searchParams }: Pick<Props, "searchParams">) {
       {/* PC: 왼쪽 칸에 지금 선수 이야기(넘은·넘을 기록), 오른쪽 칸에 역대 순위 */}
       <div className="space-y-7 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:space-y-0">
         <div className="space-y-7">{left}</div>
-        <div className="space-y-7">
-          {rankingSection}
-          {bestSection}
-        </div>
+        {rankingSection}
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import { clearSheetEntry, openSheetEntry, remarkSheetEntry } from "@/lib/useHist
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /**
- * 칸 색. 경기별 막대와 같은 뜻이다: 파랑 = 안타(투수는 무실점), 채운 주황 = 가장 큰 활약(홈런, 투수는 2이닝 이상 무실점), 점선 = 결장.
+ * 칸 색: 파랑 = 안타(투수는 무실점), 채운 주황 = 가장 큰 활약(홈런, 투수는 2이닝 이상 무실점), 점선 = 결장.
  * 채운 칸 글자는 흰색(4.5:1 이상), 연파랑·회색 칸은 진한 글자.
  * 뛰었는데 기록을 못 받은 칸(unknown)은 범례의 어느 색도 아니게 경기 전 칸과 같은 얇은 테두리만 두고 글자('출전'·'등판')로 말한다
  */
@@ -241,6 +241,19 @@ export default function GameCalendar({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [dayOfGame, showDay]);
+
+  // 창이 열린 동안 대표 주소(canonical)도 그 경기 주소로 맞춘다. 사파리·크롬의 공유 버튼은 주소창이 아니라 대표 주소를 보내서,
+  // 서버가 그린 /players/{id}가 남아 있으면 경기가 빠진 링크가 간다. ?game=으로 바로 들어온 화면에는 대표 주소가 없다(lib/share.ts canonicalMeta)
+  useEffect(() => {
+    const day = sheetKey ? calendar.days.get(sheetKey) : null;
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!day || !link) return;
+    const page = link.href;
+    link.href = `${page}?game=${gamePkOf(day.main)}`;
+    return () => {
+      link.href = page;
+    };
+  }, [sheetKey, calendar]);
 
   // 창이 닫히면 연 버튼으로 포커스를 돌려준다(WAI-ARIA APG Dialog, 이슈 #249). 창은 부품째 지워지며 닫혀서 브라우저가
   // 돌려주지 못한다. 앞뒤 경기로 날짜가 바뀌었으면 마지막으로 본 날짜 칸으로. 주소(?game=)로 바로 열린 창은 연 버튼이 없어 두지 않는다
@@ -473,7 +486,7 @@ export default function GameCalendar({
 }
 
 /**
- * 달력 아래 칸 색 뜻 한 줄(경기별 막대 범례와 같은 Micro). 칸마다 결과 글이 있어도 색의 차례(주황 > 파랑 > 연파랑 > 회색)는
+ * 달력 아래 칸 색 뜻 한 줄(Micro). 칸마다 결과 글이 있어도 색의 차례(주황 > 파랑 > 연파랑 > 회색)는
  * 알려 주지 않으면 몰랐다(11-17 전수조사). 투수는 결정 그림 ③의 말('주황 2이닝 이상 무실점 · 파랑 무실점 · 회색 실점')을
  * 네모로 옮기고(파랑 둘은 1이닝 이상·미만 무실점), 칸에서 뺀 승·세이브가 어디 있는지 덧붙인다.
  * 네모는 그림이라 화면 낭독기는 건너뛴다(칸마다 낭독 글에 결과가 있다)

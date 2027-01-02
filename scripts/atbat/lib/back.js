@@ -1,0 +1,4 @@
+// 등 이름·번호 글씨를 그린 캔버스. 숫자는 폭을 좁혀 실제 유니폼 비율에 맞춘다.
+// mirror: 우타자 그림은 좌타자 그림을 화면에서 좌우로 뒤집어 쓰므로, 글씨를 미리 뒤집어 둔다(뒤집으면 바로 읽힌다)
+window.back=(name,no,ink,edge,mirror)=>{const c=document.createElement('canvas');c.width=512;c.height=640;const x=c.getContext('2d');x.textAlign='center';x.lineJoin='round';x.strokeStyle=edge||ink;x.fillStyle=ink;x.save();x.translate(256,0);x.scale(.86,1);x.font='700 82px "Helvetica Neue",Arial';x.letterSpacing='7px';x.fillText(name,0,96);x.restore();x.save();x.translate(256,0);x.scale(.80,1);x.font='800 400px "Helvetica Neue",Arial';x.letterSpacing='-4px';x.lineWidth=22;if(edge)x.strokeText(no,0,455);x.fillText(no,0,455);x.restore();if(!mirror)return c;
+ const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const y=m.getContext('2d');y.translate(c.width,0);y.scale(-1,1);y.drawImage(c,0,0);return m};

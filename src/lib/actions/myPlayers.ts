@@ -58,20 +58,6 @@ function insertIndex(ids: readonly number[], slot: Slot | undefined): number {
 }
 
 /**
- * '내 선수' 화면 순서를 바꾼다. order에 없는 선수(그사이 다른 화면에서 넣은 선수)는 맨 뒤에 남기고,
- * 쿠키에 없는 id는 무시한다. 넣기·빼기는 하지 않는다.
- */
-export async function setMyPlayersOrder(order: number[]): Promise<void> {
-  // 서버 함수는 브라우저가 아무 값이나 보낼 수 있으니, 지금 목록(로그인했으면 계정, 아니면 쿠키)에 있는 id만 받아들인다.
-  if (!Array.isArray(order)) return;
-  const ids = await currentMyPlayers();
-  const known = new Set(ids);
-  const front = [...new Set(order.filter((id) => known.has(id)))];
-  const rest = ids.filter((id) => !front.includes(id));
-  await saveMyPlayers([...front, ...rest]);
-}
-
-/**
  * 바꾸기 전 지금 목록. 로그인했으면 계정 목록(다른 기기에서 바꾼 것까지), 아니면 이 브라우저 쿠키 목록이다.
  * 로그인했는데 계정을 못 읽으면 던진다(화면에 '저장하지 못했어요'). 쿠키 목록으로 계정을 덮으면 다른 기기에서 바꾼 것이 사라진다
  */
