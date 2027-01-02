@@ -55,7 +55,8 @@ export default function PlayerHeader({ player, isMine }: { player: PlayerDetail;
         nameKo={player.nameKo}
         shot={now}
         toggle={
-          <div className="flex items-center gap-2">
+          // 큰 글씨 2배에서는 둘이 한 줄에 들어가지 않는다. 공유 단추가 카드 밖으로 잘리지 않게 아래 줄로 내린다(이슈 #683)
+          <div className="flex flex-wrap items-center gap-2">
             <MyPlayerToggle playerId={player.id} nameKo={player.nameKo} initialOn={isMine} />
             <PlayerShare playerId={player.id} nameKo={player.nameKo} version={OG_VERSION} />
           </div>

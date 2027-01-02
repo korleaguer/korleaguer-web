@@ -1,7 +1,7 @@
 "use client"; // 누르면 <html> 표시와 기기 저장소를 바꿔서 클라이언트 컴포넌트다.
 
 import { useLayoutEffect } from "react";
-import { useAppFeature } from "@/lib/app";
+import { appHas, postToApp, useAppFeature } from "@/lib/app";
 import { applySavedTheme, THEME_KEY, toggleTheme } from "@/lib/theme";
 
 /**
@@ -26,7 +26,7 @@ export default function ThemeButton() {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={() => (appHas("theme") ? postToApp({ type: "toggle-theme" }) : toggleTheme())}
       // 누르는 자리 44px, 그림 20px. 옆 사람 원처럼 px로 둬서 큰 글씨에도 머리글 자리를 더 먹지 않는다
       className={`press grid size-[44px] shrink-0 place-items-center rounded-full text-muted hover:text-foreground ${appTheme ? "" : "in-app:hidden"}`}
     >
