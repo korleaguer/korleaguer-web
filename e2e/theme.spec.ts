@@ -36,7 +36,7 @@ test("앱 안에서는 바꾸기 버튼을 숨긴다", async ({ page }) => {
   await expect(toDark(page)).toBeHidden();
 });
 
-for (const width of [360, 390, 430, 449]) {
+for (const width of [360, 390, 430, 481]) {
   test(`${width}px 폭에서 메뉴 네 칸이 가려지지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");

@@ -1,7 +1,7 @@
 // 밝은·어두운 화면 고르기(이슈 #682). 고른 적이 없으면 기기 설정(prefers-color-scheme)을 따르고, 고르면 <html data-theme>이 이긴다.
 // 색은 globals.css의 dark 변형이 이 표시를 보고 정한다.
 
-export type Theme = "light" | "dark";
+type Theme = "light" | "dark";
 
 /** 이 기기에서 고른 화면. 기기 설정과 같은 쪽을 고르면 지운다(다시 기기 설정을 따른다) */
 export const THEME_KEY = "kl_theme";

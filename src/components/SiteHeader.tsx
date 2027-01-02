@@ -28,7 +28,7 @@ export default function SiteHeader() {
           href="/"
           className="relative flex items-center gap-[7px] rounded-lg transition-[opacity,scale] duration-200 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:active:opacity-70 in-app:hidden before:absolute before:-inset-y-[9px] before:-right-1 before:-left-4 before:content-['']"
         >
-          <Brand wordmarkClass="max-[28rem]:sr-only" />
+          <Brand wordmarkClass="max-[30rem]:sr-only" />
         </Link>
         {/* 앱 안에서는 누를 수 없는 글자 로고. 홈은 앱 아래 '홈' 탭이 맡고, 다른 탭에서 누르면 탭 표시와 화면이 어긋난다.
             예전에는 링크에 손가락만 막아 두어 키보드·화면 낭독기로는 여전히 링크였고, 제목이 떠서 투명할 때도 포커스가 갔다(전수조사).
@@ -75,7 +75,7 @@ function Brand({ wordmarkClass }: { wordmarkClass: string }) {
       <LogoMark className="size-[1.625rem] shrink-0" />
       {/* 영어 이름이라 화면 낭독기가 영어로 읽게 lang="en". 워드마크만 자간을 heading(-0.02em)보다 한 단계 좁힌다.
           좁은 화면은 글자를 숨기고 로고 그림만 둔다(wordmarkClass, 낭독기는 읽는다). 브라우저는 메뉴 4칸과 화면 바꾸기 단추·사람 원이
-          한 줄에 들어가게 448px 이하(휴대폰 대부분), 메뉴가 없는 앱은 384px 이하 */}
+          한 줄에 들어가게 480px 이하(휴대폰 대부분, 글자 폭이 기기마다 조금 달라 여유를 둔다), 메뉴가 없는 앱은 384px 이하 */}
       <span lang="en" className={`whitespace-nowrap text-heading tracking-[-0.03em] ${wordmarkClass}`}>
         KOR Leaguer
       </span>
