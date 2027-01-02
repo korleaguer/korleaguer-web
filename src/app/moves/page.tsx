@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   ...shareMeta(`${MOVES_TITLE} · ${SITE_NAME}`, DESCRIPTION),
 };
 
-/** 전체 이적 소식(홈 이적 소식 카드의 '모두 ›', 이슈 #483). 홈 아래 페이지라 위 메뉴는 켜지지 않는다 */
+/** 전체 이적 소식(홈 이적 소식 카드의 '전체 보기 ›', 이슈 #483). 홈 아래 페이지라 위 메뉴는 켜지지 않는다 */
 export default function MovesPage() {
   return (
     <PageSuspense fallback={<MovesSkeleton />}>

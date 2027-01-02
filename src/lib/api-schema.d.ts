@@ -1300,7 +1300,6 @@ export interface components {
             items: components["schemas"]["NewsListResponseItem"][];
             next: string | null;
             query: string | null;
-            topics: components["schemas"]["NewsTopic"][];
             /** Format: int32 */
             queryCount: number | null;
             story: string | null;
@@ -1349,11 +1348,6 @@ export interface components {
         };
         NewsStory: {
             name: string;
-            /** Format: int32 */
-            count: number;
-        };
-        NewsTopic: {
-            word: string;
             /** Format: int32 */
             count: number;
         };
@@ -2041,6 +2035,7 @@ export interface components {
             toTeam: string | null;
             teamKo: string | null;
             toTeamKo: string | null;
+            sentence: string | null;
         };
         WinterMovesStory: {
             /** Format: int64 */
