@@ -9,6 +9,7 @@ import LoginFinisher from "@/components/LoginFinisher";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import SkipLink from "@/components/SkipLink";
+import ThemeScript from "@/components/ThemeScript";
 import Toaster from "@/components/Toaster";
 import VisitMarker from "@/components/VisitMarker";
 import "./globals.css";
@@ -30,9 +31,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: 앱(웹뷰)이 React보다 먼저 <html>에 data-app 속성을 붙인다. 이 요소의 속성 차이는 그대로 둔다.
+    // suppressHydrationWarning: 앱(웹뷰)이 React보다 먼저 <html>에 data-app 속성을, ThemeScript가 data-theme 속성을 붙인다. 이 요소의 속성 차이는 그대로 둔다.
     <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        {/* 고른 밝은·어두운 화면을 첫 그림 전에 붙인다 */}
+        <ThemeScript />
         {/* React가 붙기 전에 누른 버튼을 붙은 뒤 한 번 눌러 준다. React보다 먼저 들어야 해서 head 안 */}
         <EarlyTapReplay />
       </head>

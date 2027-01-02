@@ -14,7 +14,7 @@ export interface JumpTarget {
 const GAP = 12;
 
 /**
- * 선수 페이지 바로 가기 탭(사용자 11-16 시안 B, 이슈 #236). 머리 카드 아래 '성적 · 기사 · 경기 · 시즌별 · 이동'.
+ * 선수 페이지 바로 가기 탭(사용자 11-16 시안 B, 이슈 #236). 머리 카드 아래 '폼 · 기사 · 영상 · 성적 · 경기 · 팀 · 이동'.
  * 페이지가 길어 경기 기록이 화면 두 장 넘게 아래에 있어서, 어디까지 내려가 있든 한 번 눌러 그 칸으로 가게 한다.
  * 내려가면 화면 맨 위(앱은 위에 붙은 머리글 아래)에 붙고, 지금 보고 있는 칸 알약이 켜진다(기간 알약과 같은 연파랑).
  * 붙으면 사이트 머리글처럼 흰 띠 + 아래 선이 된다(회색 바탕 위 `line` 선은 바탕과 거의 같은 색이라 보이지 않았다).
@@ -28,7 +28,7 @@ export default function JumpNav({ targets }: { targets: JumpTarget[] }) {
   const listRef = useRef<HTMLUListElement>(null);
   // 알약을 눌러 미끄러져 가는 동안은 그 알약을 켜 둔다(지나가는 칸마다 깜빡이지 않게). 스크롤이 멈추면 푼다
   const lockRef = useRef<number | null>(null);
-  // 도착한 뒤에도 사람이 스크롤하기 전까지는 누른 알약을 켜 둔다. 페이지 끝 근처 칸(시즌별)은 끝까지 내려가도
+  // 도착한 뒤에도 사람이 스크롤하기 전까지는 누른 알약을 켜 둔다. 페이지 끝 근처 칸(이동 바로 앞의 팀 등)은 끝까지 내려가도
   // 제목이 탭 줄 아래에 오지 못해서, 끝에 닿으면 마지막 칸을 켜는 규칙이 누른 칸 대신 '이동'을 켰다
   const heldRef = useRef<{ index: number; y: number } | null>(null);
   const [active, setActive] = useState(0);
