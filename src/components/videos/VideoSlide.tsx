@@ -4,12 +4,13 @@ import Link from "next/link";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameHighlight, GameLine } from "@/lib/api";
 import { HLS_ENGINE, hlsPlayback } from "@/lib/hls";
-import { formatSummary } from "@/lib/format";
+import { formatClock, formatSummary } from "@/lib/format";
 import { type PreloadAmount, usePreloadAmount } from "@/lib/network";
 import { shareLink } from "@/lib/shareLink";
 import { videoShareId } from "@/lib/videoHosts";
 import { markVideoSeen } from "@/lib/videosSeen";
 import PlayerAvatar from "@/components/PlayerAvatar";
+import ReelBar from "./ReelBar";
 import ScoreText from "@/components/ScoreText";
 import Words from "@/components/Words";
 
@@ -52,6 +53,10 @@ export interface SlideVideo {
     pastYear: number | null;
   };
   highlight: GameHighlight;
+  /** 경기 전체 하이라이트면 true(이슈 #693). 영상 목록에 없는 영상이라 본 것으로 남기지 않고, 공유는 경기 주소로 한다 */
+  recap?: boolean;
+  /** 이 장이 차례로 이어 트는 영상들(첫째가 이 장의 영상). 없으면 이 영상 하나를 되풀이한다 */
+  reel?: SlideVideo[];
 }
 
 /** 이만큼(초) 튼 영상을 본 것으로 남긴다(이슈 #642). 휙 넘긴 영상은 다음에 다시 앞에 나온다 */
@@ -120,7 +125,21 @@ export default memo(function VideoSlide({
   reducedMotion,
   eager,
 }: Props) {
-  const { game, highlight } = item;
+  // 이어 보는 장이면 지금 트는 영상(이슈 #693). 다시 지금 장이 되면 첫 영상부터다
+  const [part, setPart] = useState(0);
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (active) setPart(0);
+  }
+  const reel = item.reel;
+  const current = reel?.[part] ?? item;
+  const progressRef = useRef<HTMLSpanElement>(null);
+  // 재생 중 초당 4번쯤 불리므로 다시 그리지 않고 막대만 고친다(Player의 paint와 같다)
+  const paintReel = (ratio: number) => {
+    if (progressRef.current) progressRef.current.style.transform = `scaleX(${ratio})`;
+  };
+  const { game, highlight } = current;
   const [fit, setFit] = useState<"cover" | "contain">("cover");
   // 진행 막대를 끄는 동안 true. 그동안 겹친 정보를 숨겨 영상과 시간만 보이게 한다(유튜브 쇼츠·틱톡과 같다, 이슈 #581)
   const [seeking, setSeeking] = useState(false);
@@ -135,7 +154,10 @@ export default memo(function VideoSlide({
     >
       {near ? (
         <Player
-          item={item}
+          item={current}
+          feedKey={mediaKey(item)}
+          onProgress={reel ? paintReel : undefined}
+          onEnded={reel ? () => setPart((part + 1) % reel.length) : undefined}
           active={active}
           ahead={ahead}
           onReady={onReady}
@@ -148,6 +170,7 @@ export default memo(function VideoSlide({
       ) : (
         <Poster url={highlight.imageUrl} fit={fit} eager={eager} />
       )}
+      {reel && <ReelBar parts={reel} part={part} progressRef={progressRef} onPick={setPart} />}
       {/* 정보는 영상 아래쪽 위에 겹친다. 글자 뒤(위로 흐려지는 4rem을 뺀 곳)는 늘 80% 넘게 어둡게 깔아
           흰 장면 위에서도 흐린 글자(neutral-300)까지 대비 4.5:1을 지킨다.
           누르면 뒤 영상이 멈추고 틀리도록 겹친 칸은 누름을 흘려보내고, 링크와 버튼만 받는다.
@@ -184,7 +207,7 @@ export default memo(function VideoSlide({
               )}
             </p>
             <p className="flex min-h-11 flex-wrap items-center gap-x-1 text-meta text-neutral-300">
-              {highlight.durationSec != null && <span>{`${formatDuration(highlight.durationSec)} ·`}</span>}
+              {highlight.durationSec != null && <span>{`${formatClock(highlight.durationSec)} ·`}</span>}
               <span>{game.pastYear == null ? "MLB 영상 ·" : "MLB 영상"}</span>
               {/* 선수 페이지에는 이번 시즌 경기만 있어 지난 시즌 영상에는 링크를 두지 않는다 */}
               {game.pastYear == null && (
@@ -217,7 +240,7 @@ export default memo(function VideoSlide({
               label="이 영상 공유하기"
               onClick={() =>
                 shareLink(
-                  `${location.origin}/videos?v=${videoShareId(highlight)}`,
+                  `${location.origin}/videos?${current.recap ? `player=${game.playerId}&game=${game.gameId}` : `v=${videoShareId(highlight)}`}`,
                   title.includes(game.nameKo) ? title : [game.nameKo, title].filter(Boolean).join(" · "),
                 )
               }
@@ -239,11 +262,6 @@ function prefersReducedMotion(): boolean {
 /** 슬라이더 값 읽기: "전체 30초 중 12초" */
 function positionText(now: number, total: number): string {
   return `전체 ${total}초 중 ${now}초`;
-}
-
-/** 30 → "0:30" */
-function formatDuration(sec: number): string {
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }
 
 function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "contain"; eager: boolean }) {
@@ -273,6 +291,9 @@ function Poster({ url, fit, eager }: { url: string | null; fit: "cover" | "conta
  */
 function Player({
   item,
+  feedKey,
+  onProgress,
+  onEnded,
   active,
   ahead,
   onReady,
@@ -282,7 +303,14 @@ function Player({
   reducedMotion,
   onSeekingChange,
 }: {
+  /** 지금 트는 영상. 이어 보는 장이면 차례가 될 때마다 바뀐다(같은 <video>에서 주소만 바꾼다. 새 <video>면 아이폰이 소리 켠 영상을 저절로 틀지 못하게 막는다) */
   item: SlideVideo;
+  /** 목록이 이 장을 가리키는 값(onReady로 돌려준다) */
+  feedKey: string;
+  /** 재생 위치(0~1)가 바뀔 때마다 부른다. 이어 보는 장의 위쪽 구간 줄이 쓴다 */
+  onProgress?: (ratio: number) => void;
+  /** 있으면 되풀이하지 않고 끝날 때 부른다 */
+  onEnded?: () => void;
   active: boolean;
   ahead: boolean;
   onReady: (key: string) => void;
@@ -342,10 +370,13 @@ function Player({
   const wantPlay = active && !held;
 
   // 화면에서 벗어나면 멈춤 표시를 처음 값으로 돌린다(다음에 다시 보이면 저절로 튼다). 렌더 중에 맞춰 effect를 한 번 더 돌리지 않는다
-  const [wasActive, setWasActive] = useState(active);
-  if (wasActive !== active) {
-    setWasActive(active);
+  const [was, setWas] = useState({ active, key });
+  if (was.active !== active || was.key !== key) {
+    setWas({ active, key });
     if (!active) setHeld(reducedMotion || prefersReducedMotion());
+    // 이어 보는 장의 다음 영상이면 튼다(멈춰 두고 구간 줄을 눌렀을 때도). 앞 영상을 받지 못한 표시도 물려받지 않는다
+    else if (was.active) setHeld(false);
+    if (was.key !== key) setFailed(false);
     setSlow(false);
     // 부품을 받지 못한 채 앞뒤 장으로 남아 있던 장이 지금 장이 되면 다시 받는다
     if (active && failed && !mediaReady) retryLoad();
@@ -370,13 +401,14 @@ function Player({
   function paint(ratio: number, aria = true) {
     const r = Math.min(1, Math.max(0, ratio));
     if (barRef.current) barRef.current.style.transform = `scaleX(${r})`;
+    onProgress?.(r);
     // 동그라미(14px)가 0%·100%에서 화면 밖으로 반쯤 잘리지 않게 양 끝 7px 안쪽에서 움직인다
     if (thumbRef.current) thumbRef.current.style.left = `calc(7px + ${r} * (100% - 14px))`;
     const total = totalSec();
     if (total <= 0) return;
     const now = Math.floor(r * total);
     const max = Math.round(total);
-    const time = `${formatDuration(now)} / ${formatDuration(max)}`;
+    const time = `${formatClock(now)} / ${formatClock(max)}`;
     if (timeRef.current && timeRef.current.textContent !== time) timeRef.current.textContent = time;
     const slider = sliderRef.current;
     if (!aria || !slider) return;
@@ -405,7 +437,7 @@ function Player({
     if (!active || document.visibilityState !== "visible" || step <= 0 || step > 1) return;
     const before = w.sec;
     w.sec += step;
-    if (before < SEEN_AFTER_SEC && w.sec >= SEEN_AFTER_SEC) markVideoSeen(highlight);
+    if (before < SEEN_AFTER_SEC && w.sec >= SEEN_AFTER_SEC && !item.recap) markVideoSeen(highlight);
   }
 
   /** 그 초로 옮긴다. 끝(duration)까지 가면 되풀이(loop)로 곧장 처음이 되므로 마지막 1초 앞까지만 간다 */
@@ -472,8 +504,10 @@ function Player({
   // Next는 다른 화면으로 가도 이 화면을 지우지 않고 숨겨 두었다가(display: none) 뒤로 가기로 돌아오면 다시 보인다.
   // hls.js 플레이어는 숨을 때 스스로 없어지고 돌아와도 영상을 다시 붙이지 않아, 새로 만든다.
   // 기기 내장 HLS는 영상이 그대로 남아 새로 만들지 않는다(새 <video>면 아이폰이 소리 켠 영상을 저절로 틀지 못하게 막는다)
+  // 주소가 아니라 HLS인지만 본다: 이어 보는 장이 다음 영상으로 넘어갈 때는 같은 <video>를 쓴다
+  const isHls = highlight.hlsUrl != null;
   useLayoutEffect(() => {
-    if (hidden.current && highlight.hlsUrl && hlsPlayback() !== "native") {
+    if (hidden.current && isHls && hlsPlayback() !== "native") {
       setVisit((n) => n + 1);
       setFailed(false);
     }
@@ -481,7 +515,7 @@ function Player({
     return () => {
       hidden.current = true;
     };
-  }, [highlight.hlsUrl]);
+  }, [isHls]);
 
   // 플레이어가 늦게 오거나 새로 만들어지면(media) 그때 다시 맞춘다
   useEffect(() => {
@@ -489,7 +523,7 @@ function Player({
     if (!video) return;
     if (wantPlay) tryPlay(video);
     else video.pause();
-  }, [wantPlay, media]);
+  }, [wantPlay, media, key]);
 
   // 다른 화면으로 가면 멈춘다. 사파리는 숨긴 영상을 계속 튼다. 돌아오면 위 effect가 다시 돌아 튼다
   useLayoutEffect(() => {
@@ -498,19 +532,19 @@ function Player({
   }, [media]);
 
   // 다시 지금 장이 되면 처음부터 튼다. 벗어날 때 되감지 않는다: 넘기는 도중(새 장이 60% 보일 때) 아직 보이는 이전 영상이
-  // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531)
+  // 첫 장면으로 휙 바뀌어 끊겨 보였다(이슈 #531). 이어 보는 장이 다음 영상으로 넘어갈 때도(key) 튼 시간을 새로 센다
   useEffect(() => {
     const video = ref.current;
     watched.current = { sec: 0, at: 0 };
     if (active && video && video.currentTime > 0) video.currentTime = 0;
-  }, [active, media]);
+  }, [active, media, key]);
 
   // 지금 장이 첫 장면을 받으면 목록에 알린다. 그때부터 다음 장을 받기 시작해, 첫 영상과 다음 영상이 회선을 나눠 쓰지 않는다.
   // 미리 받아 둔 장이 지금 장이 되면 첫 장면이 이미 있어 바로 알린다. 받지 못한 장(failed)도 알려 다음 장이 기다리지만 않게 한다
   useEffect(() => {
     if (!active) return;
-    if (failed || (ref.current?.readyState ?? 0) >= HAVE_CURRENT_DATA) onReady(key);
-  }, [active, failed, media, key, onReady]);
+    if (failed || (ref.current?.readyState ?? 0) >= HAVE_CURRENT_DATA) onReady(feedKey);
+  }, [active, failed, media, feedKey, onReady]);
 
   // 아이폰·아이패드·맥 사파리(기기 내장 HLS)는 preload="auto"를 따르지 않아, 틀기 전에는 영상 길이만 받는다(이슈 #551, 시뮬레이터 iOS 18.7에서 확인).
   // 그래서 다음 장이 되면 직접 받기를 시작한다. 끝까지면 load()를 다시 부르고(틀지 않아도 끝까지 받는다),
@@ -610,7 +644,8 @@ function Player({
     poster: highlight.imageUrl ?? undefined,
     muted,
     playsInline: true,
-    loop: true,
+    loop: !onEnded,
+    onEnded,
     // 지금 영상은 끝까지 받는다. 다음 영상은 지금 영상이 첫 장면을 받은 뒤(ahead) 회선에 따라 받는다(이슈 #531·#551):
     // 끝까지 "auto", 첫 조각만 "metadata"(hls.js는 1초 분량을 채우려 첫 조각을 받는다), 받지 않음 "none". 나머지 장은 받지 않는다
     preload: active ? "auto" : ahead ? PRELOAD_ATTR[amount] : "none",
@@ -623,7 +658,7 @@ function Player({
     },
     onError: () => setFailed(true),
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
-      if (active) onReady(key);
+      if (active) onReady(feedKey);
       // 받는 도중 다른 화면으로 갔으면 틀지 않는다(기기 내장 HLS는 숨어도 계속 받는다)
       if (wantPlay && !hidden.current) tryPlay(e.currentTarget);
     },

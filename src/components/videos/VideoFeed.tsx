@@ -35,6 +35,7 @@ const getWideOnServer = () => false;
  * - 다른 화면에 갔다가 메뉴로 다시 들어오면 새 순서로 처음부터, 뒤로 가기로 돌아오면 떠날 때 보던 영상 그대로다. Next가 화면을 상태째
  *   숨겨 두므로 bfcacheId로 가른다(SeasonReportRows와 같다).
  * - initialPlayer면 그 선수로 거른 채로 열고, initialGame이 그 선수 영상에 있으면 그 경기 영상을 맨 앞에 둔다(이슈 #563, 주소 ?player=&game=).
+ *   reel이 있으면 그 경기 맨 앞 장은 우리 선수 장면들 다음에 경기 하이라이트까지 저절로 잇는다(이슈 #693). 선수 알약을 누르면 여느 장으로 돌아간다.
  * - initialVideo(공유 번호, 주소 ?v=, 이슈 #626)면 거르지 않은 '전체'에서 그 영상을 맨 앞에 둔다. 넘기면 안 본 영상으로 이어진다.
  */
 export default function VideoFeed(props: VideoFeedProps) {
@@ -50,6 +51,8 @@ interface VideoFeedProps {
   initialPlayer?: number | null;
   initialGame?: number | null;
   initialVideo?: string | null;
+  /** initialGame을 이어 보는 영상들(우리 선수 장면들 → 경기 하이라이트). 있으면 맨 앞 한 장이 이것을 차례로 튼다(이슈 #693) */
+  reel?: SlideVideo[] | null;
 }
 
 function Feed({
@@ -58,6 +61,7 @@ function Feed({
   initialPlayer = null,
   initialGame = null,
   initialVideo = null,
+  reel = null,
 }: VideoFeedProps) {
   const [player, setPlayer] = useState<number | null>(initialPlayer);
   // 보이는 순서. 주소로 고른 영상(?v= 또는 ?player=&game=)이 맨 앞이고, 나머지는 안 본 영상 먼저다
@@ -66,7 +70,10 @@ function Feed({
       initialVideo != null
         ? videoShareId(v.highlight) === initialVideo
         : v.game.playerId === initialPlayer && v.game.gameId === initialGame;
-    return [...videos.filter(picked), ...unseenFirst(videos.filter((v) => !picked(v)), seen)];
+    const first = reel ? [{ ...reel[0], reel }] : [];
+    // 이어 보는 장에 든 장면은 뒤에서 따로 또 나오지 않는다
+    const rest = withoutKeys(videos, partKeys(first));
+    return [...first, ...rest.filter(picked), ...unseenFirst(rest.filter((v) => !picked(v)), seen)];
   });
   const shown = useMemo(() => {
     return player != null ? ordered.filter((v) => v.game.playerId === player) : unique(ordered);
@@ -81,8 +88,7 @@ function Feed({
   if (received !== videos) {
     setReceived(videos);
     const kept = ordered.slice(0, ordered.indexOf(shown[active]) + 1);
-    const keptKeys = new Set(kept.map(itemKey));
-    setOrdered([...kept, ...unseenFirst(videos.filter((v) => !keptKeys.has(itemKey(v))), seen)]);
+    setOrdered([...kept, ...unseenFirst(withoutKeys(videos, partKeys(kept)), seen)]);
   }
   const [muted, setMuted] = useState(true);
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
@@ -329,6 +335,15 @@ function slideKey(v: SlideVideo): string {
 /** 목록의 영상 하나. 같은 영상이 두 선수 몫으로 오면 선수마다 따로 센다 */
 function itemKey(v: SlideVideo): string {
   return `${v.game.playerId} ${mediaKey(v)}`;
+}
+
+/** 이 장들이 트는 영상 모두(이어 보는 장은 그 안의 영상까지) */
+function partKeys(slides: SlideVideo[]): Set<string> {
+  return new Set(slides.flatMap((v) => v.reel ?? [v]).map(itemKey));
+}
+
+function withoutKeys(videos: SlideVideo[], keys: Set<string>): SlideVideo[] {
+  return videos.filter((v) => !keys.has(itemKey(v)));
 }
 
 /** '전체' 목록: 같은 영상이 두 선수 몫으로 오면(같은 경기에 함께 나온 장면) 앞의 것 하나만 둔다 */

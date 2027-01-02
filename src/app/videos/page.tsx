@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { getVideos, type VideoItem } from "@/lib/api";
+import { getVideos, type VideoItem, type VideosResponse } from "@/lib/api";
 import { formatDate, formatSummary } from "@/lib/format";
+import { recapOf, reelScenes } from "@/lib/gameReel";
 import { canonicalMeta, shareMeta, SITE_NAME } from "@/lib/share";
 import { videoShareId } from "@/lib/videoHosts";
 import { parseVideosSeen, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
@@ -52,7 +53,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/videos">): 
  * 이번 시즌만이 아니라 2019년 뒤 지난 시즌도 있고, 이 기기에서 안 본 영상이 먼저 나온다(이슈 #642, UX-DIRECTION.md §4).
  * 영상은 MLB 서버에서 브라우저가 바로 받는다(우리 서버를 거치지 않고 저장하지도 않는다).
  * 주소로 처음 모습을 고를 수 있다(이슈 #563): ?player=선수 번호면 그 선수로 거른 채로 열고, &game=경기 번호를 더하면 그 경기 영상부터 보인다.
- * 홈 '최근 폼' 창의 '마지막 경기 영상'이 이 주소로 온다. ?v=영상 번호(공유 주소, 이슈 #626)면 거르지 않은 전체에서 그 영상부터 보인다
+ * 그 경기는 우리 선수 장면들 다음에 경기 하이라이트까지 저절로 이어진다(이슈 #693). 선수 페이지 경기 카드와 홈 '최근 폼' 창의 '마지막 경기 영상'이 이 주소로 온다. ?v=영상 번호(공유 주소, 이슈 #626)면 거르지 않은 전체에서 그 영상부터 보인다
  */
 export default function VideosPage({ searchParams }: PageProps<"/videos">) {
   return (
@@ -93,17 +94,37 @@ async function VideosContent({ searchParams }: Pick<PageProps<"/videos">, "searc
   const shared = typeof query.v === "string" && result.data.videos.some((v) => videoShareId(v.highlight) === query.v) ? query.v : null;
   const player = shared == null ? positiveInt(query.player) : null;
   const initialPlayer = player != null && result.data.videos.some((v) => v.game.playerId === player) ? player : null;
+  const initialGame = initialPlayer != null ? positiveInt(query.game) : null;
   return (
     <div className="contents">
       <VideoFeed
         videos={result.data.videos.map((v) => toSlideVideo(v, result.data.season))}
         seen={parseVideosSeen(cookieStore.get(VIDEOS_SEEN_COOKIE)?.value)}
         initialPlayer={initialPlayer}
-        initialGame={initialPlayer != null ? positiveInt(query.game) : null}
+        initialGame={initialGame}
+        reel={initialGame != null ? gameReel(result.data, initialPlayer, initialGame) : null}
         initialVideo={shared}
       />
     </div>
   );
+}
+
+/**
+ * 경기 주소(?player=&game=)로 열면 맨 앞 한 장에서 이어 트는 영상들: 그 선수 장면들 → 경기 하이라이트(lib/gameReel, 이슈 #693).
+ * 이을 것이 없으면(장면 하나뿐이고 경기 하이라이트도 없음) null이고, 전처럼 그 장면을 되풀이한다
+ */
+function gameReel(data: VideosResponse, player: number | null, game: number): SlideVideo[] | null {
+  const scenes = reelScenes(data.videos.filter((v) => v.game.playerId === player && v.game.gameId === game));
+  const parts = scenes.map((v) => toSlideVideo(v, data.season));
+  const recap = recapOf(data.recaps, game);
+  if (recap && parts.length > 0) {
+    parts.push({
+      game: parts[0].game,
+      highlight: { ...recap, title: "", titleKo: "경기 하이라이트", mp4Url: recap.hlsUrl ? null : recap.mp4Url },
+      recap: true,
+    });
+  }
+  return parts.length > 1 ? parts : null;
 }
 
 /**
