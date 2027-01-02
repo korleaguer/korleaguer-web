@@ -4,7 +4,22 @@
 @source not "../../DESIGN.md";
 
 /*
- * 화면 전체에서 쓰는 색. 다크 모드는 운영체제 설정(prefers-color-scheme)을 따른다.
+ * 어두운 화면일 때. Tailwind의 dark:와 이 파일의 @variant dark가 함께 쓴다.
+ * 고른 값(<html data-theme>, lib/theme.ts)이 있으면 그것이, 없으면 기기 설정이 정한다.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/*
+ * 화면 전체에서 쓰는 색. 다크 모드는 기기 설정을 따르고, 머리글 버튼으로 고르면 고른 쪽을 따른다(아래 dark 변형).
  * 회색 바탕 위 흰 카드, 강조는 파랑 하나. 글자색은 바탕 대비 4.5:1 이상으로 맞춘다.
  */
 :root {
@@ -73,8 +88,8 @@
   --shadow-card-hover: 0 4px 14px rgb(16 24 40 / 0.1), 0 1px 2px rgb(16 24 40 / 0.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --background: #0e1116;
     --foreground: #e8eaee;
     --surface: #191d24;
@@ -118,6 +133,15 @@
     --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.05);
     --shadow-card-hover: 0 0 0 1px rgb(255 255 255 / 0.12), 0 6px 18px rgb(0 0 0 / 0.4);
   }
+}
+
+/* 고른 화면이 기기 설정과 다르면 브라우저가 그리는 것(스크롤바·체크박스)도 고른 쪽으로 */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /*
@@ -667,8 +691,8 @@
     }
   }
 
-  @media (prefers-color-scheme: dark) {
-    .team-band {
+  .team-band {
+    @variant dark {
       --band-from: color-mix(in oklab, var(--team), white 32%);
     }
   }
@@ -701,8 +725,8 @@
     background: linear-gradient(90deg, var(--stage) 0%, color-mix(in oklab, var(--stage) 55%, var(--surface)) 100%);
   }
 
-  @media (prefers-color-scheme: dark) {
-    .posting-band {
+  .posting-band {
+    @variant dark {
       --stage: color-mix(in oklab, var(--team), white 20%);
     }
   }
