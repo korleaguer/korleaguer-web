@@ -93,6 +93,16 @@ function Highlighted({ text, word }: { text: string; word: string | null }) {
   return parts;
 }
 
+/** 새 기사 파란 점. 기준이 되는 글 칸(relative) 왼쪽 여백 가운데에 놓인다. 화면 낭독기에는 쓰는 곳이 글로 알린다 */
+export function NewArticleDot() {
+  return (
+    <span
+      aria-hidden
+      className="absolute -left-[13px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent forced-colors:bg-[Highlight]"
+    />
+  );
+}
+
 function NewsTitleRow({
   item: n,
   timeOnly,
@@ -108,12 +118,7 @@ function NewsTitleRow({
       {/* 새 기사: 줄 왼쪽 여백(카드 안쪽 16px)에 파란 점 하나. 메일·RSS 앱(애플 메일, NetNewsWire)의 안 읽음 점과 같은 자리이고,
           위 선수 알약의 새 기사 점과 같은 색이다. 글자 '새'는 출처 줄을 붐비게 하고 다른 앱에 없는 표시였다(사용자 12-13, 이슈 #578).
           출처 줄 옆이 아니라 글 칸 가운데에 둔다: 출처 줄 맨 앞 이적 소식 점(● 계약)과 나란히 '●●'로 붙어 보였다 */}
-      {n.isNew && (
-        <span
-          aria-hidden
-          className="absolute -left-[13px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent forced-colors:bg-[Highlight]"
-        />
-      )}
+      {n.isNew && <NewArticleDot />}
       {/* 제목은 두 줄까지. 글자 칸이 11rem보다 좁으면(큰 글씨, 아주 좁은 칸) 두 줄에 몇 낱말밖에 안 들어가 네 줄까지(이슈 #264).
           보통 크기에서 걸리는 칸은 320px 휴대폰(약 10.25rem)과 640~675px 창의 두 칸 홈 카드(약 9.9rem)뿐이다. 운영에서 그 폭은
           제목이 모두 두 줄에서 잘렸고(640px 홈 8건 중 8건, 320px 뉴스 20건 중 20건), 네 줄이면 2건·9건만 잘린다(11-17 측정).

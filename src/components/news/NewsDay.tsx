@@ -3,7 +3,7 @@ import { formatTimeOn } from "@/lib/format";
 import { newsHref, titleLang } from "@/lib/news";
 import { groupByStory, type NewsTopic } from "@/lib/newsTopics";
 import LinkArrow from "@/components/LinkArrow";
-import NewsTitleList, { withoutRepeatedPhotos, type NewsTitleItem } from "@/components/NewsTitleList";
+import NewsTitleList, { NewArticleDot, withoutRepeatedPhotos, type NewsTitleItem } from "@/components/NewsTitleList";
 
 type DayItem = NewsTitleItem & { story: string | null };
 
@@ -95,11 +95,15 @@ function TopicCard({
           <ul className="mb-1 hidden border-l border-line pl-6 lg:block">
             {more.map((n) => (
               <li key={n.id}>
-                <Link href={`/news/${n.id}`} className="press-soft group flex min-h-11 flex-col justify-center">
+                <Link href={`/news/${n.id}`} className="press-soft group relative flex min-h-11 flex-col justify-center">
+                  {n.isNew && <NewArticleDot />}
                   <span lang={titleLang(n.titleKo ?? n.title)} className="block truncate text-meta group-hover:underline">
                     {n.titleKo ?? n.title}
                   </span>
-                  <span className="block truncate text-caption text-muted tabular-nums">{`${n.publisher} · ${formatTimeOn(n.publishedAt, n.day)}`}</span>
+                  <span className="block truncate text-caption text-muted tabular-nums">
+                    {n.isNew && <span className="sr-only">새 기사, </span>}
+                    {`${n.publisher} · ${formatTimeOn(n.publishedAt, n.day)}`}
+                  </span>
                 </Link>
               </li>
             ))}

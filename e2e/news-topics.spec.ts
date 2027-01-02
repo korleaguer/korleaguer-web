@@ -188,3 +188,16 @@ test("가장 최근 기사가 주제 카드에 가려진 선수는 본 것으로
     playersSeenIn([row("이정후", "키움 복귀설"), row("김혜성", "키움 복귀설"), row("김혜성", null), row("김하성", "김하성 계약")]),
   ).toEqual(["이정후", "김하성"]);
 });
+
+test("PC 주제 카드 오른쪽 제목에도 새 기사 표시가 붙는다", async ({ page, context, baseURL }) => {
+  // 김하성 기사를 12월 13일 10시까지 본 기기. 오른쪽 두 제목 가운데 11:20 기사만 새 기사다
+  const seen = Date.parse("2026-12-13T10:00:00+09:00") / 1000;
+  await context.addCookies([{ name: "kl_news_seen", value: `${encodeURIComponent("김하성")}:${seen}`, url: baseURL }]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await load(page, "/news");
+
+  const sunday = day(page, "12월 13일(일)");
+  await expect(sunday.locator("a[href='/news/1117']")).toContainText("새 기사");
+  await expect(sunday.locator("a[href='/news/1093']")).toContainText("새 기사");
+  await expect(sunday.locator("a[href='/news/1091']")).not.toContainText("새 기사");
+});
