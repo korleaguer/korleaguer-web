@@ -348,7 +348,11 @@ export function createStage(o: Options): Stage {
   const hitColor = o.celebrate ? "#ffd23f" : lastKind === "reach" ? "#6db3ff" : "#ff8377";
   const distance = hit ? carryOf(atBat.play) : null;
   const runners = atBat.track ? [atBat.track.onFirst, atBat.track.onSecond, atBat.track.onThird] : [false, false, false];
-  const park = hit && createPark(o.park);
+  const park =
+    hit &&
+    createPark(o.park, () => {
+      if (!dead && !raf) paint(lastScene, lastFieldOpacity);
+    });
   const clock = () => performance.now() / 1000;
 
   let ratio = 1;

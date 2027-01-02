@@ -33,8 +33,11 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }`;
 
-/** WebGL을 못 쓰는 기기에서는 null */
-export function createPark(canvas: HTMLCanvasElement): Park | null {
+/**
+ * WebGL을 못 쓰는 기기에서는 null. 브라우저가 WebGL을 거둬 가면(다른 앱에 오래 다녀온 휴대폰 등) 그려 둔 구장이 지워지므로 onLost로
+ * 알린다. 멈춘 화면은 다시 그릴 계기가 없어서 부르는 쪽이 한 번 그려야 한다
+ */
+export function createPark(canvas: HTMLCanvasElement, onLost: () => void): Park | null {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
   if (!gl || gl.isContextLost()) return null;
   const program = gl.createProgram();
@@ -53,6 +56,7 @@ export function createPark(canvas: HTMLCanvasElement): Park | null {
     gl.deleteProgram(program);
     return null;
   }
+  canvas.addEventListener("webglcontextlost", onLost);
   const buffer = gl.createBuffer();
   const textures = new Map<PanoramaView, WebGLTexture>();
   const at = (name: string) => gl.getUniformLocation(program, name);
@@ -97,6 +101,7 @@ export function createPark(canvas: HTMLCanvasElement): Park | null {
       return true;
     },
     destroy() {
+      canvas.removeEventListener("webglcontextlost", onLost);
       for (const texture of textures.values()) gl.deleteTexture(texture);
       textures.clear();
       gl.deleteBuffer(buffer);

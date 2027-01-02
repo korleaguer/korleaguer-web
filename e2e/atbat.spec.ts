@@ -91,9 +91,26 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
     await expect(page.getByRole("group", { name: "보는 화면" })).toHaveCount(0);
   });
 
-  for (const webgl of [true, false]) {
-    test(`'타구'를 누르면 구장 위에 타구 길이 바로 보인다(WebGL ${webgl ? "있음" : "없음"})`, async ({ page }) => {
-      if (!webgl)
+  /** 타구 화면에 구장이 보이는지: 가운데 아래는 내야 잔디라 초록이 가장 세다 */
+  const grassShown = async (page: Page) => {
+    const shot = (await page.locator('canvas[role="img"]').screenshot()).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const [r, g, b] = context.getImageData(Math.round(image.width * 0.3), Math.round(image.height * 0.78), 1, 1).data;
+      return g > r + 15 && g > b + 15;
+    }, shot);
+  };
+
+  for (const webgl of ["있음", "없음", "보는 중에 잃음"]) {
+    test(`'타구'를 누르면 구장 위에 타구 길이 바로 보인다(WebGL ${webgl})`, async ({ page }) => {
+      if (webgl === "없음")
         await page.addInitScript(() => {
           const original = HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
@@ -105,24 +122,18 @@ test.describe("동작 줄이기(결과 장면이 바로 보인다)", () => {
       await expect(layer).toHaveCSS("opacity", "0");
       await page.getByRole("group", { name: "보는 화면" }).getByRole("button", { name: "타구" }).click();
       await expect(layer).toHaveCSS("opacity", "1");
-      // 가운데 아래는 내야 잔디라 초록이 가장 세다
-      await expect
-        .poll(async () => {
-          const shot = (await page.locator('canvas[role="img"]').screenshot()).toString("base64");
-          return page.evaluate(async (data) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${data}`;
-            await image.decode();
-            const canvas = document.createElement("canvas");
-            canvas.width = image.width;
-            canvas.height = image.height;
-            const context = canvas.getContext("2d")!;
-            context.drawImage(image, 0, 0);
-            const [r, g, b] = context.getImageData(Math.round(image.width * 0.3), Math.round(image.height * 0.78), 1, 1).data;
-            return g > r + 15 && g > b + 15;
-          }, shot);
-        })
-        .toBe(true);
+      await expect.poll(() => grassShown(page)).toBe(true);
+      if (webgl !== "보는 중에 잃음") return;
+      const lost = await layer.locator("canvas").first().evaluate(async (canvas: HTMLCanvasElement) => {
+        // 그리기가 멈춘 뒤에 잃어야 다시 그리는지 볼 수 있다
+        await new Promise((done) => setTimeout(done, 300));
+        const gone = new Promise((done) => canvas.addEventListener("webglcontextlost", () => done(true), { once: true }));
+        canvas.getContext("webgl")!.getExtension("WEBGL_lose_context")!.loseContext();
+        return gone;
+      });
+      expect(lost).toBe(true);
+      await page.waitForTimeout(200);
+      expect(await grassShown(page)).toBe(true);
     });
   }
 
