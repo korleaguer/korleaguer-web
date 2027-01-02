@@ -93,3 +93,24 @@ test("아래 창 닫기 버튼은 앱 큰 글씨(2배)에서도 누르는 자리
   expect(circle?.width).toBeLessThanOrEqual(button?.width ?? 0);
   expect((circle?.x ?? 0) + (circle?.width ?? 0)).toBeLessThanOrEqual(width);
 });
+
+test("선수 페이지 공유 단추는 앱 큰 글씨(2배)에서도 화면 안에 있다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const mark = () => {
+      const root = document.documentElement;
+      if (!root) return false;
+      root.setAttribute("data-app", "ios");
+      root.style.setProperty("--app-font-scale", "2");
+      return true;
+    };
+    if (!mark()) new MutationObserver((_, o) => mark() && o.disconnect()).observe(document, { childList: true });
+  });
+  await open(page, "/players/1");
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  const share = page.getByRole("button", { name: "이정후 공유하기" });
+  await expect(share).toBeVisible();
+  // 머리 카드가 넘친 것을 잘라 위의 넘침 검사에는 잡히지 않는다. 단추의 자리를 카드와 직접 견준다(이슈 #683)
+  const button = await share.boundingBox();
+  const card = await page.locator("section[aria-labelledby='player-name']").boundingBox();
+  expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual((card?.x ?? 0) + (card?.width ?? 0));
+});

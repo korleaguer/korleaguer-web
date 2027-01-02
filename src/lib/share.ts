@@ -109,7 +109,7 @@ export function newsShareImage(news: NewsShareData): ShareImage {
  * 주소는 /opengraph-image/<OG_VERSION>)이다. 선수·기사는 playerShareImage·newsShareImage를 준다.
  * - title: 공유 카드 제목. 목록 화면은 '뉴스 · KOR Leaguer'처럼 사이트 이름을 붙인다. 카카오톡 카드는 og:site_name을
  *   보이지 않아(제목·설명·그림·주소) 화면 이름만 두면 '뉴스' 한 낱말 카드가 된다. 선수·기사 화면은 제목 자체로 무엇인지
- *   알 수 있어 붙이지 않는다(앱 공유 버튼은 제목에서 ' · KOR Leaguer'를 떼고 보낸다, ShareButton)
+ *   알 수 있어 붙이지 않는다(기사 공유 단추는 제목에서 ' · KOR Leaguer'를 떼고 보낸다, pageShareTitle)
  * - path: 이 화면 주소(og:url, layout의 metadataBase로 절대 주소가 된다). 주소 뒤 ?값이 보이는 내용을 고르면 그 값까지
  *   넣거나(선수 화면의 경기 상세 창 /players/{id}?game=) 주지 않는다(/news?player=, /records?stat=). 빠뜨리면 og:url을
  *   따르는 서비스(페이스북 등)가 거른 링크를 거르지 않은 화면으로 연다. 카카오도 공유한 주소와 og:url을 같게 하거나 빼라고 안내한다

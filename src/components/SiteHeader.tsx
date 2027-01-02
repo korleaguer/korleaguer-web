@@ -5,7 +5,6 @@ import AccountSlot from "./AccountSlot";
 import AppBackButton from "./AppBackButton";
 import HeaderTitle from "./HeaderTitle";
 import LogoMark from "./LogoMark";
-import ShareButton from "./ShareButton";
 import SiteNav, { NavLinks } from "./SiteNav";
 import ThemeButton from "./ThemeButton";
 
@@ -35,9 +34,9 @@ export default function SiteHeader() {
             제목이 뜨면(data-titled) 흐려진 뒤 visibility도 숨겨 낭독에서도 빠진다. 크기·간격은 위 링크와 같아 머리글 배치는 그대로다.
             앱은 누르는 것에만 글자 선택을 막는데(globals.css) 이 로고는 링크가 아니게 되어 그 목록에서 빠지므로, 길게 눌러도 글자가
             잡히거나 복사 메뉴가 뜨지 않게 직접 막는다.
-            큰 글씨(앱 글자 배율)에서는 로고·글자·여백이 함께 커져 오른쪽 사람 원·공유 단추와 한 줄에 다 들어가지 않는다(2배에서 393~430px 폭,
+            큰 글씨(앱 글자 배율)에서는 로고·글자·여백이 함께 커져 오른쪽 사람 원과 한 줄에 다 들어가지 않는다(2배에서 393~430px 폭,
             이슈 #545). 그때는 글자 'KOR Leaguer'만 둘째 줄로 내려가 로고 높이에서 잘려 보이지 않는다(낭독기는 읽는다). 좁은 휴대폰에서
-            글자를 숨기는 것(Brand)과 같은 모양이고, 자리가 되면 그대로 한 줄이다. 예전에는 공유 단추가 화면 밖으로 밀렸다 */}
+            글자를 숨기는 것(Brand)과 같은 모양이고, 자리가 되면 그대로 한 줄이다 */}
         <span className="hidden h-[1.625rem] min-w-0 flex-wrap items-center gap-[7px] overflow-hidden transition-[opacity,visibility] duration-200 select-none motion-reduce:transition-none in-app:flex group-data-titled:invisible group-data-titled:opacity-0">
           <Brand wordmarkClass="max-[24rem]:sr-only" />
         </span>
@@ -45,12 +44,13 @@ export default function SiteHeader() {
         <Suspense fallback={<NavLinks pathname={null} />}>
           <SiteNav />
         </Suspense>
-        <span className="ml-auto hidden text-caption text-muted md:inline">해외파 한국 선수 기록 모아보기</span>
+        {/* 앱에서 제목이 뜨면(data-titled) 가운데 제목과 겹치지 않게 숨긴다(768px 이상 태블릿, 펼친 폴더블) */}
+        <span className="ml-auto hidden text-caption text-muted group-data-titled:invisible md:inline">해외파 한국 선수 기록 모아보기</span>
         {/* 앱 안에서만: 화면 제목이 지나가면 가운데에 그 제목. 현재 주소가 바뀌면 다시 보므로 Suspense 안에 둔다 */}
         <Suspense fallback={null}>
           <HeaderTitle />
         </Suspense>
-        {/* 사람 원(로그인·계정 창, 12-08 로그인 1안). 앱 안에서는 시스템 로그인 창을 여는 앱에서만 보이고 공유 버튼 왼쪽에 선다(AccountSlot).
+        {/* 사람 원(로그인·계정 창, 12-08 로그인 1안). 앱 안에서는 시스템 로그인 창을 여는 앱에서만 보인다(AccountSlot).
             로그인 상태를 읽으므로 Suspense 안에 둔다 */}
         <AccountSlot>
           {/* 밝은·어두운 화면 바꾸기. 브라우저에서만 보인다 */}
@@ -59,10 +59,6 @@ export default function SiteHeader() {
             <AccountButton />
           </Suspense>
         </AccountSlot>
-        {/* 앱 안에서만 보이는 공유 버튼. 현재 주소를 읽으므로 Suspense 안에 둔다 */}
-        <Suspense fallback={null}>
-          <ShareButton />
-        </Suspense>
       </div>
     </header>
   );
