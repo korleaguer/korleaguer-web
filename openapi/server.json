@@ -5683,6 +5683,16 @@
               "TEAM_ADDITION",
               null
             ]
+          },
+          "story" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
           }
         },
         "required" : [
@@ -5695,7 +5705,9 @@
           "imageUrl",
           "alsoBy",
           "who",
-          "moveKind"
+          "moveKind",
+          "story",
+          "day"
         ]
       },
       "NewsListResponseSubject" : {

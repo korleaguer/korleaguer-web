@@ -2,11 +2,12 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { NewsStory } from "@/lib/api";
 import { haptic, useInApp } from "@/lib/app";
 import { NEWS_QUERY_MAX, newsHref } from "@/lib/news";
+import { revealInRow } from "@/lib/scroll";
 import LoadingDots from "@/components/LoadingDots";
 
 /** 입력을 멈추고 이만큼 지나면 찾는다(글자마다 서버에 묻지 않게) */
@@ -89,6 +90,14 @@ export default function NewsSearch({
   const [open, setOpen] = useState(false);
   const openedWith = useRef<Filter>(NO_FILTER);
   const storiesLabelId = useId();
+  // 휴대폰 알약 줄: 고른 이야기가 화면 밖이면 보이는 곳으로 옮긴다. 목록의 주제 카드('기사 3건 ›')로 들어오면 알약을 누른 것이
+  // 아니라서, 그대로 두면 무엇으로 걸렀는지 보이지 않는다(이슈 #698)
+  const chipsRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const list = chipsRef.current;
+    const chip = story === null ? null : list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (list && chip) revealInRow(list, chip, "center");
+  }, [story]);
   const inApp = useInApp();
 
   // 주소의 검색어가 밖에서 바뀌면(알약, 뒤로 가기, 선수 바꾸기) 입력칸도 맞춘다. 입력하는 중에는 건드리지 않는다
@@ -335,6 +344,7 @@ export default function NewsSearch({
           이번 주 이야기
         </p>
         <ul
+          ref={chipsRef}
           // 이야기가 없으면 '검색' 버튼(과 직접 친 말)뿐이라 '이번 주 이야기' 목록 이름을 달지 않는다
           aria-labelledby={hasStories ? storiesLabelId : undefined}
           // 휴대폰: 화면 양끝까지 밀어 볼 수 있게 main의 좌우 여백만큼 넓힌다(선수 알약 줄과 같다). PC: 이름표 옆에 여러 줄로
