@@ -360,7 +360,7 @@ export default function AtBatReplay({
           </div>
         )}
 
-        {/* 타석 결과: 마지막 공이 닿으면 잠깐 크게(친 공은 떨어질 때) */}
+        {/* 타석 결과: 마지막 공이 닿으면 잠깐 크게(친 공은 타구가 끝까지 갔을 때) */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-x-0 text-center text-white transition-[opacity,translate] duration-300 ease-out-expo motion-reduce:transition-none ${bigCall ? "top-[60px]" : "top-[54px]"} ${stage.call ? "opacity-100" : "translate-y-1.5 opacity-0"}`}
