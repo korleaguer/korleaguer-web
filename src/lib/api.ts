@@ -158,8 +158,9 @@ export type GameHighlight = S["GameDetailGameHighlight"];
  * korleaguer-server#594)까지 준다. 장면 순이고 시즌 중에는 이번 시즌이 날짜순으로 먼저다. season은 지금 시즌이다.
  * 영상마다 그 선수의 경기 한 줄 기록이 붙는다. 같은 경기에 두 선수가 나오면 선수마다 따로 온다
  */
-type VideosResponse = S["VideosResponse"];
+export type VideosResponse = S["VideosResponse"];
 export type VideoItem = S["VideosResponseVideo"];
+export type GameRecap = S["VideosResponseRecap"];
 
 /**
  * 내 선수 한 명: 선수 정보 + 기간 합계 + 연속 기록 + 기간 안 경기(최신부터). firstGame은 이번 시즌 첫 경기다(새 시즌 경기를 아직 안 뛴 메이저 선수만, 서버 #588).
@@ -336,6 +337,10 @@ function normalizeVideos(raw: VideosResponse): VideosResponse {
     videos: raw.videos.flatMap((v) => {
       const highlight = normalizeHighlight(v.highlight);
       return highlight ? [{ ...v, game: normalizeLine(v.game), highlight }] : [];
+    }),
+    recaps: raw.recaps.flatMap((r) => {
+      const highlight = normalizeHighlight(r.highlight);
+      return highlight ? [{ ...r, highlight }] : [];
     }),
   };
 }

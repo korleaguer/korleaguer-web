@@ -11112,7 +11112,7 @@
       },
       "hitSpot": {
        "x": 144.7,
-       "y": 217.0
+       "y": 217
       },
       "pitches": [
        {
@@ -11147,7 +11147,7 @@
         "strikes": 2,
         "flight": {
          "x0": 1.299,
-         "y0": 50.0,
+         "y0": 50,
          "z0": 6.141,
          "vx0": -8.814,
          "vy0": -138.658,
@@ -11244,7 +11244,7 @@
        "third": false
       },
       "hitSpot": {
-       "x": -48.0,
+       "x": -48,
        "y": 116.9
       },
       "pitches": [
@@ -11456,7 +11456,7 @@
         "strikes": 1,
         "flight": {
          "x0": -2.45,
-         "y0": 50.0,
+         "y0": 50,
          "z0": 6.295,
          "vx0": 8.611,
          "vy0": -137.612,
@@ -22864,6 +22864,74 @@
       "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/ydedwqkphhh8v4nkd10b.jpg"
      },
      "scene": "CHALLENGE"
+    }
+   ],
+   "recaps": [
+    {
+     "gameId": 824878,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 195,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/26/61e0cbfd-ec0a2781-dcf03a69-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/26/61e0cbfd-ec0a2781-dcf03a69-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/q3yrbxqlsslqcwqd3nbd.jpg"
+     }
+    },
+    {
+     "gameId": 823899,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 187,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-09/19/e32ad60e-aebcfdb0-ef0a13b9-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-09/19/e32ad60e-aebcfdb0-ef0a13b9-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/ttqduvworn6zevqfcfkm.jpg"
+     }
+    },
+    {
+     "gameId": 823898,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 191,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-09/18/3a79a985-d44c6a75-1e5f3c4a-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-09/18/3a79a985-d44c6a75-1e5f3c4a-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/vvlo8f4zwhe9wkucnvwe.jpg"
+     }
+    },
+    {
+     "gameId": 823197,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 189,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-07/25/0a106de9-38601648-ebb22fb1-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-07/25/0a106de9-38601648-ebb22fb1-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/nze5iub4wmxipmfka61i.jpg"
+     }
+    },
+    {
+     "gameId": 823189,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 186,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/10/9a168c45-6e17215c-ca19436e-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/10/9a168c45-6e17215c-ca19436e-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/bxfeuswtfxlss0z4yocd.jpg"
+     }
+    },
+    {
+     "gameId": 822867,
+     "highlight": {
+      "title": null,
+      "titleKo": null,
+      "durationSec": 236,
+      "mp4Url": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/03/fcdad4ae-ee6659e8-1db96dbd-csvm-diamondgcp-asset_1280x720_59_4000K.mp4",
+      "hlsUrl": "https://mlb-cuts-diamond.mlb.com/FORGE/2026/2026-08/03/fcdad4ae-ee6659e8-1db96dbd-csvm-diamondgcp-asset.m3u8",
+      "imageUrl": "https://img.mlbstatic.com/mlb-images/image/upload/w_960,h_540,f_jpg,c_fill,g_auto/mlb/tf36jytgujvynhirhbat.jpg"
+     }
     }
    ]
   }

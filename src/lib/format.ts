@@ -115,6 +115,11 @@ export function formatSummary(summary: string): string {
   return summary.replace(/\([^)]*\)/g, (group) => group.replace(/([^,]) /g, "$1\u00a0"));
 }
 
+/** 영상 길이(초): 30 → "0:30", 191 → "3:11" */
+export function formatClock(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
+
 /** 타율·OPS 등 비율: 0.276 → ".276", 1.05 → "1.050", null → "-" */
 export function formatRate(value: number | null): string {
   if (value == null) return "-";
