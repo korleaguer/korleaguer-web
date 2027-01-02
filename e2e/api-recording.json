@@ -1880,7 +1880,8 @@
       "team": "LAD",
       "toTeam": null,
       "teamKo": "LA 다저스",
-      "toTeamKo": null
+      "toTeamKo": null,
+      "sentence": "김혜성이 다저스 로스터에서 자리를 잃을 가능성이 가장 높다고 다저스웨이가 보도했다."
      },
      {
       "playerId": 1,
@@ -1892,7 +1893,8 @@
       "team": "SF",
       "toTeam": "SEA",
       "teamKo": "샌프란시스코",
-      "toTeamKo": "시애틀"
+      "toTeamKo": "시애틀",
+      "sentence": "시애틀이 외야 보강 후보로 샌프란시스코의 이정후를 살펴보고 있다고 미국 매체가 전했다."
      },
      {
       "playerId": 4,
@@ -1904,7 +1906,8 @@
       "team": "SD",
       "toTeam": null,
       "teamKo": "샌디에이고",
-      "toTeamKo": null
+      "toTeamKo": null,
+      "sentence": null
      }
     ],
     "stories": [
