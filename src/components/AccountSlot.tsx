@@ -8,6 +8,6 @@ import { useAppFeature } from "@/lib/app";
 
 export default function AccountSlot({ children }: { children: ReactNode }) {
   const appLogin = useAppFeature("login");
-  // PC에서는 소개 글 뒤, 휴대폰에서는 메뉴 뒤 오른쪽 끝(ml-auto는 소개 글이 숨는 휴대폰에서만)
-  return <div className={`ml-auto flex shrink-0 md:ml-0 ${appLogin ? "" : "in-app:hidden"}`}>{children}</div>;
+  // 메뉴 뒤 오른쪽 끝
+  return <div className={`ml-auto flex shrink-0 ${appLogin ? "" : "in-app:hidden"}`}>{children}</div>;
 }

@@ -38,15 +38,27 @@ export default function CareerSeasons({ seasons: all, bare = false }: { seasons:
   const small = seasons.filter(smallSample).map((s) => s.season);
   // '100타석이 안 돼', '30이닝이 안 돼'(문턱은 seasonStats 한 곳)
   const need = hitter ? `${STEADY_PA}타석` : `${STEADY_OUTS / 3}이닝`;
-  // 흐린 까닭은 표 아래 문장 대신 제목 옆 ⓘ 안에(이슈 #327). 낭독기는 아래 표 설명(caption)에서 시즌까지 붙여 읽는다
-  const info = small.length > 0 ? <InfoTip title="시즌별 기록" lines={[`숫자가 흐린 시즌은 ${need}이 안 돼 참고용이에요`]} /> : undefined;
+  // 표 머리의 지표 이름이 무엇을 기준으로 한 값인지와 흐린 까닭은 제목 옆 ⓘ 안에(이슈 #327). 이 표는 'MLB 타자 중에서'와 다른 창이라
+  // 그쪽 ⓘ의 풀이가 여기서는 보이지 않는다. 낭독기는 흐린 시즌을 아래 표 설명(caption)에서 시즌까지 붙여 읽는다
+  const info = (
+    <InfoTip
+      title="시즌별 기록"
+      lines={[
+        hitter
+          ? "wRC+는 리그 평균 타자를 100으로 놓은 값이에요(112 = 평균보다 12% 잘 침)"
+          : "ERA-는 리그 평균을 100으로 놓은 값이고 낮을수록 좋아요",
+        "WAR는 대체 선수보다 더 번 승수예요(0이 평균 아님)",
+        ...(small.length > 0 ? [`숫자가 흐린 시즌은 ${need}이 안 돼 참고용이에요`] : []),
+      ]}
+    />
+  );
   // 좁은 폰·앱 큰 글씨에서는 표가 카드보다 넓어 이 상자 안에서 가로로 민다. 칸에 링크가 없어 키보드로 밀 수 있게 넘칠 때만
   // Tab이 머문다(ScrollBox). 바깥 section(창 안이면 창)이 이미 '시즌별 기록' 영역이라 같은 이름의 영역(region)을 또 만들지 않고,
   // 넘칠 때 이름 붙은 묶음(group)이 된다
   const table = (
     <ScrollBox labelledBy="seasons-title" className={bare ? "-mx-4 border-y border-line" : "card"}>
       <table className="w-full min-w-[20rem] text-meta tabular-nums">
-        {/* 보이는 WAR 풀이는 위 'MLB 타자 중에서' 제목 옆 ⓘ 한 곳에만 둔다(같은 안내 두 번 금지). 낭독기에는 표에 들어올 때 한 번
+        {/* 보이는 WAR 풀이는 제목 옆 ⓘ에 있다. 낭독기에는 표에 들어올 때 한 번
             읽는 표 설명으로 붙인다. 'WAR' 열 머리에 넣으면 낭독기가 칸을 옮길 때마다 열 머리를 함께 읽어 시즌 줄마다 되풀이했다.
             흐린 줄도 같다: 낭독기는 흐림을 못 보니 어느 시즌이 참고용인지 여기서 한 번 읽고, 줄(행 머리)마다 붙이지 않는다 */}
         <caption className="sr-only">
