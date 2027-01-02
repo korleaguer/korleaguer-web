@@ -9,7 +9,7 @@ export interface NewsTopic<T> {
  * 하루치 기사를 이야기별로 묶는다(이슈 #698). 그날 기사가 두 건 이상인 이야기만 묶음이 되고, 순서는 가장 최근 기사가 나온 순이다.
  * 이야기가 없거나 그날 혼자인 기사는 rest에 시간순 그대로 남는다
  */
-export function groupByStory<T extends { story?: string | null }>(items: T[]): { topics: NewsTopic<T>[]; rest: T[] } {
+export function groupByStory<T extends { story: string | null }>(items: T[]): { topics: NewsTopic<T>[]; rest: T[] } {
   const byStory = new Map<string, T[]>();
   for (const item of items) {
     if (item.story) byStory.set(item.story, [...(byStory.get(item.story) ?? []), item]);

@@ -71,3 +71,81 @@ test("키보드로 더 보면 새로 붙은 날짜의 맨 위 링크로 포커�
 
   await expect(day(page, "12월 7일(월)").getByRole("link", { name: "이정후 최악 계약 기사 7건" })).toBeFocused();
 });
+
+/** '기사 더 보기' 응답(서버 함수)에서 기사 목록을 바꿔 준다. edit은 몇 번째로 눌렀는지(0부터)와 원래 응답을 받는다 */
+async function editMore(page: Page, edit: (value: MorePage, call: number) => MorePage) {
+  let first: { headers: Record<string, string>; body: string } | null = null;
+  let call = 0;
+  await page.route(/\/news$/, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if (!first) {
+      const response = await route.fetch();
+      first = { headers: response.headers(), body: await response.text() };
+    }
+    const at = call++;
+    // 응답은 줄마다 '번호:JSON'이고, 기사 목록이 든 줄만 바꾼다
+    const body = first.body
+      .split("\n")
+      .map((line) => {
+        const found = /^(\w+):(\{.*"items":.*\})$/.exec(line);
+        return found ? `${found[1]}:${JSON.stringify(edit(JSON.parse(found[2]), at))}` : line;
+      })
+      .join("\n");
+    await route.fulfill({ status: 200, headers: first.headers, body });
+  });
+}
+
+interface MorePage {
+  ok: boolean;
+  items: { id: number; story?: string | null; day: string }[];
+  next: string | null;
+}
+
+test("새로 받은 첫 기사가 보이던 날짜의 주제 카드 안에 들어가면 그날 맨 위 링크로 포커스가 간다", async ({ page }) => {
+  await editMore(page, (more) => ({
+    ...more,
+    items: more.items.map((n, i) => (i === 0 ? { ...n, story: "이정후 트레이드설", day: "2026-12-08" } : n)),
+  }));
+  await load(page, "/news");
+  await page.getByRole("button", { name: /더 보기/ }).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(day(page, "12월 8일(화)").getByRole("link", { name: "이정후 트레이드설 기사 3건" })).toBeFocused();
+});
+
+test("마지막 쪽에 새 기사가 없으면 보이는 마지막 기사로 포커스가 간다", async ({ page }) => {
+  // 첫 번째는 한 이야기 기사 두 건만(둘째 제목은 휴대폰에서 숨는다), 두 번째는 같은 두 건을 마지막 쪽으로 준다
+  await editMore(page, (more, call) => ({
+    ...more,
+    items: more.items.filter((n) => n.id === 1035 || n.id === 1032),
+    next: call === 0 ? "2026-12-07T00:00:00Z_1032" : null,
+  }));
+  await load(page, "/news");
+  const more = page.getByRole("button", { name: /더 보기/ });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const topic = day(page, "12월 7일(월)");
+  await expect(topic.getByRole("link", { name: "이정후 최악 계약 기사 2건" })).toBeFocused();
+
+  await more.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(more).toHaveCount(0);
+  await expect(topic.locator("a[href='/news/1035']")).toBeFocused();
+});
+
+test("더 보기로 받은 날짜의 주제 카드를 눌렀다가 뒤로 가면 받아 둔 목록과 보던 자리로 돌아온다", async ({ page }) => {
+  await load(page, "/news");
+  await page.getByRole("button", { name: /더 보기/ }).click();
+  const topic = day(page, "12월 7일(월)").getByRole("link", { name: "이정후 최악 계약 기사 7건" });
+  await topic.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await topic.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("story")).toBe("이정후 최악 계약");
+  await expect(page.getByRole("heading", { name: "그 밖의 소식" })).toHaveCount(0);
+
+  await page.goBack();
+
+  await expect(topic).toBeInViewport();
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+});

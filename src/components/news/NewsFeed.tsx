@@ -5,6 +5,7 @@ import type { NewsListItem } from "@/lib/api";
 import { loadMoreNews } from "@/lib/actions/news";
 import { callAction, type ActionFailure } from "@/lib/callAction";
 import { formatDate, kstDayKey, kstPrevDayKey } from "@/lib/format";
+import { newsHref } from "@/lib/news";
 import { isNewArticle, type SeenMap } from "@/lib/newsSeen";
 import LoadingDots from "@/components/LoadingDots";
 import { useReload } from "@/components/ReloadButton";
@@ -43,7 +44,9 @@ export default function NewsFeed({
 }) {
   // 보이는 줄 전부(첫 쪽 + 이어 받은 쪽). 앱에 돌아와 화면을 다시 받으면(router.refresh) 첫 쪽이 새로 오는데,
   // 새 기사가 맨 위에 붙어도 받아 둔 쪽을 버리지 않고 합친다(키를 바꿔 처음부터 그리면 읽던 아래 목록이 사라진다)
-  const [rows, setRows] = useState(first);
+  const listKey = newsHref(player, query, story);
+  const [kept] = useState(() => keptFor(listKey, first));
+  const [rows, setRows] = useState(() => (kept ? merge(first, kept.rows) : first));
   const [firstSeen, setFirstSeen] = useState(first);
   if (first !== firstSeen) {
     setFirstSeen(first);
@@ -52,7 +55,7 @@ export default function NewsFeed({
   // 본 때는 이 목록을 처음 그릴 때 값으로 고정한다. 보고 있는 동안 NewsSeenMarker가 쿠키를 바꾸고, 앱에 돌아와 화면을
   // 다시 받으면(router.refresh) 새 값이 오는데, 그대로 쓰면 보던 줄의 새 기사 점이 한꺼번에 꺼진다
   const [seenAtOpen] = useState(seen);
-  const [next, setNext] = useState(firstNext);
+  const [next, setNext] = useState(kept ? kept.next : firstNext);
   // 마지막으로 받지 못한 까닭. stale(이 화면이 옛 배포)이면 다시 해도 같아서 같은 버튼이 '다시 불러오기'(페이지를 새로 받기)가 된다
   const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [reloading, reload] = useReload();
@@ -69,16 +72,19 @@ export default function NewsFeed({
     if (added === undefined) return;
     focusAfterLoad.current = undefined;
     const list = listRef.current;
+    const day = byDay(rows).find((d) => d.items.some((n) => newsKey(n) === added));
+    const section = day && list?.querySelector(`[aria-labelledby="news-day-${day.date}"]`);
+    // 새 날짜가 붙었으면 그날 맨 위 링크로 간다(첫 기사가 '그 밖의 소식'이면 그 위에 주제 카드가 있다). 보이던 날짜에 이어
+    // 붙었으면 그 줄로, 그 줄이 주제 카드 안에 들어가 보이지 않으면 그날 맨 위로 간다.
     // 새로 붙은 줄이 없으면(받은 기사가 모두 이미 보이던 것이면) 버튼이 남았으면 포커스도 버튼에 그대로 두고, 마지막 쪽이라
-    // 버튼이 사라졌으면 마지막 줄로. 새 날짜가 붙었으면 그날 맨 위 링크로 간다(첫 기사가 '그 밖의 소식'이면 그 위에 주제 카드가
-    // 있다). 보이던 날짜에 이어 붙었으면 그 줄로, 그 줄이 주제 카드 안에 들어가 보이지 않으면 그날 맨 위로 간다
-    const day = added === null ? null : list?.querySelector(`[data-first-news="${CSS.escape(added)}"]`);
-    const row =
-      added === null
-        ? moreRef.current
-          ? null
-          : [...(list?.querySelectorAll<HTMLElement>("li > a") ?? [])].at(-1)
-        : (day?.querySelector<HTMLElement>("a") ?? list?.querySelector<HTMLElement>(`[data-news="${CSS.escape(added)}"] > a`));
+    // 버튼이 사라졌으면 마지막 줄로. 주제 카드의 PC용 제목은 휴대폰에서 숨어 있어 포커스를 받지 못하므로 보이는 줄만 고른다
+    const newRow =
+      day && newsKey(day.items[0]) !== added
+        ? section?.querySelector<HTMLElement>(`[data-news="${CSS.escape(added ?? "")}"] > a`)
+        : null;
+    const lastRow = () =>
+      [...(list?.querySelectorAll<HTMLElement>("li > a") ?? [])].filter((a) => a.getClientRects().length > 0).at(-1);
+    const row = section ? (newRow ?? section.querySelector<HTMLElement>("a")) : moreRef.current ? null : lastRow();
     if (!row) return;
     // 화면은 그 줄이 다 보일 만큼만 옮긴다(이미 다 보이면 그대로). 버튼이 화면 아래 끝에 있었으면 새 첫 기사가 화면 밑으로
     // 잘려 포커스가 어디로 갔는지 보이지 않았다. 스크롤을 포커스에 맡기면 브라우저에 따라 그 줄을 화면 가운데까지 끌어올려
@@ -124,13 +130,19 @@ export default function NewsFeed({
     // 줄 링크에 아래 스크롤 여백: 포커스를 옮겨 보이게 할 때 포커스 테두리(2px + 띄움 2px)까지 화면 안에 들어오게
     <div ref={listRef} className="space-y-4 [&_a]:scroll-mb-2">
       {byDay(items).map((day) => (
-        <section key={day.key} data-first-news={newsKey(day.items[0])} aria-labelledby={`news-day-${day.key}`}>
+        <section key={day.date} aria-labelledby={`news-day-${day.date}`}>
           {/* 오늘·어제는 보는 때에 따라 달라서 서버와 브라우저가 자정 근처에 다르게 그릴 수 있다 */}
-          <h2 id={`news-day-${day.key}`} className="mb-1.5 px-1 text-label text-muted" suppressHydrationWarning>
+          <h2 id={`news-day-${day.date}`} className="mb-1.5 px-1 text-label text-muted" suppressHydrationWarning>
             {day.label}
           </h2>
           {query === null && story === null ? (
-            <NewsDay items={day.items} player={player} />
+            <NewsDay
+              items={day.items}
+              player={player}
+              onOpenTopic={() => {
+                keptList = { key: listKey, rows, next };
+              }}
+            />
           ) : (
             <FlatNewsDay items={day.items} highlight={query} />
           )}
@@ -160,10 +172,21 @@ export default function NewsFeed({
   );
 }
 
+/**
+ * 주제 카드를 누를 때 보이던 목록. 이야기로 거른 화면으로 가면 이 목록은 사라져서, 적어 두지 않으면 뒤로 왔을 때 첫 쪽만 남고
+ * 더 보기로 받은 날짜의 카드와 보던 자리를 잃는다(이슈 #698). 누를 때만 쓰므로 서버에서는 늘 비어 있다
+ */
+let keptList: { key: string; rows: NewsListItem[]; next: string | null } | null = null;
+
+/** 적어 둔 것이 이 목록이고 새로 받은 첫 쪽과 이어지면 그것. 그 사이 기사가 많이 나와 겹치는 줄이 없으면 가운데가 비므로 쓰지 않는다 */
+function keptFor(key: string, first: NewsListItem[]) {
+  if (keptList?.key !== key) return null;
+  const shown = new Set(keptList.rows.map(newsKey));
+  return first.some((n) => shown.has(newsKey(n))) ? keptList : null;
+}
+
 /** 하루치 기사 묶음 */
 interface Day<T> {
-  /** 묶음 열쇠(날짜, 같은 날짜가 떨어져 다시 나오면 몇 번째인지 붙인다) */
-  key: string;
   /** 한국 날짜 "2026-11-15" */
   date: string;
   /** 머리줄: 오늘·어제·"11월 13일(금)" */
@@ -173,27 +196,23 @@ interface Day<T> {
 
 /**
  * 기사를 한국 날짜별로 묶는다(서버가 준 늦은 순 그대로). 날짜는 서버가 줄을 세운 날짜(day)를 쓴다. 같은 기사 묶음의 대표가 늦게
- * 실린 사본이면 publishedAt은 다음 날일 수 있는데, 쪽은 day로 나뉘어 publishedAt으로 묶으면 하루 건수가 어긋난다(이슈 #698).
- * day가 없는 옛 서버 응답이면 publishedAt의 날짜로 묶는다
+ * 실린 사본이면 publishedAt은 다음 날일 수 있는데, 쪽은 day로 나뉘어 publishedAt으로 묶으면 하루 건수가 어긋난다(이슈 #698)
  */
-function byDay<T extends { publishedAt: string; day?: string }>(items: T[]): Day<T>[] {
+function byDay<T extends { day: string }>(items: T[]): Day<T>[] {
   const today = kstDayKey(new Date());
   const yesterday = today ? kstPrevDayKey(today) : null;
-  const days: Day<T>[] = [];
+  const days = new Map<string, Day<T>>();
   for (const item of items) {
-    const date = item.day ?? kstDayKey(item.publishedAt) ?? "unknown";
-    const last = days.at(-1);
-    if (last && last.date === date) {
-      last.items.push(item);
+    const date = item.day;
+    const same = days.get(date);
+    if (same) {
+      same.items.push(item);
       continue;
     }
-    const label = date === today ? "오늘" : date === yesterday ? "어제" : formatDate(item.day ? `${item.day}T12:00:00+09:00` : item.publishedAt);
-    // day가 없는 옛 서버 응답은 드물게 같은 날짜가 떨어져 다시 나올 수 있어, 그때만 열쇠에 몇 번째인지 붙인다.
-    // 묶음 순번을 붙이면 맨 위에 새 날짜가 생길 때(자정 뒤 새로 받은 첫 쪽) 아래 묶음이 모두 다시 그려진다
-    const seenTimes = days.filter((d) => d.date === date).length;
-    days.push({ key: seenTimes === 0 ? date : `${date}-${seenTimes + 1}`, date, label, items: [item] });
+    const label = date === today ? "오늘" : date === yesterday ? "어제" : formatDate(`${date}T12:00:00+09:00`);
+    days.set(date, { date, label, items: [item] });
   }
-  return days;
+  return [...days.values()];
 }
 
 /** 기사 한 건을 가리키는 값(기사 번호, 없으면 주소) */
