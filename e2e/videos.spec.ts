@@ -7,7 +7,8 @@ import type { VideoItem } from "@/lib/api";
 
 // 시험 브라우저(Chromium)에는 MLB 영상 코덱(H.264)이 없고 CI가 MLB에 기대지 않게, 틀면 재생 위치만 흐르는 가짜 영상으로 바꾼다
 test.beforeEach(async ({ page }) => {
-  await page.route(/\.(m3u8|mp4)(\?|$)/, (route) => route.abort());
+  // 영상은 받지 않고 기다리게만 둔다. 끊으면 '받지 못함'이라 다음 장면으로 건너뛴다(받지 못하는 시험만 따로 끊는다)
+  await page.route(/\.(m3u8|mp4)(\?|$)/, () => {});
   await page.addInitScript(() => {
     const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number }>();
     const of = (el: HTMLMediaElement) => {
@@ -272,18 +273,41 @@ test.describe("경기 이어 보기", () => {
     await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
   });
 
-  test("받지 못한 장면은 건너뛰고, 마지막 영상까지 받지 못하면 안내를 보인다", async ({ page }) => {
+  // 영상 부품은 받지 못한 것을 <video>의 error로 알리지 않는다. 신호를 흉내 내지 않고 요청을 실제로 끊는다
+  test("받지 못한 장면은 건너뛰고, 마지막 영상까지 받지 못하면 안내를 보이고 누르면 다시 받는다", async ({ page }) => {
+    let broken = true;
+    let retried = 0;
+    await page.route(/\.m3u8(\?|$)/, (route) => {
+      if (broken) return route.abort();
+      retried++;
+    });
     await page.goto(GAME);
     const title = first(page).locator("h2");
-    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
-    const fail = () => first(page).locator("video").dispatchEvent("error");
-    await fail();
-    await expect(title).toHaveText("우익수 쪽 언더핸드 캐치");
-    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    const notice = first(page).getByText("영상을 불러오지 못했어요");
+    await expect(notice).toBeVisible({ timeout: 25_000 });
     await expect(title).toHaveText("경기 하이라이트");
-    await fail();
-    await expect(first(page).getByText("영상을 불러오지 못했어요")).toBeVisible();
-    await expect(title).toHaveText("경기 하이라이트");
+
+    broken = false;
+    await first(page).getByRole("button", { name: "다시 불러오기" }).click();
+    await expect(notice).toBeHidden();
+    await expect.poll(() => retried).toBeGreaterThan(0);
+  });
+
+  test.describe("동작 줄이기", () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    test("누르기 전에 첫 장면을 받지 못해 건너뛰어도 저절로 틀지 않는다", async ({ page }) => {
+      let blocked: string | undefined;
+      await page.route(/\.m3u8(\?|$)/, (route) => {
+        blocked ??= route.request().url();
+        // 첫 장면만 끊고 나머지는 기다리게 둔다
+        if (route.request().url() === blocked) return route.abort();
+      });
+      await page.goto(GAME);
+      await expect(first(page).locator("h2")).toHaveText("우익수 쪽 언더핸드 캐치", { timeout: 15_000 });
+      await page.waitForTimeout(500);
+      await expect(first(page).getByRole("button", { name: "재생", exact: true })).toBeVisible();
+    });
   });
 
   test("진행 막대를 잡고 있는 사이 영상이 끝나도 놓을 때까지 넘기지 않고, 옮긴 자리부터 다시 튼다", async ({ page }) => {

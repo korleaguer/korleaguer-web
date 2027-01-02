@@ -63,6 +63,7 @@ export interface SlideVideo {
 const SEEN_AFTER_SEC = 3;
 
 type HlsVideo = typeof import("@videojs/react/media/hlsjs-video").HlsJsVideo;
+type HlsMedia = import("@videojs/react/media/hlsjs-video").HlsJsAdapter;
 /** 받아 둔 HLS 플레이어 부품. hls.js가 커서(약 640KB) 첫 로딩에 넣지 않고 영상을 띄울 때 받는다(이슈 #518) */
 let hlsVideo: HlsVideo | undefined;
 let hlsVideoLoading: Promise<HlsVideo> | undefined;
@@ -166,7 +167,7 @@ export default memo(function VideoSlide({
           turn={turn}
           onEnded={reel ? () => goTo((part + 1) % reel.length) : undefined}
           // 받지 못한 영상은 건너뛴다. 마지막 영상이면 안내를 남긴다(처음으로 돌리면 모두 받지 못할 때 끝없이 돈다)
-          onFailed={reel && part < reel.length - 1 ? () => goTo(part + 1) : undefined}
+          onFailed={reel && part < reel.length - 1 ? () => setPart(part + 1) : undefined}
           active={active}
           ahead={ahead}
           onReady={onReady}
@@ -320,7 +321,7 @@ function Player({
   feedKey: string;
   /** 재생 위치(0~1)가 바뀔 때마다 부른다. 이어 보는 장의 위쪽 구간 줄이 쓴다 */
   onProgress?: (ratio: number) => void;
-  /** 이어 보는 장에서 영상을 고른 횟수. 바뀌면 같은 영상이어도 처음부터 튼다 */
+  /** 이어 보는 장에서 영상을 고른 횟수. 바뀌면 같은 영상이어도 처음부터 튼다. 받지 못해 건너뛸 때는 그대로다 */
   turn: number;
   /** 있으면 되풀이하지 않고 끝날 때 부른다. 진행 막대를 끄는 중에 끝나면 놓을 때까지 기다린다 */
   onEnded?: () => void;
@@ -389,12 +390,20 @@ function Player({
   if (was.active !== active || was.key !== key || was.turn !== turn) {
     setWas({ active, key, turn });
     if (!active) setHeld(reducedMotion || prefersReducedMotion());
-    // 이어 보는 장의 다음 영상이면 튼다(멈춰 두고 구간 줄을 눌렀을 때도). 앞 영상을 받지 못한 표시도 물려받지 않는다
-    else if (was.active) setHeld(false);
+    // 이어 보는 장의 다음 영상이면 튼다(멈춰 두고 구간 줄을 눌렀을 때도). 앞 영상을 받지 못한 표시도 물려받지 않는다.
+    // 받지 못해 건너뛴 것(turn이 그대로)이면 멈춰 둔 대로 둔다: 동작 줄이기 설정에서 누르기 전에 틀지 않는다
+    else if (was.active && was.turn !== turn) setHeld(false);
     if (was.key !== key) setFailed(false);
     setSlow(false);
     // 부품을 받지 못한 채 앞뒤 장으로 남아 있던 장이 지금 장이 되면 다시 받는다
-    if (active && failed && !mediaReady) retryLoad();
+    // 영상을 받지 못한 장도 다시 지금 장이 되거나 같은 영상을 다시 고르면 다시 받는다. 다음 영상으로 넘어갔으면(key) 주소가 바뀌어 저절로 받는다
+    if (active && failed && (!mediaReady || was.key === key)) retryLoad();
+  }
+
+  /** 영상을 받지 못했을 때. 미리 받던 장이면 건너뛰지 않고, 지금 장이 될 때 다시 받는다 */
+  function fail() {
+    if (active && onFailed) onFailed();
+    else setFailed(true);
   }
 
   /** 영상 길이(초). 영상이 길이를 받기 전에는 서버가 준 길이를 쓴다(보이는 값만. 옮기기는 canSeek로 막는다) */
@@ -495,9 +504,12 @@ function Player({
     else if (wantPlay) tryPlay(video);
   }
 
+  /** 받지 못한 것을 다시 받는다. 부품이 없으면 부품을, 있으면 플레이어를 새로 만들어 영상을 */
   function retryLoad() {
     setFailed(false);
-    setLoadTry((n) => n + 1);
+    setPlaying(false);
+    if (mediaReady) setVisit((n) => n + 1);
+    else setLoadTry((n) => n + 1);
   }
 
   function tryPlay(video: HTMLVideoElement) {
@@ -546,6 +558,20 @@ function Player({
     if (wantPlay) tryPlay(video);
     else video.pause();
   }, [wantPlay, media, key, turn]);
+
+  // HLS 부품은 받지 못한 것을 <video>의 error로 알리지 않고 부품 객체로만 알린다(아이폰의 내장 HLS 길도 같다). 그래서 onError가 아니라 여기서 듣는다
+  const hlsMedia = useRef<HlsMedia>(null);
+  const failRef = useRef(fail);
+  useEffect(() => {
+    failRef.current = fail;
+  });
+  useEffect(() => {
+    const hls = hlsMedia.current;
+    if (!hls) return;
+    const onError = () => failRef.current();
+    hls.addEventListener("error", onError);
+    return () => hls.removeEventListener("error", onError);
+  }, [media]);
 
   // 다른 화면으로 가면 멈춘다. 사파리는 숨긴 영상을 계속 튼다. 돌아오면 위 effect가 다시 돌아 튼다
   useLayoutEffect(() => {
@@ -680,10 +706,6 @@ function Player({
       setWaiting(false);
       setSlow(false);
     },
-    onError: () => {
-      if (onFailed) onFailed();
-      else setFailed(true);
-    },
     onLoadedData: (e: React.SyntheticEvent<HTMLVideoElement>) => {
       if (active) onReady(feedKey);
       // 받는 도중 다른 화면으로 갔으면 틀지 않는다(기기 내장 HLS는 숨어도 계속 받는다)
@@ -700,24 +722,25 @@ function Player({
       {/* 대표 사진을 영상 밑에 늘 깔아 둔다. 플레이어 부품이 늦게 오거나 영상이 첫 장면을 그리기 전에도 검은 화면 대신 사진이 보인다(이슈 #541) */}
       <Poster url={highlight.imageUrl} fit={fit} eager />
       {!highlight.hlsUrl ? (
-        <video {...common} src={highlight.mp4Url ?? undefined} />
+        <video key={visit} {...common} onError={fail} src={highlight.mp4Url ?? undefined} />
       ) : (
-        Hls && <Hls key={visit} {...common} source={source} />
+        Hls && <Hls key={visit} {...common} mediaRef={hlsMedia} source={source} />
       )}
       <button
         type="button"
-        aria-label={playing ? "일시 정지" : "재생"}
+        aria-label={failed ? "다시 불러오기" : playing ? "일시 정지" : "재생"}
         onClick={() => {
+          // 부품이나 영상을 받지 못했으면 다시 받는다(받으면 저절로 튼다). 받지 못해도 브라우저는 재생 중으로 알려 먼저 본다
+          if (failed) {
+            setHeld(false);
+            retryLoad();
+            return;
+          }
           if (playing) {
             setHeld(true);
             return;
           }
           setHeld(false);
-          // 부품을 받지 못했으면 다시 받는다(받으면 저절로 튼다)
-          if (failed && !mediaReady) {
-            retryLoad();
-            return;
-          }
           // 누른 순간 안에서 튼다. 아이폰 사파리는 소리를 켠 영상을 누름 처리 밖(effect)에서 틀면 막는다
           if (ref.current) tryPlay(ref.current);
         }}
@@ -736,7 +759,7 @@ function Player({
         )}
       </button>
       {failed && (
-        <p role="status" className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center text-body">
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center text-body">
           영상을 불러오지 못했어요
         </p>
       )}

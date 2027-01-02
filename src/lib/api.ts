@@ -338,8 +338,7 @@ function normalizeVideos(raw: VideosResponse): VideosResponse {
       const highlight = normalizeHighlight(v.highlight);
       return highlight ? [{ ...v, game: normalizeLine(v.game), highlight }] : [];
     }),
-    // 옛 api 응답에는 경기 하이라이트(recaps)가 없다
-    recaps: (raw.recaps ?? []).flatMap((r) => {
+    recaps: raw.recaps.flatMap((r) => {
       const highlight = normalizeHighlight(r.highlight);
       return highlight ? [{ ...r, highlight }] : [];
     }),
