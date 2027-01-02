@@ -193,7 +193,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
               <PlayerNews id="news-title" news={news} photoUrl={player.photoUrl} player={player.nameKo} />
             </div>
           )}
-          <PlayerVideos playerId={player.id} season={season} videos={videos} />
+          <PlayerVideos playerId={player.id} season={season} videos={videos} recaps={videosResult?.ok ? videosResult.data.recaps : []} />
           <SeasonSummary
             season={season}
             statsAvailable={statsAvailable}
