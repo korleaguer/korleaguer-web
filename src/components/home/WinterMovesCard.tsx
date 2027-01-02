@@ -12,7 +12,7 @@ const SHOWN = 3;
 
 /**
  * 비시즌 홈 맨 위 '이번 겨울 이적 소식'(사용자 2027-01-02 시안 4안, UX-DECISIONS '홈', 이슈 #690). 포스팅 카드 자리에 둔다.
- * 줄마다 사진 · [이름 ● 트레이드설 · 1월 2일] / 무슨 소식인지 한 문장(기사 AI 요약, 두 줄까지) · ›. 점 색은 보라 = 이적설, 초록 = 계약,
+ * 줄마다 사진 · [이름 ● 트레이드설 · 1월 2일] / 무슨 소식인지 한 문장(기사 AI 요약, 두 줄까지, PC는 끝까지) · ›. 점 색은 보라 = 이적설, 초록 = 계약,
  * 빨강 = 방출설이다. 거론된 팀이 있을 때만 이름 줄 오른쪽 끝에 작은 [흐린 지금 팀 로고] › [거론 팀 로고]를 둔다.
  * 떠나는 팀은 흑백으로 흐리게 해서 한 줄의 팀 색은 사진 원과 거론 팀 로고 둘이다.
  * 서버가 최근 14일 안 소식이 있는 선수만 주므로 0명이면 카드를 두지 않는다. 세 줄까지 두고, 줄을 누르면 그 선수의
@@ -98,10 +98,11 @@ function MoveLine({ player: p, first }: { player: WinterMoveLatest; first: boole
             </>
           )}
         </span>
-        {/* 글자를 키우면 한 줄에 몇 글자 안 들어가 두 줄로는 뜻이 끊기므로 다섯 줄까지 보인다(칸 폭이 글자 15개보다 좁을 때) */}
+        {/* 글자를 키우면 한 줄에 몇 글자 안 들어가 두 줄로는 뜻이 끊기므로 다섯 줄까지 보인다(칸 폭이 글자 15개보다 좁을 때).
+            PC는 한 줄 세 칸이라 칸이 좁아 두 줄이면 '가능성이 크다고…'에서 끊겼다. 자르지 않고 끝까지 보인다(사용자 2027-01-03) */}
         {p.sentence && (
           <span className="mt-0.5 flex items-center justify-between gap-x-3">
-            <span className="line-clamp-2 min-w-0 text-body @max-[15rem]:line-clamp-5">{p.sentence}</span>
+            <span className="min-w-0 text-body max-lg:line-clamp-2 max-lg:@max-[15rem]:line-clamp-5">{p.sentence}</span>
             <Chevron />
           </span>
         )}

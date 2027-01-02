@@ -16,7 +16,7 @@ export const MOVES_TITLE = "이번 겨울 이적 소식";
  * 전체 이적 소식(/moves)과 선수 한 명의 이적 소식(/moves/선수). 사용자 12-08 시안 5차, UX-DIRECTION §4 12-08
  * ('긴 목록이나 한 번 더 들어가는 단계는 아래 창 대신 따로 된 페이지').
  * - 휴대폰: /moves는 선수마다 카드 한 장에 묶음 줄('● 트레이드설 · 시애틀' / '12월 8일 · 기사 2건', 거론 팀이 있을 때만 오른쪽에 로고, ›),
- *   기사 제목은 쓰지 않는다. 거론 팀이 없으면 로고도 '?'도 두지 않는다(홈 카드와 같다, 사용자 2027-01-02).
+ *   기사 제목은 쓰지 않는다. 홈 카드에 나온 소식에는 같은 한 문장을 이름표 아래에 둔다(사용자 2027-01-03). 거론 팀이 없으면 로고도 '?'도 두지 않는다(홈 카드와 같다, 사용자 2027-01-02).
  *   줄을 누르면 /moves/선수?g=묶음: 그 선수의 묶음마다 머리 + 기사 목록, 누른 묶음을 맨 위에 둔다.
  * - PC(lg): 두 주소 모두 왼쪽 목록 + 오른쪽 선수 칸. /moves는 맨 위 선수를 보인다(§3 'PC 옆 칸 처음 한 명').
  * playerId가 없으면 /moves, 있으면 /moves/선수다. 서버의 이적 소식은 홈 응답에만 있어 홈을 받는다(30일, 40줄까지).
@@ -104,6 +104,7 @@ function PlayerCard({
               >
                 <span className="min-w-0 flex-1">
                   <GroupLabel group={g} className={`block truncate text-body font-semibold ${on ? "lg:font-bold lg:text-accent-ink" : ""}`} />
+                  {g.sentence && <span className="mt-0.5 block text-body">{g.sentence}</span>}
                   <span className="mt-0.5 block text-caption text-muted tabular-nums">
                     {formatMonthDay(g.latest)} · 기사 {g.stories.length}건
                   </span>

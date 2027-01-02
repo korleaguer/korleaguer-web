@@ -54,6 +54,8 @@ export interface MoveGroup {
   toTeam: string | null;
   /** 가장 늦은 기사 날짜 */
   latest: string;
+  /** 무슨 소식인지 한 문장(기사 AI 요약, 홈 카드와 같은 문장). 서버가 선수마다 가장 최근 이적 소식 하나에만 주므로 그 묶음에만 있다 */
+  sentence: string | null;
   stories: WinterMoveStory[];
 }
 
@@ -80,6 +82,7 @@ export function groupMoves(moves: WinterMoves): MovePlayer[] {
   );
   return ids.map((playerId) => {
     const stories = byPlayer.get(playerId)!;
+    const card = moves.players.find((p) => p.playerId === playerId);
     const groups = new Map<string, MoveGroup>();
     for (const s of stories) {
       const key = `${s.kind}.${s.toTeam ?? ""}`;
@@ -88,7 +91,8 @@ export function groupMoves(moves: WinterMoves): MovePlayer[] {
         g.stories.push(s);
         continue;
       }
-      groups.set(key, { key, kind: s.kind, toTeamKo: s.toTeamKo, toTeam: s.toTeam, latest: s.date, stories: [s] });
+      const sentence = card && card.kind === s.kind && card.toTeam === s.toTeam ? card.sentence : null;
+      groups.set(key, { key, kind: s.kind, toTeamKo: s.toTeamKo, toTeam: s.toTeam, latest: s.date, sentence, stories: [s] });
     }
     return { playerId, nameKo: stories[0].nameKo, groups: [...groups.values()] };
   });
