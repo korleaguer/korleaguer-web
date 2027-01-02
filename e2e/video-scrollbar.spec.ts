@@ -15,7 +15,7 @@ test("PC 영상 목록은 브라우저 기본 막대 대신 우리 막대로 스
   await expect(list.getByRole("button").nth(20)).toBeAttached();
 
   // html의 scrollbar-color를 물려받으면 우리 모양(12px)이 통째로 무시되고 기본 막대(15px)로 돌아간다
-  expect(await list.evaluate((el) => el.offsetWidth - el.clientWidth - el.clientLeft)).toBe(12);
+  expect(await list.evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth - el.clientLeft)).toBe(12);
 
   // 손잡이를 잡아 끌어도 움직인다
   const box = (await list.boundingBox())!;
