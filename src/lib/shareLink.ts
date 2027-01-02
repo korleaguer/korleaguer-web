@@ -1,4 +1,4 @@
-// 링크 하나를 공유한다. 앱 머리글 공유 단추(ShareButton)와 앱 밖 기사 페이지의 공유 단추(news/ArticleShare)가 함께 쓴다.
+// 링크 하나를 공유한다. 기사 페이지의 공유 단추(news/ArticleShare)와 영상의 공유 단추(videos/VideoSlide)가 함께 쓴다.
 
 import { appHas, postToApp } from "@/lib/app";
 import { toast } from "@/lib/toast";

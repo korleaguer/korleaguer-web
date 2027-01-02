@@ -212,7 +212,7 @@ export default memo(function VideoSlide({
               <FitIcon />
             </RoundButton>
             {/* 이 영상의 주소(?v=공유 번호, 이슈 #626)를 공유한다. 받은 사람은 이 영상부터 본다(쇼츠·릴스처럼 단추 줄 맨 아래).
-                휴대폰은 기기 공유 창, PC는 링크 복사, 앱은 앱 공유 창(shareLink). 앱 머리글 공유 단추는 영상에 가려 이 단추가 맡는다 */}
+                휴대폰은 기기 공유 창, PC는 링크 복사, 앱은 앱 공유 창(shareLink) */}
             <RoundButton
               label="이 영상 공유하기"
               onClick={() =>

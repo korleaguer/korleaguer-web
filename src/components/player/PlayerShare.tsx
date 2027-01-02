@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import BottomSheet from "@/components/BottomSheet";
-import { appHas, isInApp, OPEN_PLAYER_SHARE, postToApp } from "@/lib/app";
+import { appHas, isInApp, postToApp } from "@/lib/app";
 import { toast } from "@/lib/toast";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 
@@ -11,28 +11,14 @@ const SHARE_STATE = "korleaguerPlayerShare";
 
 
 /**
- * 선수 페이지 공유 단추와 창(이슈 #381). 단추는 머리 카드 오른쪽에 하나뿐이다. 앱(웹뷰)에서는 앱 머리글의 공유 단추가 이 창을
- * 열고(ShareButton), 이 단추는 숨겨서 한 화면에 공유 단추가 둘이 되지 않는다.
+ * 선수 페이지 공유 단추와 창(이슈 #381). 단추는 머리 카드 오른쪽에 하나뿐이고 앱에서도 같다
+ * (앱 머리글에 있던 공유 단추는 뺐다, 이슈 #683).
  * 창에는 한국인 순위 카드 미리보기와 '그림 보내기'·'링크 복사'. 카드는 서버가 그리는 그림(players/[id]/og/card)을 그대로 보이고 그 그림 파일을 보낸다.
  * 휴대폰은 아래 창, PC는 가운데 창(BottomSheet).
  */
 export default function PlayerShare({ playerId, nameKo, version }: { playerId: number; nameKo: string; version: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { open, openSheet, close } = useHistorySheet(SHARE_STATE, buttonRef);
-  const openRef = useRef(openSheet);
-  useEffect(() => {
-    openRef.current = openSheet;
-  });
-
-  useEffect(() => {
-    const onSignal = (event: Event) => {
-      // 신호를 받았다고 알린다(ShareButton이 받는 곳이 없으면 링크 공유로 물러난다)
-      event.preventDefault();
-      openRef.current();
-    };
-    window.addEventListener(OPEN_PLAYER_SHARE, onSignal);
-    return () => window.removeEventListener(OPEN_PLAYER_SHARE, onSignal);
-  }, []);
 
   return (
     <>
@@ -42,8 +28,8 @@ export default function PlayerShare({ playerId, nameKo, version }: { playerId: n
         aria-label={`${nameKo} 공유하기`}
         aria-haspopup="dialog"
         onClick={openSheet}
-        // 누르는 자리 44px. 앱에서는 머리글 단추가 같은 일을 하므로 숨긴다
-        className="press grid size-11 shrink-0 place-items-center rounded-full bg-surface-2 text-foreground in-app:hidden"
+        // 누르는 자리 44px. 머리글 단추들처럼 px로 둬서 큰 글씨 2배에서 88px로 커지지 않게 한다
+        className="press grid size-[44px] shrink-0 place-items-center rounded-full bg-surface-2 text-foreground"
       >
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 14V3.5" />
