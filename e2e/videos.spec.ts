@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reelScenes } from "@/lib/gameReel";
 import { seenCode, VIDEOS_SEEN_COOKIE } from "@/lib/videosSeen";
 import type { VideoItem } from "@/lib/api";
 
@@ -6,9 +7,10 @@ import type { VideoItem } from "@/lib/api";
 
 // 시험 브라우저(Chromium)에는 MLB 영상 코덱(H.264)이 없고 CI가 MLB에 기대지 않게, 틀면 재생 위치만 흐르는 가짜 영상으로 바꾼다
 test.beforeEach(async ({ page }) => {
-  await page.route(/\.(m3u8|mp4)(\?|$)/, (route) => route.abort());
+  // 영상은 받지 않고 기다리게만 둔다. 끊으면 '받지 못함'이라 다음 장면으로 건너뛴다(받지 못하는 시험만 따로 끊는다)
+  await page.route(/\.(m3u8|mp4)(\?|$)/, () => {});
   await page.addInitScript(() => {
-    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number }>();
+    const state = new WeakMap<HTMLMediaElement, { time: number; timer?: number; loading?: boolean; asked?: boolean }>();
     const of = (el: HTMLMediaElement) => {
       let s = state.get(el);
       if (!s) state.set(el, (s = { time: 0 }));
@@ -24,9 +26,31 @@ test.beforeEach(async ({ page }) => {
         of(this).time = value;
       },
     });
+    // 주소가 바뀌면 진짜 영상처럼 pause를 알리지 않고 멈추고, 첫 장면을 받으면 loadeddata를 알린다.
+    // holdVideo가 true면 놓아줄 때까지 계속 받는 중으로 둔다(느린 회선)
+    document.addEventListener(
+      "emptied",
+      (e) => {
+        const el = e.target as HTMLMediaElement;
+        const s = of(el);
+        window.clearInterval(s.timer);
+        Object.assign(s, { time: 0, timer: undefined, loading: true, asked: false });
+        const arrive = () => {
+          if ((window as { holdVideo?: boolean }).holdVideo) return void setTimeout(arrive, 50);
+          s.loading = false;
+          el.dispatchEvent(new Event("loadeddata"));
+        };
+        setTimeout(arrive);
+      },
+      true,
+    );
     proto.play = function () {
       const s = of(this);
-      if (s.timer === undefined) {
+      if (s.loading) {
+        s.asked = true;
+        this.dispatchEvent(new Event("play"));
+        this.dispatchEvent(new Event("waiting"));
+      } else if (s.timer === undefined) {
         this.dispatchEvent(new Event("play"));
         this.dispatchEvent(new Event("playing"));
         s.timer = window.setInterval(() => {
@@ -38,9 +62,10 @@ test.beforeEach(async ({ page }) => {
     };
     proto.pause = function () {
       const s = of(this);
-      if (s.timer === undefined) return;
+      if (s.timer === undefined && !s.asked) return;
       window.clearInterval(s.timer);
       s.timer = undefined;
+      s.asked = false;
       this.dispatchEvent(new Event("pause"));
     };
   });
@@ -201,6 +226,171 @@ test("뒤로 가기로 돌아오면 보던 영상을 다시 붙여 튼다", asyn
 
   await expect(first.locator("video")).toHaveAttribute("src", /^blob:/);
   await expect(first.getByRole("button", { name: "일시 정지" })).toBeVisible();
+});
+
+// 경기 주소로 열면 우리 선수 장면들 다음에 경기 하이라이트까지 저절로 이어진다(이슈 #693). 8월 4일 텍사스전은 이정후 장면이 여섯인데,
+// 1분 넘는 모음 하나는 빠져 다섯이 이어진다
+test.describe("경기 이어 보기", () => {
+  const GAME = "/videos?player=1&game=822867";
+  const first = (page: Page) => page.locator('[data-index="0"]').filter({ visible: true });
+  /** 지금 영상이 끝난 것처럼 알린다 */
+  const end = (page: Page) => first(page).locator("video").dispatchEvent("ended");
+
+  test("장면이 끝나면 다음 장면으로, 마지막 장면이 끝나면 경기 하이라이트로 이어지고 처음으로 돌아간다", async ({ page }) => {
+    await page.goto(GAME);
+    const title = first(page).locator("h2");
+    const scenes = first(page).getByRole("button", { name: "이정후 장면" });
+    const recap = first(page).getByRole("button", { name: "경기 하이라이트 3:56" });
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+    await first(page).locator("video").evaluate((v) => Object.assign(window, { video: v }));
+    for (const next of ["우익수 쪽 언더핸드 캐치", "경기 2번째 홈런 (시즌 8호)", "매끄러운 슬라이딩 캐치", "희생플라이"]) {
+      await end(page);
+      await expect(title).toHaveText(next);
+      await expect(scenes).toHaveAttribute("aria-current", "true");
+    }
+    await end(page);
+    await expect(title).toHaveText("경기 하이라이트");
+    await expect(recap).toHaveAttribute("aria-current", "true");
+    // 새 <video>면 아이폰이 소리 켠 영상을 저절로 틀지 못하게 막는다
+    expect(await first(page).locator("video").evaluate((v) => v === (window as unknown as { video: Element }).video)).toBe(true);
+    await end(page);
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+  });
+
+  test("멈춰 두고 '경기 하이라이트'를 누르면 바로 틀고, 본 영상으로는 남기지 않는다", async ({ page }) => {
+    await page.goto(GAME);
+    await first(page).getByRole("button", { name: "일시 정지" }).click();
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(first(page).locator("h2")).toHaveText("경기 하이라이트");
+    await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+    const before = await seenCookie(page);
+    await page.waitForTimeout(3800);
+    expect(await seenCookie(page)).toBe(before);
+  });
+
+  test("이어 본 장면은 뒤에 따로 또 나오지 않고, 선수 버튼을 누르면 장면 하나짜리 목록으로 돌아간다", async ({ page }) => {
+    await page.goto(GAME);
+    const list = await titles(page);
+    expect(list.filter((t) => t.includes("매끄러운 슬라이딩 캐치")).length).toBe(1); // 8월 4일 것은 이어 보기 안, 남은 하나는 다른 경기
+    expect(list[1]).toContain("레인저스전 투홈런 경기");
+    const reel = page.getByRole("group", { name: "이어 보는 영상" });
+    await expect(reel).toHaveCount(1);
+    await page.getByRole("group", { name: "선수 고르기" }).getByRole("button", { name: "이정후" }).click();
+    await expect(reel).toHaveCount(0);
+  });
+
+  test("같은 영상이 두 번 오면 하나만 이어 본다(같은 주소가 잇달으면 플레이어가 멈춘다)", () => {
+    const scene = (hlsUrl: string) => ({ highlight: { title: "Homer", titleKo: null, durationSec: 30, imageUrl: null, hlsUrl, mp4Url: null } });
+    expect(reelScenes([scene("a"), scene("a"), scene("b")]).map((v) => v.highlight.hlsUrl)).toEqual(["a", "b"]);
+  });
+
+  test("지금 묶음의 이름을 다시 누르면 그 영상을 처음부터 튼다", async ({ page }) => {
+    await page.goto(GAME);
+    const video = first(page).locator("video");
+    const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+    await expect.poll(time).toBeGreaterThan(0);
+    await video.evaluate((v: HTMLVideoElement) => void (v.currentTime = 9));
+    await expect.poll(time).toBeGreaterThan(8);
+    await first(page).getByRole("button", { name: "이정후 장면" }).click();
+    await expect.poll(time).toBeLessThan(5);
+    await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+  });
+
+  test("다음 영상을 받는 중에 멈춰도 다시 틀 수 있고, 오래 걸리면 받는 중 표시가 뜬다", async ({ page }) => {
+    await page.goto(GAME);
+    const pause = first(page).getByRole("button", { name: "일시 정지" });
+    const play = first(page).getByRole("button", { name: "재생", exact: true });
+    const spinner = first(page).locator(".animate-spin");
+    const time = () => first(page).locator("video").evaluate((v: HTMLVideoElement) => v.currentTime);
+    await expect.poll(time).toBeGreaterThan(0);
+
+    const hold = (on: boolean) => page.evaluate((v) => void ((window as { holdVideo?: boolean }).holdVideo = v), on);
+    await hold(true);
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(spinner).toBeVisible();
+    // 답답해서 한 번 더 눌러도 표시가 다시 뜬다
+    await first(page).getByRole("button", { name: /^경기 하이라이트/ }).click();
+    await expect(spinner).toBeHidden();
+    await expect(spinner).toBeVisible();
+    await pause.click();
+    await expect(play).toBeVisible();
+    await expect(spinner).toBeHidden();
+
+    await hold(false);
+    await page.waitForTimeout(300);
+    await expect(play).toBeVisible();
+    await play.click();
+    await expect(pause).toBeVisible();
+    await expect.poll(time).toBeGreaterThan(0);
+  });
+
+  // 영상 부품은 받지 못한 것을 <video>의 error로 알리지 않는다. 신호를 흉내 내지 않고 요청을 실제로 끊는다
+  test("받지 못한 장면은 건너뛰고, 마지막 영상까지 받지 못하면 안내를 보이고 누르면 다시 받는다", async ({ page }) => {
+    let broken = true;
+    let retried = 0;
+    await page.route(/\.m3u8(\?|$)/, (route) => {
+      if (broken) return route.abort();
+      retried++;
+    });
+    await page.goto(GAME);
+    const title = first(page).locator("h2");
+    const notice = first(page).getByText("영상을 불러오지 못했어요");
+    await expect(notice).toBeVisible({ timeout: 25_000 });
+    await expect(title).toHaveText("경기 하이라이트");
+
+    broken = false;
+    await first(page).getByRole("button", { name: "다시 불러오기" }).click();
+    await expect(notice).toBeHidden();
+    await expect.poll(() => retried).toBeGreaterThan(0);
+  });
+
+  test.describe("동작 줄이기", () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    test("누르기 전에 첫 장면을 받지 못해 건너뛰어도 저절로 틀지 않는다", async ({ page }) => {
+      let blocked: string | undefined;
+      await page.route(/\.m3u8(\?|$)/, (route) => {
+        blocked ??= route.request().url();
+        // 첫 장면만 끊고 나머지는 기다리게 둔다
+        if (route.request().url() === blocked) return route.abort();
+      });
+      await page.goto(GAME);
+      await expect(first(page).locator("h2")).toHaveText("우익수 쪽 언더핸드 캐치", { timeout: 15_000 });
+      await page.waitForTimeout(500);
+      await expect(first(page).getByRole("button", { name: "재생", exact: true })).toBeVisible();
+    });
+  });
+
+  test("진행 막대를 잡고 있는 사이 영상이 끝나도 놓을 때까지 넘기지 않고, 옮긴 자리부터 다시 튼다", async ({ page }) => {
+    await page.goto(GAME);
+    const title = first(page).locator("h2");
+    const video = first(page).locator("video");
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+    // 가짜 영상은 길이를 받지 않아 막대를 잡을 수 없다. 받은 것처럼 만든다
+    await video.evaluate((v: HTMLVideoElement) => Object.defineProperties(v, { readyState: { value: 4 }, duration: { value: 30 } }));
+    const box = (await first(page).getByRole("slider").boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height - 4);
+    await page.mouse.down();
+    // 끝까지 받기를 기다리지 않고, 영상이 끝나 멈춘 것처럼 만든다
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.pause();
+      Object.defineProperty(v, "ended", { value: true });
+      v.dispatchEvent(new Event("ended"));
+    });
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height - 4);
+    await page.waitForTimeout(300);
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+    await page.mouse.up();
+    await expect(first(page).getByRole("button", { name: "일시 정지" })).toBeVisible();
+    expect(await video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeLessThan(8);
+    await expect(title).toHaveText("솔로 홈런 (시즌 7호)");
+  });
+
+  test("경기 하이라이트가 없고 장면이 하나뿐인 경기는 그 장면만 되풀이한다", async ({ page }) => {
+    await page.goto("/videos?player=1&game=823950");
+    await expect(first(page).locator("video")).toHaveJSProperty("loop", true);
+    await expect(page.getByRole("group", { name: "이어 보는 영상" })).toHaveCount(0);
+  });
 });
 
 // 아이폰 사파리가 화면 위아래 띠 색을 다시 고르게, 경기 기록 창이 열린 채 돌아온 첫 화면은 영상 칸 없이 그린다(이슈 #644). 띠 색은
