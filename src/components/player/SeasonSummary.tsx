@@ -16,6 +16,8 @@ interface Props {
   minorPitching: PitcherSeason | null;
   /** 제목 옆 데이터 기준 시각("기준 11월 17일(화) 09:00", 홈과 같은 꼴, 이슈 #277). 옛 api면 없다 */
   asOf?: string;
+  /** 숫자 카드들 아래에 붙는 줄(MLB 중 위치·시즌별 기록). 이 부품은 그대로 끼우기만 한다 */
+  children?: ReactNode;
 }
 
 type Stat = [label: string, value: string | number];
@@ -38,6 +40,7 @@ export default async function SeasonSummary({
   minorHitting,
   minorPitching,
   asOf,
+  children,
 }: Props) {
   // 잠깐 재사용: 같은 데이터면 30초 동안 그려 둔 것을 다시 쓴다(쿠키와 상관없는 부품이라 모두에게 같다).
   // 운영 서버(라즈베리파이 4)는 화면 그리기가 느려서 큰 부품을 매번 그리지 않는다.
@@ -132,6 +135,7 @@ export default async function SeasonSummary({
           </p>
         )}
       </div>
+      {children && <div className="mt-2.5">{children}</div>}
     </Section>
   );
 }

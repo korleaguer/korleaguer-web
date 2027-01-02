@@ -112,7 +112,7 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
       {open && (
         <BottomSheet title={title} onClose={closeSheet} widthClassName="sm:max-w-sm">
           {sheetProvider === null ? (
-            <LoginBody count={count} onLeave={leave} />
+            <LoginBody onLeave={leave} />
           ) : confirming ? (
             <WithdrawBody count={count} busy={busy} onCancel={() => setConfirming(false)} onWithdraw={onWithdraw} />
           ) : (
@@ -131,8 +131,8 @@ export default function AccountMenu({ provider, count }: { provider: Provider | 
   );
 }
 
-/** 로그인 창 몸: 한 줄 + 카카오·구글 버튼 + 받지 않는 정보와 처리방침 */
-function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defaultPrevented: boolean }) => void }) {
+/** 로그인 창 몸: 카카오·구글 버튼 + 받지 않는 정보와 처리방침. 로그인하면 좋은 점은 글로 쓰지 않는다(이슈 #684) */
+function LoginBody({ onLeave }: { onLeave: (event: { defaultPrevented: boolean }) => void }) {
   // 창은 화면이 다 그려진 뒤 열리므로 처음 그릴 때 바로 읽어도 서버 HTML과 어긋나지 않는다
   const [last] = useState(() => {
     try {
@@ -143,10 +143,7 @@ function LoginBody({ count, onLeave }: { count: number; onLeave: (event: { defau
   });
   return (
     <div className="pb-4 pt-2">
-      <p className="text-reading">
-        {count > 0 ? `내 선수 ${count}명을 다른 기기에서도 그대로 봐요` : "다른 기기에서도 같은 내 선수를 봐요"}
-      </p>
-      <div className="mt-5 space-y-3">
+      <div className="space-y-3">
         {last === "KAKAO" && <LastUsed />}
         <LoginStart provider="kakao" className="press relative flex h-[50px] w-full items-center justify-center rounded-xl bg-[#FEE500] text-button text-black/85">
           <KakaoSymbol className="absolute left-4 size-[22px]" />

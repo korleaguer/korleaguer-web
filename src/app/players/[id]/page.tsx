@@ -145,14 +145,15 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
   const move = winter?.players.find((p) => p.playerId === player.id) ?? null;
   const position = saber ? positionSummary(saber) : null;
   // 바로 가기 탭(휴대폰·태블릿): 있는 칸만, 휴대폰에서 쌓이는 순서대로. id는 각 칸 제목(h2).
-  // 매일 바뀌는 흐름·기사·영상을 숫자보다 먼저 둔다(사용자 12-13 시안 '추천대로', 이슈 #564). 'MLB 타자 중에서'·'시즌별 기록'은 한 줄이라 뺀다
+  // 매일 바뀌는 흐름·기사·영상을 숫자보다 먼저 둔다(사용자 12-13 시안 '추천대로', 이슈 #564). 숫자는 시즌 성적과 경기 기록이 먼저고 팀은 그다음이다(사용자 2027-01-02, 이슈 #685).
+  // 한국인 통산 기록은 날마다 볼 것이 아니라 뺀다
   const jumps: JumpTarget[] = [
     ...(trend ? [{ id: "trend-title", label: "폼" }] : []),
     ...(news.length > 0 ? [{ id: "news-title", label: "기사" }] : []),
     ...(videos.length > 0 ? [{ id: "videos-title", label: "영상" }] : []),
-    ...(team ? [{ id: "team-title", label: "팀" }] : []),
     { id: "season-title", label: "성적" },
     { id: "games-title", label: "경기" },
+    ...(team ? [{ id: "team-title", label: "팀" }] : []),
     ...(moves ? [{ id: "moves-title", label: "이동" }] : []),
   ];
   return (
@@ -161,7 +162,7 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
       <PlayerHeader player={player} isMine={myIds.includes(player.id)} />
       {move && <PlayerMoveCard move={move} stories={winter?.stories.filter((s) => s.playerId === player.id).length ?? 0} />}
       <JumpNav targets={jumps} />
-      {/* 넓은 화면: 왼쪽 흐름·영상·시즌 성적·한국인 통산 기록·경기 기록·한 줄(MLB 중 위치·시즌별) | 오른쪽 기사·이동 기록.
+      {/* 넓은 화면: 왼쪽 흐름·영상·시즌 성적(MLB 중 위치·시즌별 줄 포함)·경기 기록·팀·한국인 통산 기록 | 오른쪽 기사·이동 기록.
           선수 정보(투타·키·생년월일·데뷔)와 소속팀 사진은 머리 카드 '프로필 · 소속팀 사진 ›' 창이다(이슈 #564) */}
       <div className="space-y-7 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:items-start lg:gap-x-4 lg:space-y-0">
         <div className="min-w-0 space-y-7">
@@ -193,7 +194,6 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
             </div>
           )}
           <PlayerVideos playerId={player.id} season={season} videos={videos} />
-          {team && <PlayerTeam id="team-title" team={team} />}
           <SeasonSummary
             season={season}
             statsAvailable={statsAvailable}
@@ -203,31 +203,34 @@ async function PlayerContent({ params }: Pick<Props, "params">) {
             minorPitching={minorPitching}
             // 데이터 기준 시각은 시즌 성적 제목 옆. 서버가 아직 주지 않으면 빼고 그린다(이슈 #277)
             asOf={generatedAt ? formatAsOf(generatedAt) : undefined}
-          />
+          >
+            {/* 같은 시즌 숫자를 더 보는 두 줄(누르면 창). 페이지 맨 아래에 있을 때는 거기까지 내려가지 않아 못 봤다(사용자 2027-01-02, 이슈 #685) */}
+            {(position || seasons.length > 0) && (
+              <div className="card divide-y divide-line overflow-hidden">
+                {saber && position && (
+                  <SheetRow
+                    title={`MLB ${isHitterSaber(saber) ? "타자" : "투수"} 중에서`}
+                    value={position.text}
+                    strong={position.top}
+                    stateKey="player-position"
+                  >
+                    {position.ok ? <LeaguePosition saber={saber} bare /> : undefined}
+                  </SheetRow>
+                )}
+                {seasons.length > 0 && (
+                  <SheetRow title="시즌별 기록" value={seasonsRange(seasons)} stateKey="player-seasons">
+                    <CareerSeasons seasons={seasons} bare />
+                  </SheetRow>
+                )}
+              </div>
+            )}
+          </SeasonSummary>
+          <GameLog playerId={player.id} games={games} minorGames={minorGames} moves={moves ?? []} role={player.role} />
+          {team && <PlayerTeam id="team-title" team={team} />}
           {/* 보조 칸이라 기록(/api/records)이 늦어도 본문이 기다리지 않게 따로 그린다 */}
           <Suspense fallback={null}>
             <PlayerKoreanRecords playerId={player.id} />
           </Suspense>
-          <GameLog playerId={player.id} games={games} minorGames={minorGames} moves={moves ?? []} role={player.role} />
-          {/* 숫자를 더 보고 싶은 사람만 여는 두 칸은 한 줄 → 창(이슈 #564) */}
-          {(saber || seasons.length > 0) && (
-            <div className="space-y-3">
-              {saber && position && (
-                <SheetRow
-                  title={`MLB ${isHitterSaber(saber) ? "타자" : "투수"} 중에서`}
-                  value={position.text}
-                  stateKey="player-position"
-                >
-                  {position.ok ? <LeaguePosition saber={saber} bare /> : undefined}
-                </SheetRow>
-              )}
-              {seasons.length > 0 && (
-                <SheetRow title="시즌별 기록" value={seasonsRange(seasons)} stateKey="player-seasons">
-                  <CareerSeasons seasons={seasons} bare />
-                </SheetRow>
-              )}
-            </div>
-          )}
         </div>
         {/* 오른쪽 칸: 기사(PC) + 이동 기록(메이저·마이너 오간 날짜).
             PC 기사는 본문 옆 보조 칸이라 aside(보조 영역 '기사')로 그려 낭독기 영역 목록에서 바로 간다(키보드로는 달력 버튼 30여 개 뒤).
